@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Rolda — Crónicas de Resiliencia</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Barra superior de 7 KPIs + Credibilidad + Temporada -->
+    <header id="top-hud">
+      <div id="kpi-bar" class="kpi-bar"></div>
+      <div class="hud-right">
+        <select id="season-select" title="Temporada">
+          <option value="calm">Temporada Baja (0–1 Parapentes)</option>
+          <option value="school">Temporada Escolar</option>
+          <option value="august">Temp. Media Agosto (2–3 Parapentes)</option>
+          <option value="december">Temporada Decembrina</option>
+          <option value="paragliding">Temp. Alta Ene–Mar (Hasta 20 Parapentes)</option>
+        </select>
+        <button id="btn-quake" class="btn-warn">⚡ Simular Terremoto</button>
+        <button id="btn-phone" class="btn-phone">📱 Celular</button>
+      </div>
+    </header>
+
+    <!-- Minimapa -->
+    <canvas id="minimap-canvas" width="136" height="102"></canvas>
+
+    <!-- Notificación flotante -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Controles táctiles inferiores -->
+    <div id="controls-layer">
+      <div id="joystick-zone">
+        <div id="joystick-knob"></div>
+      </div>
+
+      <div class="action-buttons">
+        <button id="btn-interact" class="btn-action" disabled>Hablar / Entrar</button>
+        <div id="arcade-controls" class="arcade-controls hidden">
+          <button id="btn-turbo" class="btn-action" style="background:#80ed99">Turbo</button>
+          <button id="btn-jump" class="btn-action">Saltar</button>
+          <button id="btn-grab" class="btn-action secondary">Agarrar/Soltar</button>
+          <button id="btn-action2" class="btn-action" style="background:#4cc9f0">Acción</button>
+          <button id="btn-exit-arcade" class="btn-small">Salir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modales: Celular de Luci y Diálogo NPC -->
+    <div id="phone-modal" class="modal-overlay hidden"></div>
+    <div id="dialogue-modal" class="modal-overlay hidden"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
