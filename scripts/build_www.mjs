@@ -10,7 +10,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'www');
 
-const INCLUDE_FILES = ['index.html', 'styles.css', 'manifest.json'];
+const INCLUDE_FILES = ['index.html', 'styles.css', 'manifest.json', 'sw.js'];
 const INCLUDE_DIRS = ['src', 'assets'];
 const INCLUDE_DATA_FILES = ['worlds.json', 'npcs.json', 'credits.json'];
 
