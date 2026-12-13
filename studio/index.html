@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROLDA DEV STUDIO — Editor de Mundos y NPCs (Solo Desarrollador)</title>
+  <link rel="stylesheet" href="./studio.css" />
+</head>
+<body>
+  <header class="studio-header">
+    <div class="studio-brand">
+      <strong>🛠️ ROLDA DEV STUDIO</strong>
+      <span class="dev-pill" id="server-status-pill">Conectando...</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-view="world">🗺️ Editor de Mundos</button>
+      <button class="mode-tab" data-view="npcs">👥 Editor de NPCs, Parapentistas y Diálogos</button>
+    </div>
+
+    <div class="header-actions">
+      <button id="btn-save-disk" class="btn btn-primary">💾 Guardar en Proyecto</button>
+      <button id="btn-play-world" class="btn btn-play">▶ Probar Mundo en el Juego</button>
+      <button id="btn-export-all" class="btn btn-info">📤 Exportar JSON</button>
+      <button id="btn-import-all" class="btn">📥 Importar JSON</button>
+      <input type="file" id="import-json-input" accept=".json" style="display:none;" />
+    </div>
+  </header>
+
+  <!-- VISTA 1: EDITOR DE MUNDOS -->
+  <section id="view-world" class="studio-view" style="flex-direction:column;">
+    <div class="world-subbar">
+      <label class="muted"><strong>Mundo:</strong></label>
+      <select id="world-select"></select>
+      <button id="btn-new-world" class="btn btn-sm btn-info">➕ Nuevo Mundo</button>
+      <button id="btn-new-building" class="btn btn-sm btn-primary">🏗️ Crear Edificio Nuevo</button>
+      <span style="width:1px;height:20px;background:#334155;"></span>
+      <button id="btn-tool-select" class="btn btn-sm btn-primary">👆 Seleccionar / Mover (Esc)</button>
+      <button id="btn-snap" class="btn btn-sm">🧲 Snap 10px: ON</button>
+      <button id="btn-grid" class="btn btn-sm">📐 Cuadrícula: ON</button>
+      <button id="btn-undo" class="btn btn-sm">↩ Deshacer</button>
+      <span style="width:1px;height:20px;background:#334155;"></span>
+      <button id="btn-zoom-in" class="btn btn-sm">🔍 +</button>
+      <button id="btn-zoom-out" class="btn btn-sm">🔍 -</button>
+      <button id="btn-zoom-reset" class="btn btn-sm">🎯 Centrar</button>
+    </div>
+
+    <div class="world-workspace">
+      <aside class="palette-panel">
+        <div class="palette-tabs">
+          <button class="palette-tab active" data-cat="buildings">🏛️ Edificios</button>
+          <button class="palette-tab" data-cat="roads">🛣️ Vías</button>
+          <button class="palette-tab" data-cat="portals">🚪 Portales</button>
+          <button class="palette-tab" data-cat="npcs">👤 NPCs</button>
+          <button class="palette-tab" data-cat="animals">🐾 Animales</button>
+          <button class="palette-tab" data-cat="decor">🌳 Urbano</button>
+        </div>
+        <div class="palette-list" id="palette-list"></div>
+      </aside>
+
+      <div class="canvas-viewport" id="viewport">
+        <canvas id="world-canvas"></canvas>
+        <div class="tool-banner hidden" id="tool-banner"></div>
+        <div class="viewport-hud" id="coords-hud">X: 0 | Y: 0 | Sector: --</div>
+      </div>
+
+      <aside class="inspector-panel">
+        <div class="panel-heading">
+          <span>Propiedades</span>
+          <span class="dev-pill" id="inspector-badge">Ninguno</span>
+        </div>
+        <div id="inspector-body">
+          <p class="muted">Haz clic en un objeto del mapa para moverlo o editar sus propiedades, o selecciona un elemento en la paleta izquierda para colocarlo en el mundo actual.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- VISTA 2: EDITOR DE NPCS, PARAPENTISTAS, DIÁLOGOS Y CSV -->
+  <section id="view-npcs" class="studio-view hidden">
+    <aside class="npc-sidebar">
+      <input type="text" id="npc-search" placeholder="🔍 Buscar NPC, país o rol..." style="width:100%;padding:7px 9px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button class="btn btn-sm btn-info" id="btn-add-npc">➕ Nuevo NPC</button>
+        <button class="btn btn-sm btn-primary" id="btn-add-paraglider">🪂 Nuevo Piloto</button>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;" id="npc-filter-bar">
+        <button class="btn btn-sm btn-primary" data-filter="all">Todos</button>
+        <button class="btn btn-sm" data-filter="town">Pueblo</button>
+        <button class="btn btn-sm" data-filter="paragliders">Parapente</button>
+        <button class="btn btn-sm" data-filter="animals">Animales</button>
+      </div>
+
+      <div class="npc-list" id="npc-list"></div>
+
+      <div style="border-top:1px solid #334155;padding-top:8px;display:flex;flex-direction:column;gap:5px;">
+        <div class="muted" style="font-weight:700;">📊 Hojas CSV (Excel / Google Sheets)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+          <button class="btn btn-sm" id="btn-export-csv-npcs">⬇️ CSV Fichas</button>
+          <button class="btn btn-sm" id="btn-export-csv-dlgs">⬇️ CSV Diálogos</button>
+          <button class="btn btn-sm" id="btn-import-csv-npcs">⬆️ Imp. Fichas</button>
+          <button class="btn btn-sm" id="btn-import-csv-dlgs">⬆️ Imp. Diálogos</button>
+        </div>
+        <input type="file" id="csv-npcs-input" accept=".csv" style="display:none;" />
+        <input type="file" id="csv-dlgs-input" accept=".csv" style="display:none;" />
+      </div>
+    </aside>
+
+    <main class="npc-editor-main" id="npc-editor-main">
+      <div class="card">
+        <p class="muted">Selecciona un NPC o parapentista a la izquierda para editar su ficha completa, condiciones narrativas, relaciones con otros NPCs, publicaciones en RoldaNet y efectos en los 8 KPIs.</p>
+      </div>
+    </main>
+  </section>
+
+  <div class="studio-toast hidden" id="studio-toast"></div>
+
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

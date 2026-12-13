@@ -13,18 +13,17 @@ export function createParagliderSession(building) {
   ];
 
   const rings = [
-    { x: 320, y: 165, r: 22, taken: false },
-    { x: 620, y: 130, r: 22, taken: false },
+    { x: 340, y: 155, r: 22, taken: false },
+    { x: 640, y: 125, r: 22, taken: false },
     { x: 960, y: 120, r: 22, taken: false },
-    { x: 1260, y: 155, r: 22, taken: false },
-    { x: 1580, y: 115, r: 22, taken: false },
-    { x: 1920, y: 140, r: 22, taken: false },
-    { x: 2260, y: 105, r: 22, taken: false },
-    { x: 2580, y: 145, r: 22, taken: false },
+    { x: 1280, y: 150, r: 22, taken: false },
+    { x: 1600, y: 115, r: 22, taken: false },
+    { x: 1920, y: 138, r: 22, taken: false },
+    { x: 2260, y: 108, r: 22, taken: false },
+    { x: 2580, y: 142, r: 22, taken: false },
     { x: 2920, y: 120, r: 22, taken: false },
-    { x: 3260, y: 110, r: 22, taken: false },
-    { x: 3580, y: 145, r: 22, taken: false },
-    { x: 3840, y: 195, r: 24, taken: false }
+    { x: 3240, y: 118, r: 22, taken: false },
+    { x: 3530, y: 150, r: 24, taken: false } // Último aro bien separado antes de los cables eléctricos (x=3860)
   ];
 
   // Nubes dinámicas (se mueven verticalmente y generan turbulencia descendente)
@@ -35,23 +34,28 @@ export function createParagliderSession(building) {
     { x: 2020, baseY: 130, y: 130, rx: 52, ry: 25, sink: 170, phase: 3.0 },
     { x: 2480, baseY: 95, y: 95, rx: 48, ry: 24, sink: 165, phase: 3.8 },
     { x: 2980, baseY: 140, y: 140, rx: 52, ry: 25, sink: 175, phase: 4.5 },
-    { x: 3420, baseY: 100, y: 100, rx: 48, ry: 23, sink: 165, phase: 5.2 }
+    { x: 3380, baseY: 100, y: 100, rx: 46, ry: 22, sink: 155, phase: 5.2 }
   ];
 
-  // Lomas / Filos montañosos intermedios que exigen ganar altura en las térmicas
+  // Sitios reales del vuelo en parapente en Roldanillo (desde Montaña El Pico hasta la Meta)
   const ridges = [
-    { x: 1040, w: 180, peakH: 92, name: 'Loma del Aguacate' },
-    { x: 2040, w: 210, peakH: 112, name: 'Filo de Aguapanela' },
-    { x: 3040, w: 190, peakH: 98, name: 'Cerro Mirador' }
+    { x: 260, w: 190, peakH: 102, name: 'Montaña El Pico' },
+    { x: 780, w: 190, peakH: 92, name: 'Despegue Aguapanela' },
+    { x: 1480, w: 200, peakH: 98, name: 'Despegue El Mirador' },
+    { x: 2180, w: 210, peakH: 106, name: 'Despegue Los Tanques' },
+    { x: 2860, w: 195, peakH: 94, name: 'Montecristo' },
+    { x: 3420, w: 185, peakH: 82, name: 'Cascarillo' }
   ];
 
   return {
     building,
-    worldDist: 4050,
+    worldDist: 4180,
     scrollX: 0,
     score: 0,
     ringsCollected: 0,
+    totalRings: rings.length,
     completed: false,
+    failed: false,
     finishTimer: 0,
     flapCooldown: 0,
     pilot: {
@@ -68,14 +72,25 @@ export function createParagliderSession(building) {
     rings,
     clouds,
     ridges,
-    landingPad: { x: 4020, y: 320, w: 160, h: 18 },
-    messageTimer: 3.2,
-    statusMsg: '✈️ Vuelo Largo (4 km): Usa ▲/▼ (W/S) para controlar altura, Espacio para impulso y llega a la Meta 🎯'
+    // Línea compacta y elevada de cables eléctricos (x=3860): amplio espacio libre tanto ARRIBA (y<166) como ABAJO (y>220..315)
+    powerLine: { x: 3860, yTop: 174, yBottom: 202, halfW: 26 },
+    landingPad: { x: 4160, y: 320, w: 160, h: 18 },
+    messageTimer: 3.4,
+    statusMsg: '✈️ Ruta El Pico → Aguapanela → El Mirador → Los Tanques → Montecristo → Cascarillo → Meta 🎯'
   };
 }
 
 export function updateParagliderSession(session, input, dt) {
-  const { pilot, thermals, rings, clouds, ridges, landingPad } = session;
+  const { pilot, thermals, rings, clouds, ridges, powerLine, landingPad } = session;
+
+  // Si tocó los cables eléctricos: derrota inmediata con opción de reintentar
+  if (session.failed) {
+    if (input.jumpPressed || input.grabPressed || input.actionPressed) {
+      const fresh = createParagliderSession(session.building);
+      Object.assign(session, fresh);
+    }
+    return { won: false, exited: false };
+  }
 
   // Si ya cruzó la meta de aterrizaje, mostrar celebración breve y terminar con victoria
   if (session.completed) {
@@ -187,12 +202,32 @@ export function updateParagliderSession(session, input, dt) {
     }
   }
 
-  // Si baja mucho antes de la pista, una corriente térmica de emergencia del valle lo sustenta suavemente (SIN reiniciar)
-  if (pilot.y >= 312 && pilot.x < landingPad.x - 140) {
+  // Aviso temprano al acercarse a la línea de cables eléctricos en la aproximación final
+  if (powerLine && pilot.x > powerLine.x - 420 && pilot.x < powerLine.x - 90 && session.messageTimer <= 0.1) {
+    session.statusMsg = '⚡ ¡CUIDADO! Cables eléctricos en aproximación: pásalos POR ENCIMA o POR DEBAJO';
+    session.messageTimer = 1.6;
+  }
+
+  // Colisión precisa con la línea compacta de cables eléctricos (deja paso cómodo ARRIBA y ABAJO)
+  if (
+    powerLine &&
+    Math.abs(pilot.x - powerLine.x) < powerLine.halfW &&
+    pilot.y + 4 >= powerLine.yTop &&
+    pilot.y - 20 <= powerLine.yBottom
+  ) {
+    session.failed = true;
+    pilot.vx = 0;
+    pilot.vy = 0;
+    session.statusMsg = '⚡ ¡CONTACTO CON CABLES ELÉCTRICOS! Aproximación fallida.';
+    return { won: false, exited: false };
+  }
+
+  // Si baja mucho antes de la aproximación final, una brisa de valle sustenta suavemente (SIN impedir volar bajo los cables!)
+  if (pilot.y >= 312 && pilot.x < powerLine.x - 240) {
     pilot.vy = -65;
   }
 
-  // Llegada a la Meta / Diana Oficial de Aterrizaje en Rolda (x >= 3960)
+  // Llegada a la Meta / Diana Oficial de Aterrizaje en Rolda (x >= 3980)
   if (pilot.x >= landingPad.x - 50) {
     session.completed = true;
     session.finishTimer = 1.35;
@@ -323,6 +358,56 @@ export function renderParagliderSession(ctx, canvas, session, time = performance
     ctx.stroke();
   }
 
+  // Línea compacta y elevada de Cables Eléctricos en aproximación final (amplio espacio ARRIBA y ABAJO)
+  if (session.powerLine) {
+    const plx = session.powerLine.x - camX;
+    if (plx > -120 && plx < 760) {
+      const yTop = session.powerLine.yTop;
+      const yBot = session.powerLine.yBottom;
+      // Dos torres delgadas estrechas flanqueando el haz compacto de cables
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      for (const tx of [plx - 24, plx + 24]) {
+        ctx.beginPath();
+        ctx.moveTo(tx - 7, 326);
+        ctx.lineTo(tx, yTop - 6);
+        ctx.lineTo(tx + 7, 326);
+        ctx.moveTo(tx - 8, yTop + 4);
+        ctx.lineTo(tx + 8, yTop + 4);
+        ctx.moveTo(tx - 8, yBot - 2);
+        ctx.lineTo(tx + 8, yBot - 2);
+        ctx.stroke();
+      }
+      // 3 cables eléctricos juntos y elevados (dejan gran corredor libre arriba y abajo)
+      const spark = Math.floor(time / 120) % 2 === 0;
+      ctx.strokeStyle = spark ? '#facc15' : '#0f172a';
+      ctx.lineWidth = 2.2;
+      for (const wy of [yTop + 3, (yTop + yBot) / 2, yBot - 3]) {
+        ctx.beginPath();
+        ctx.moveTo(plx - 26, wy);
+        ctx.quadraticCurveTo(plx, wy + 5, plx + 26, wy);
+        ctx.stroke();
+      }
+      // Esferas naranjas balizadoras
+      ctx.fillStyle = '#f97316';
+      for (const bx of [plx - 10, plx + 10]) {
+        ctx.beginPath();
+        ctx.arc(bx, (yTop + yBot) / 2 + 2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Indicadores visuales de paso libre ARRIBA y ABAJO
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(plx - 58, yTop - 28, 116, 16);
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 8.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ CABLES (▲ o ▼)', plx, yTop - 17);
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.85)';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('▼ PASO LIBRE ▼', plx, yBot + 48);
+    }
+  }
+
   // Arco y Diana Oficial de Aterrizaje en Rolda
   const lx = session.landingPad.x - camX;
   if (lx > -160 && lx < 740) {
@@ -394,7 +479,7 @@ export function renderParagliderSession(ctx, canvas, session, time = performance
   ctx.font = 'bold 10px monospace';
   ctx.textAlign = 'left';
   ctx.fillText(
-    `✈️ VOLADERO SIROPE (4 KM) | Altitud: ${altMeters}m | Vario: ${varioStr} | Anillos: ${session.ringsCollected}/12 | Meta: ${progressPct}%`,
+    `✈️ VOLADERO AGUAPANELA (4 KM) | Altitud: ${altMeters}m | Vario: ${varioStr} | Anillos: ${session.ringsCollected}/12 | Meta: ${progressPct}%`,
     18,
     21
   );
@@ -403,12 +488,28 @@ export function renderParagliderSession(ctx, canvas, session, time = performance
   ctx.fillText(
     session.messageTimer > 0
       ? session.statusMsg
-      : 'Controles: ▲/▼ (W/S) Subir/Bajar | ◄/► Velocidad | Espacio: Impulso/Giro Térmica | Shift: Turbo',
+      : 'Controles: ▲/▼ (W/S) Subir/Bajar | ◄/► Velocidad | Espacio: Impulso | ¡Sortea los cables eléctricos!',
     18,
     35
   );
 
-  if (session.completed) {
+  if (session.failed) {
+    ctx.fillStyle = 'rgba(69, 10, 10, 0.94)';
+    ctx.fillRect(95, 115, 450, 115);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(95, 115, 450, 115);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡ ¡TOCASTE LOS CABLES ELÉCTRICOS!', 320, 150);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '11.5px monospace';
+    ctx.fillText('Debes pasar por ENCIMA o por DEBAJO en la aproximación final.', 320, 178);
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('Pulsa [ESPACIO] o [E] para reintentar • Botón "Salir" para volver', 320, 208);
+  } else if (session.completed) {
     ctx.fillStyle = 'rgba(20, 54, 40, 0.92)';
     ctx.fillRect(120, 130, 400, 90);
     ctx.strokeStyle = '#ffd166';

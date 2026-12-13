@@ -1,8 +1,11 @@
 import { LANGUAGES, getLang, setLang, t } from '../engine/i18n.js';
-import { evaluateMilestones, computeCredibility, totalKpiPoints } from '../engine/kpis.js';
+import { evaluateMilestones, computeCredibility, totalKpiPoints, generateManagementReport } from '../engine/kpis.js';
 import { WORLD_WIDTH, WORLD_HEIGHT, EXTERIOR_WORLDS } from '../data/world.js';
+import { WORLD_SECTORS } from '../data/sectors.js';
+import { musicEngine } from '../engine/music.js';
+import { gamepadManager, GAMEPAD_ACTION_LABELS } from '../engine/gamepad.js';
 
-export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
+export function renderPhoneModal(container, state, onLanguageChanged, onClose, onAction) {
   const activeTab = state.phoneTab || 'home';
   const credibility = computeCredibility(state.kpis);
   const totalPts = totalKpiPoints(state.kpis);
@@ -19,7 +22,7 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
       <div class="android-side-btn vol-down"></div>
       <div class="android-side-btn power-btn"></div>
 
-      <!-- Barra de Estado Android (Status Bar + Cámara Punch-hole) -->
+      <!-- Barra de Estado Android -->
       <div class="android-status-bar">
         <div class="status-left">
           <span class="status-clock">${timeStr}</span>
@@ -29,34 +32,36 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
         <div class="status-right">
           <span>📶</span>
           <span>🛜</span>
-          <span class="status-battery">96% 🔋</span>
+          <span class="status-battery">98% 🔋</span>
         </div>
       </div>
 
-      <!-- Cabecera de App o Widget Android -->
+      <!-- Cabecera de App Android -->
       <div class="android-app-bar">
         <div class="app-bar-info">
           <strong>${activeTab === 'home' ? '📱 LuciDroid OS 15' : t('phone_title')}</strong>
-          <span class="phone-sub">🌍 ${worldMeta.name} • ${t('credibility')}: ${credibility}% (${totalPts}/700)</span>
+          <span class="phone-sub">🌍 ${worldMeta.name} • ${t('credibility')}: ${credibility}% (${totalPts}/800)</span>
         </div>
         <button id="close-phone-btn" class="android-close-pill" title="Guardar celular">✕</button>
       </div>
 
-      <!-- Barra rápida de Apps Android -->
+      <!-- Barra rápida de Apps Android con scroll táctil -->
       <div class="phone-tabs">
         <button data-tab="home" class="${activeTab === 'home' ? 'active' : ''}">🏠 Inicio</button>
+        <button data-tab="report" class="${activeTab === 'report' ? 'active' : ''}">📊 ${t('tab_report')}</button>
+        <button data-tab="map" class="${activeTab === 'map' ? 'active' : ''}">🗺️ ${t('tab_map')}</button>
         <button data-tab="social" class="${activeTab === 'social' ? 'active' : ''}">💬 ${t('tab_social')}</button>
         <button data-tab="contacts" class="${activeTab === 'contacts' ? 'active' : ''}">👥 ${t('tab_contacts')}</button>
-        <button data-tab="map" class="${activeTab === 'map' ? 'active' : ''}">🗺️ ${t('tab_map')}</button>
         <button data-tab="milestones" class="${activeTab === 'milestones' ? 'active' : ''}">🏆 ${t('tab_milestones')}</button>
-        <button data-tab="updates" class="${activeTab === 'updates' ? 'active' : ''}">⬇️ ${t('tab_updates')}</button>
+        <button data-tab="settings" class="${activeTab === 'settings' ? 'active' : ''}">⚙️ ${t('tab_settings')}</button>
+        <button data-tab="credits" class="${activeTab === 'credits' ? 'active' : ''}">ℹ️ Acerca de / Donar</button>
         <button data-tab="lang" class="${activeTab === 'lang' ? 'active' : ''}">🌐 ${t('tab_lang')}</button>
       </div>
 
       <!-- Pantalla principal de contenido -->
       <div class="phone-body" id="phone-body"></div>
 
-      <!-- Barra de Navegación Inferior Android (Atrás, Home, Recientes/Salir) -->
+      <!-- Barra de Navegación Inferior Android -->
       <div class="android-nav-bar">
         <button id="android-btn-back" class="nav-btn" title="Atrás">◁</button>
         <button id="android-btn-home" class="nav-btn" title="Inicio Android">○</button>
@@ -69,12 +74,12 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
   container.querySelector('#android-btn-recents').onclick = onClose;
   container.querySelector('#android-btn-home').onclick = () => {
     state.phoneTab = 'home';
-    renderPhoneModal(container, state, onLanguageChanged, onClose);
+    renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
   };
   container.querySelector('#android-btn-back').onclick = () => {
     if (activeTab !== 'home') {
       state.phoneTab = 'home';
-      renderPhoneModal(container, state, onLanguageChanged, onClose);
+      renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
     } else {
       onClose();
     }
@@ -83,24 +88,35 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
   container.querySelectorAll('.phone-tabs button').forEach((btn) => {
     btn.onclick = () => {
       state.phoneTab = btn.dataset.tab;
-      renderPhoneModal(container, state, onLanguageChanged, onClose);
+      renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
     };
   });
 
   const body = container.querySelector('#phone-body');
 
+  // ==========================================
+  // TAB: INICIO (HOME)
+  // ==========================================
   if (activeTab === 'home') {
     const unlockedMs = milestones.filter((m) => m.unlocked).length;
     body.innerHTML = `
       <div class="android-weather-widget">
         <div>
           <div class="widget-temp">27°C ☀️ Roldanillo</div>
-          <div class="widget-sub">Térmicas activas en Voladero Sirope • Credibilidad ${credibility}%</div>
+          <div class="widget-sub">Vientos térmicos favorables • Credibilidad ${credibility}%</div>
         </div>
         <div class="widget-badge">Hitos ${unlockedMs}/5</div>
       </div>
 
       <div class="android-app-grid">
+        <button class="android-app-icon" data-open="report">
+          <span class="app-glyph" style="background:linear-gradient(135deg,#2a9d8f,#264653)">📊</span>
+          <span class="app-label">Informe Gestión</span>
+        </button>
+        <button class="android-app-icon" data-open="map">
+          <span class="app-glyph" style="background:linear-gradient(135deg,#52b788,#2d6a4f)">🗺️</span>
+          <span class="app-label">GPS Rolda</span>
+        </button>
         <button class="android-app-icon" data-open="social">
           <span class="app-glyph" style="background:linear-gradient(135deg,#ff006e,#8338ec)">💬</span>
           <span class="app-label">RoldaNet</span>
@@ -109,17 +125,17 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
           <span class="app-glyph" style="background:linear-gradient(135deg,#00b4d8,#0077b6)">👥</span>
           <span class="app-label">${t('tab_contacts')}</span>
         </button>
-        <button class="android-app-icon" data-open="map">
-          <span class="app-glyph" style="background:linear-gradient(135deg,#52b788,#2d6a4f)">🗺️</span>
-          <span class="app-label">Rolda Maps</span>
-        </button>
         <button class="android-app-icon" data-open="milestones">
           <span class="app-glyph" style="background:linear-gradient(135deg,#ffbe0b,#fb8500)">🏆</span>
           <span class="app-label">${t('tab_milestones')}</span>
         </button>
-        <button class="android-app-icon" data-open="updates">
-          <span class="app-glyph" style="background:linear-gradient(135deg,#3a86ff,#1d3557)">⬇️</span>
-          <span class="app-label">DLC Hub</span>
+        <button class="android-app-icon" data-open="settings">
+          <span class="app-glyph" style="background:linear-gradient(135deg,#6c757d,#343a40)">⚙️</span>
+          <span class="app-label">Ajustes</span>
+        </button>
+        <button class="android-app-icon" data-open="credits">
+          <span class="app-glyph" style="background:linear-gradient(135deg,#f59e0b,#d97706)">💛</span>
+          <span class="app-label">Créditos / Donar</span>
         </button>
         <button class="android-app-icon" data-open="lang">
           <span class="app-glyph" style="background:linear-gradient(135deg,#e63946,#9e2a2b)">🌐</span>
@@ -128,16 +144,269 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
       </div>
 
       <div class="feed-card" style="margin-top:10px">
-        <div class="feed-author">🔔 Última notificación en RoldaNet <span class="badge">En vivo</span></div>
-        <p class="muted">${state.socialFeed[state.socialFeed.length - 1]?.text || ''}</p>
+        <div class="feed-author">🔔 Última notificación de emergencia <span class="badge">En vivo</span></div>
+        <p class="muted">${state.socialFeed[state.socialFeed.length - 1]?.text || 'La ciudad avanza en su proceso de reactivación integral.'}</p>
       </div>
     `;
     body.querySelectorAll('[data-open]').forEach((btn) => {
       btn.onclick = () => {
         state.phoneTab = btn.dataset.open;
-        renderPhoneModal(container, state, onLanguageChanged, onClose);
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
       };
     });
+
+  // ==========================================
+  // TAB: INFORME DE GESTIÓN (REPORT)
+  // ==========================================
+  } else if (activeTab === 'report') {
+    const report = generateManagementReport(state.kpis, state.buildings, milestones, state.debrisList, state.simulatedSeconds || 0);
+
+    body.innerHTML = `
+      <div class="feed-card" style="border-left:4px solid ${report.gradeColor}">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h3 style="margin:0;font-size:16px;">📊 Balance de Gestión Municipal</h3>
+            <span class="muted">${report.timeFormatted} • ${t('season_' + (state.season || 'calm'))}</span>
+          </div>
+          <div style="font-size:28px;font-weight:bold;color:${report.gradeColor};background:rgba(0,0,0,0.25);padding:4px 14px;border-radius:8px;">
+            ${report.grade}
+          </div>
+        </div>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">📈 Indicadores Globales de Recuperación</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+          <div class="mini-stat"><strong>${report.avgKpi}%</strong><br/><span class="muted">Promedio 8 KPIs</span></div>
+          <div class="mini-stat"><strong>${report.restorationPct}%</strong><br/><span class="muted">Reconstrucción</span></div>
+          <div class="mini-stat"><strong>${report.activeMilestones}/${report.totalMilestones}</strong><br/><span class="muted">Hitos (${report.milestonesPct}%)</span></div>
+          <div class="mini-stat"><strong>${report.activeDebris}</strong><br/><span class="muted">Escombros activos</span></div>
+        </div>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">🏛️ Diagnóstico de Edificaciones</div>
+        <div style="margin-top:6px;font-size:12px;">
+          <div>✅ <strong>Normalizados/Intactos:</strong> ${report.buildingCounts.normalizados}</div>
+          <div>⚠️ <strong>Averiados (Requieren minijuego):</strong> ${report.buildingCounts.averiados}</div>
+          <div>🚨 <strong>Destruidos (Críticos):</strong> ${report.buildingCounts.destruidos}</div>
+        </div>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">⚖️ Puntos Fuertes y Retos</div>
+        <div style="margin-top:6px;font-size:12px;">
+          <div style="color:#52b788;margin-bottom:4px;"><strong>Pros:</strong></div>
+          ${report.pros.map((p) => `<div>• ${p}</div>`).join('')}
+          <div style="color:#e63946;margin-top:8px;margin-bottom:4px;"><strong>Contras / Urgencias:</strong></div>
+          ${report.cons.map((c) => `<div>• ${c}</div>`).join('')}
+        </div>
+      </div>
+    `;
+
+  // ==========================================
+  // TAB: MAPA GPS CON TELETRANSPORTE
+  // ==========================================
+  } else if (activeTab === 'map') {
+    body.innerHTML = `
+      <div style="font-size:11px;color:#a8dadc;margin-bottom:4px;">
+        👆 <strong>Toca cualquier sector o edificio para teletransportarte allí:</strong>
+      </div>
+      <canvas id="full-map-canvas" width="320" height="240" class="full-map" style="cursor:crosshair;"></canvas>
+      <div class="map-legend">
+        <span>🟩 Intacto</span>
+        <span>🟧 Averiado</span>
+        <span>🟥 Destruido</span>
+        <span>⭐ Luci</span>
+      </div>
+      <div id="teleport-toast" style="font-size:11px;color:#ffd166;text-align:center;min-height:16px;margin-top:4px;"></div>
+    `;
+
+    const mc = body.querySelector('#full-map-canvas');
+    const mctx = mc.getContext('2d');
+    const toast = body.querySelector('#teleport-toast');
+
+    mctx.fillStyle = '#1b263b';
+    mctx.fillRect(0, 0, mc.width, mc.height);
+    const sx = mc.width / WORLD_WIDTH;
+    const sy = mc.height / WORLD_HEIGHT;
+
+    // Cuadrícula sectorial A1..D4
+    if (currentWorld === 'rolda_centro') {
+      mctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      mctx.lineWidth = 1;
+      for (let c = 1; c < 4; c++) {
+        mctx.beginPath();
+        mctx.moveTo((c * 800) * sx, 0);
+        mctx.lineTo((c * 800) * sx, mc.height);
+        mctx.stroke();
+      }
+      for (let r = 1; r < 4; r++) {
+        mctx.beginPath();
+        mctx.moveTo(0, (r * 900) * sy);
+        mctx.lineTo(mc.width, (r * 900) * sy);
+        mctx.stroke();
+      }
+    }
+
+    // Edificios
+    for (const b of state.buildings.filter((item) => (item.worldId || 'rolda_centro') === currentWorld)) {
+      mctx.fillStyle = b.isHouseBlock
+        ? '#6c757d'
+        : b.damageStatus === 'destruido' || b.status === 'destruido'
+        ? '#e63946'
+        : b.damageStatus === 'averiado' || b.status === 'averiado'
+        ? '#f4a261'
+        : '#52b788';
+      mctx.fillRect(b.x * sx, b.y * sy, Math.max(3, b.w * sx), Math.max(3, b.h * sy));
+    }
+
+    // Posición del jugador
+    mctx.fillStyle = '#ff758f';
+    mctx.beginPath();
+    mctx.arc(state.player.x * sx, state.player.y * sy, 4.5, 0, Math.PI * 2);
+    mctx.fill();
+
+    // Evento de Teletransporte al hacer clic
+    mc.onclick = (e) => {
+      const rect = mc.getBoundingClientRect();
+      const clickX = (e.clientX - rect.left) * (mc.width / rect.width);
+      const clickY = (e.clientY - rect.top) * (mc.height / rect.height);
+      const targetWorldX = clickX / sx;
+      const targetWorldY = clickY / sy;
+
+      state.player.x = Math.max(60, Math.min(WORLD_WIDTH - 60, targetWorldX));
+      state.player.y = Math.max(60, Math.min(WORLD_HEIGHT - 60, targetWorldY));
+
+      toast.textContent = `⚡ Teletransportada con éxito a (${Math.round(state.player.x)}, ${Math.round(state.player.y)})`;
+      setTimeout(() => {
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      }, 500);
+    };
+
+  // ==========================================
+  // TAB: AJUSTES Y CONFIGURACIÓN DE CONTROLES
+  // ==========================================
+  } else if (activeTab === 'settings') {
+    const activePad = gamepadManager.getActiveGamepad();
+    const gpRows = Object.entries(GAMEPAD_ACTION_LABELS)
+      .map(
+        ([actKey, label]) => `
+        <div class="mini-row" style="align-items:center;padding:4px 0;">
+          <span style="font-size:11.5px;">${label}</span>
+          <button class="btn-small gp-remap-btn" data-act="${actKey}" style="background:#1e3a5f;color:#ffd166;min-width:92px;">
+            ${gamepadManager.listeningAction === actKey ? '⏳ Pulsa botón...' : `Botón #${gamepadManager.map[actKey]}`}
+          </button>
+        </div>`
+      )
+      .join('');
+
+    body.innerHTML = `
+      <div class="feed-card">
+        <div class="feed-author">🎮 Control Externo (Gamepad USB / Bluetooth)</div>
+        <p class="muted" style="font-size:11.5px;margin:4px 0 8px;">
+          ${activePad ? `🟢 Conectado: <strong>${activePad.id.slice(0, 40)}</strong>` : '⚪ Conecta un control Xbox, PlayStation, Switch o Bluetooth y pulsa cualquier botón para activarlo.'}
+        </p>
+        <div style="font-size:11px;margin-bottom:6px;" class="muted">Stick Izquierdo o Cruceta (D-Pad): Mover personaje</div>
+        ${gpRows}
+        <button id="btn-gp-reset" class="btn-small" style="margin-top:8px;width:100%;background:#334155;">↺ Restaurar botones predeterminados</button>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">⌨️ Atajos de Teclado</div>
+        <div style="font-size:12px;margin-top:6px;line-height:1.6;">
+          <div>• <strong>Moverse:</strong> Flechas de dirección o <strong>W, A, S, D</strong></div>
+          <div>• <strong>Saltar / Trepar:</strong> Barra <strong>Espacio</strong></div>
+          <div>• <strong>Agacharse:</strong> Tecla <strong>C</strong> • <strong>Turbo:</strong> <strong>Shift</strong></div>
+          <div>• <strong>Interactuar / Agarrar:</strong> <strong>E</strong> / <strong>Ctrl</strong> • <strong>Acción:</strong> <strong>F</strong></div>
+          <div>• <strong>Celular Android:</strong> Tecla <strong>M</strong> o <strong>P</strong></div>
+        </div>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">🎶 Música Típica Colombiana por Temporada</div>
+        <div style="font-size:12px;margin-top:6px;line-height:1.5;">
+          <div>Ritmo actual: <strong style="color:#ffd166;">${musicEngine.getCurrentGenreLabel()}</strong></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+            <label for="music-vol-slider">Volumen:</label>
+            <input id="music-vol-slider" type="range" min="0" max="100" value="${Math.round(musicEngine.volume * 100)}" style="flex:1;" />
+            <button id="music-mute-toggle" class="btn-small">${musicEngine.muted ? '🔇 Silencio' : '🔊 Activa'}</button>
+          </div>
+          <p class="muted" style="font-size:10.5px;margin-top:6px;">
+            Baja: Bambuco y Pasillo • Escolar: Vallenato • Diciembre: Cumbia Navideña y Caucana • Turismo: Cumbia Clásica, Tropical y Salsa.
+          </p>
+        </div>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">⚙️ Gestión de Partida</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+          <button id="btn-restart-game" class="btn" style="background:#e76f51;">
+            🔄 Reiniciar Partida Actual
+          </button>
+          <button id="btn-exit-game" class="btn" style="background:#6c757d;">
+            🚪 Cerrar Menú / Volver a Rolda
+          </button>
+        </div>
+      </div>
+    `;
+
+    body.querySelectorAll('.gp-remap-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const act = btn.dataset.act;
+        btn.textContent = '⏳ Pulsa botón...';
+        gamepadManager.startRemap(act, () => {
+          renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+        });
+      };
+    });
+    const gpResetBtn = body.querySelector('#btn-gp-reset');
+    if (gpResetBtn) {
+      gpResetBtn.onclick = () => {
+        gamepadManager.cancelRemap();
+        gamepadManager.resetDefaults();
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    }
+
+    const volSlider = body.querySelector('#music-vol-slider');
+    const muteBtn = body.querySelector('#music-mute-toggle');
+    if (volSlider) {
+      volSlider.oninput = (e) => {
+        musicEngine.unlock();
+        musicEngine.setVolume(Number(e.target.value) / 100);
+      };
+    }
+    if (muteBtn) {
+      muteBtn.onclick = () => {
+        musicEngine.unlock();
+        const muted = musicEngine.toggleMute();
+        muteBtn.textContent = muted ? '🔇 Silencio' : '🔊 Activa';
+        const hudBtn = document.getElementById('btn-music');
+        if (hudBtn) hudBtn.textContent = muted ? '🔇 Silencio' : '🔊 Música';
+      };
+    }
+
+    const btnRestart = body.querySelector('#btn-restart-game');
+    if (btnRestart) {
+      btnRestart.onclick = () => {
+        if (confirm('¿Deseas reiniciar la partida desde el inicio? Todos los KPIs volverán a su estado inicial.')) {
+          window.location.reload();
+        }
+      };
+    }
+    const btnExit = body.querySelector('#btn-exit-game');
+    if (btnExit) {
+      btnExit.onclick = () => {
+        if (confirm('¿Deseas cerrar el juego y pausar la simulación?')) {
+          onClose();
+        }
+      };
+    }
+
+  // ==========================================
+  // TAB: SOCIAL (ROLDANET)
+  // ==========================================
   } else if (activeTab === 'social') {
     const posts = [...state.socialFeed].reverse();
     body.innerHTML = posts.length
@@ -151,6 +420,10 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
           )
           .join('')
       : `<p class="muted">${t('no_contacts')}</p>`;
+
+  // ==========================================
+  // TAB: CONTACTOS
+  // ==========================================
   } else if (activeTab === 'contacts') {
     const met = state.npcs.filter((n) => n.met);
     body.innerHTML = met.length
@@ -158,52 +431,25 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
           .map(
             (n) => `
           <div class="feed-card">
-            <div class="feed-author">${n.name} <span class="badge">Influencia ${n.influence}%</span></div>
-            <p class="muted">${n.role}</p>
+            <div class="feed-author">${n.flag ? n.flag + ' ' : ''}${n.name} <span class="badge">Influencia ${n.influence || 50}%</span></div>
+            <p class="muted"><strong>${n.role}</strong>${n.nationality ? ` • ${n.nationality}` : ''}${n.flightStyle ? ` • Estilo: ${n.flightStyle}` : ''}</p>
           </div>`
           )
           .join('')
       : `<p class="muted">${t('no_contacts')}</p>`;
-  } else if (activeTab === 'map') {
-    body.innerHTML = `
-      <canvas id="full-map-canvas" width="320" height="240" class="full-map"></canvas>
-      <div class="map-legend">
-        <span>🟩 Normal/Intacto</span>
-        <span>🟧 Averiado</span>
-        <span>🟥 Destruido</span>
-        <span>🟨 Puerta/Mejorado</span>
-      </div>
-    `;
-    const mc = body.querySelector('#full-map-canvas');
-    const mctx = mc.getContext('2d');
-    mctx.fillStyle = '#1b263b';
-    mctx.fillRect(0, 0, mc.width, mc.height);
-    const sx = mc.width / WORLD_WIDTH;
-    const sy = mc.height / WORLD_HEIGHT;
-    for (const b of state.buildings.filter((item) => (item.worldId || 'rolda_centro') === currentWorld)) {
-      mctx.fillStyle = b.isHouseBlock
-        ? '#6c757d'
-        : b.status === 'destruido'
-        ? '#e63946'
-        : b.status === 'averiado'
-        ? '#f4a261'
-        : b.status === 'mejorado'
-        ? '#ffd166'
-        : '#52b788';
-      mctx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
-    }
-    mctx.fillStyle = '#ff758f';
-    mctx.fillRect(state.player.x * sx - 3, state.player.y * sy - 3, 6, 6);
+
+  // ==========================================
+  // TAB: HITOS (MILESTONES)
+  // ==========================================
   } else if (activeTab === 'milestones') {
     const buildingsHtml = state.buildings
       .filter((b) => !b.isHouseBlock)
-      .map(
-        (b) =>
-          `<div class="mini-row"><span>${b.name}</span><span class="status-pill status-${b.status}">${t(
-            'building_' + b.status
-          )}</span></div>`
-      )
+      .map((b) => {
+        const hits = b.repairHits ?? (b.status === 'normalizado' || b.status === 'intacto' ? 3 : b.status === 'averiado' ? 1 : 0);
+        return `<div class="mini-row"><span>${b.name} (${hits}/3)</span><span class="status-pill status-${b.status}">${t('building_' + b.status)}</span></div>`;
+      })
       .join('');
+
     const msHtml = milestones
       .map(
         (m) => `
@@ -215,36 +461,94 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
         </div>`
       )
       .join('');
-    const cheatHtml = state.cheatUnlocked
-      ? `<div class="feed-card ms-unlocked">
-          <div class="feed-author">⏳ Truco: Cápsula del Tiempo (450 años)</div>
-          <p class="muted">Hallada en el Obelisco intacto. Activa Turbo permanente en ambos modos.</p>
-          <button id="toggle-cheat-btn" class="btn-small">${
-            state.cheatActive ? '✅ Turbo Activo (Desactivar)' : 'Activar Turbo Permanente'
-          }</button>
-        </div>`
-      : '';
-    body.innerHTML = `${cheatHtml}${msHtml}<hr class="sep"/><h4>Edificios de Rolda</h4>${buildingsHtml}`;
-    const cheatBtn = body.querySelector('#toggle-cheat-btn');
-    if (cheatBtn) {
-      cheatBtn.onclick = () => {
-        state.cheatActive = !state.cheatActive;
-        renderPhoneModal(container, state, onLanguageChanged, onClose);
-      };
-    }
-  } else if (activeTab === 'updates') {
+
+    body.innerHTML = `${msHtml}<hr class="sep"/><h4>Edificios y Estructuras (${state.buildings.length})</h4>${buildingsHtml}`;
+
+  // ==========================================
+  // TAB: INFORMACIÓN, AUTORÍA, LICENCIA Y DONAR
+  // ==========================================
+  } else if (activeTab === 'credits') {
+    const c = state.credits || {};
+    const sponsor = c.sponsor || {};
+    const donate = c.donate || {};
+    const lic = c.license || {};
     body.innerHTML = `
+      <div class="feed-card" style="border-left:4px solid #ffd166;">
+        <div class="feed-author">🎮 ${c.title || 'Rolda — Crónicas de Resiliencia (BETA)'} <span class="badge" style="background:#f59e0b;color:#111;">v${c.version || '1.0.0-BETA'}</span></div>
+        <p class="muted" style="margin-top:4px;">${c.subtitle || 'Aventura comunitaria y resiliencia en Roldanillo'}</p>
+        <div style="font-size:12px;margin-top:8px;line-height:1.65;">
+          <div><strong>✍️ Autor Intelectual:</strong> ${c.intellectualAuthor || 'Fabián Andreison España Vélez'}</div>
+          <div><strong>📅 Fecha de Edición:</strong> ${c.releaseDate || '13 de diciembre de 2026'}</div>
+          <div><strong>🤝 Patrocinador Oficial:</strong> ${sponsor.name || 'Fundación "I LOVE ROLDA" (www.iloverolda.org)'}</div>
+          <div><strong>📍 Inspiración Cultural:</strong> ${c.location || 'Roldanillo, Valle del Cauca, Colombia'} (${c.year || '2026'})</div>
+        </div>
+      </div>
+
+      <div class="feed-card" style="border-left:4px solid #f59e0b;background:rgba(245,158,11,0.12);">
+        <div class="feed-author">💛 ${donate.title || 'Donar y Apoyar el Desarrollo'}</div>
+        <p style="font-size:12px;line-height:1.5;margin-top:6px;">
+          ${donate.summary || 'Este proyecto es gratuito y patrocinado por la Fundación "I LOVE ROLDA".'}
+        </p>
+        <p class="muted" style="font-size:11px;margin-top:4px;">
+          ${donate.note || 'Los aportes fortalecen proyectos educativos y culturales en Roldanillo.'}
+        </p>
+        <button id="btn-donate-info" class="btn" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#111;font-weight:800;">
+          ${donate.ctaLabel || '💛 Donar a través de Fundación "I LOVE ROLDA"'}
+        </button>
+        <div id="donate-details" class="hidden" style="margin-top:8px;padding:8px;border-radius:6px;background:rgba(15,23,42,0.75);font-size:11.5px;line-height:1.5;border:1px solid #f59e0b;">
+          <strong>Beneficiario:</strong> ${donate.beneficiary || 'Fundación "I LOVE ROLDA"'}<br/>
+          ${donate.contactHint || 'Comunícate con la Fundación "I LOVE ROLDA" en Roldanillo para donaciones directas o alianzas educativas.'}
+        </div>
+      </div>
+
+      <div class="feed-card" style="border-left:4px solid #52b788;">
+        <div class="feed-author">📜 ${lic.name || 'Licencia Abierta No Comercial (CC BY-NC-SA 4.0)'}</div>
+        <p style="font-size:12px;line-height:1.5;margin-top:6px;">
+          ${lic.summary || 'Licencia abierta: cualquiera puede compartir este juego libremente reconociendo la autoría intelectual, pero está prohibido lucrarse de él.'}
+        </p>
+        ${
+          Array.isArray(lic.permissions)
+            ? `<div style="font-size:11.5px;margin-top:6px;color:#94d2bd;">${lic.permissions.map((p) => `<div>✅ ${p}</div>`).join('')}</div>`
+            : ''
+        }
+        ${
+          Array.isArray(lic.restrictions)
+            ? `<div style="font-size:11.5px;margin-top:4px;color:#ffb4a2;">${lic.restrictions.map((r) => `<div>⛔ ${r}</div>`).join('')}</div>`
+            : ''
+        }
+      </div>
+
       <div class="feed-card">
-        <div class="feed-author">Repositorio GitHub + Registro Gratuito</div>
-        <p>${t('dlc_info')}</p>
-        <p class="muted">Estado local: Juego Base v0.2 (Offline Ready + 5 Mundos + Parapente)</p>
+        <div class="feed-author">🏛️ Patrocinio — ${sponsor.name || 'Fundación "I LOVE ROLDA"'}</div>
+        <p class="muted" style="font-size:11.5px;line-height:1.5;margin-top:4px;">
+          ${sponsor.description || 'Iniciativa ciudadana y cultural comprometida con el patrimonio y desarrollo de Roldanillo.'}
+        </p>
+      </div>
+
+      <div class="feed-card">
+        <div class="feed-author">🔒 Privacidad, Aviso Cultural y Tecnología</div>
+        <p class="muted" style="font-size:11.5px;line-height:1.5;margin-top:4px;">${c.culturalNotice || ''}</p>
+        <p class="muted" style="font-size:11.5px;line-height:1.5;margin-top:6px;">${c.privacy || ''}</p>
+        <p class="muted" style="font-size:11px;margin-top:6px;">⚙️ ${c.tech || 'HTML5 Canvas • ES Modules • Web / Android / iOS'}</p>
       </div>
     `;
+
+    const btnDonate = body.querySelector('#btn-donate-info');
+    const donateDetails = body.querySelector('#donate-details');
+    if (btnDonate && donateDetails) {
+      btnDonate.onclick = () => {
+        donateDetails.classList.toggle('hidden');
+      };
+    }
+
+  // ==========================================
+  // TAB: IDIOMA (LANGUAGE)
+  // ==========================================
   } else if (activeTab === 'lang') {
     const cur = getLang();
     body.innerHTML = `<div class="lang-grid">${LANGUAGES.map(
       (l) =>
-        `<button class="lang-btn ${l.code === cur ? 'active' : ''}" data-lang="${l.code}">${
+        `<button class="lang-btn ${l.code === cur ? 'active' : ''}" data-lang="${l.code}">${l.flag || ''} ${
           l.name
         }</button>`
     ).join('')}</div>`;
@@ -252,7 +556,7 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose) {
       btn.onclick = () => {
         setLang(btn.dataset.lang);
         onLanguageChanged();
-        renderPhoneModal(container, state, onLanguageChanged, onClose);
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
       };
     });
   }

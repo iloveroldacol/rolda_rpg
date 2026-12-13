@@ -1,83 +1,145 @@
-# Rolda — Documento de Diseño de Juego (GDD v0.1)
+# Rolda RPG2D — Documento de Diseño de Juego (GDD v0.3.1)
+**Crónicas de Resiliencia en Roldanillo, Valle del Cauca**
+
+---
 
 ## 1. Visión General
-- **Género:** RPG de aventura y estrategia cívica (inspirado en *Zelda* + gestión de hitos estilo *Age of Empires* + minijuegos *Arcade 2D*).
-- **Plataformas objetivo:** Android e iOS (arquitectura web ligera empaquetable con Capacitor; jugable offline y con descarga de contenido opcional desde GitHub tras registro gratuito en Supabase/Firebase).
-- **Estética:** Low-Poly Pixel Art (2.5D / 3D ligero con texturas pixel art nítidas sin suavizado).
-- **Sin interacción entre jugadores reales:** La red social es 100% ficticia e interna del juego (NPCs de Rolda).
+- **Género:** RPG de aventura 2D top-down con gestión comunitaria no lineal, exploración de cuadrantes sectoriales y minijuegos arcade de reconstrucción.
+- **Plataformas:** Web (HTML5/Canvas/ES Modules), Android e iOS empaquetable (Capacitor/Cordova). Funciona 100% offline.
+- **Estética:** Pixel Art minucioso y cálido, con sombras suaves proyectadas, arquitectura colonial fiel a Roldanillo (destacando la Iglesia La Ermita en ladrillo a la vista, Sanchebas y Los Dos Pinos), farolas ornamentales coloniales (SIN cables ni postes eléctricos que afeen el paisaje) y letreros en las partes superiores de las fachadas.
+- **Ciclo Estacional Temporal:** Temporadas de avance automático por tiempo (5 minutos base, acelerables a ~3 minutos con actividades comunitarias).
+- **Entorno de Autoría:** Aplicación web independiente (`editor.html`) con colocación de vías, edificios, NPCs, escombros, animales, mobiliario colonial, previsualización fantasma, zoom y exportación/importación en JSON.
 
 ---
 
-## 2. Protagonista: Luci
-- **Edad y perfil:** Niña latina de 10 años, habitante de Rolda. **No es parapentista y no usa casco.**
-- **Apariencia exacta:**
-  - Cabello negro en **cola alta** con **moña púrpura**.
-  - **Camiseta rosa con blanco**.
-  - **Chaqueta azul turquí**.
-  - **Pantalones cortos**.
-  - **Tenis púrpura tipo Converse**.
-  - **Morral escolar** en la espalda.
+## 2. Proporciones Oficiales en Píxeles (Sprite & Hitbox Guide)
+
+| Categoría | Entidad | Dimensiones Visuales (px) | Hitbox de Colisión (px) | Escala Render |
+| :--- | :--- | :--- | :--- | :--- |
+| **Protagonista** | Luci (10 años, morral escolar, tenis púrpura) | 28 × 48 | 20 × 24 | 1.36x |
+| **Ciudadanos** | Don Álvaro, Alcalde, Doctor, Felipe, etc. | 28 × 48 | 20 × 24 | 1.36x |
+| **Cuadrilla** | Mateo, Camilo, Sofía (Chalecos naranjas, carretillas) | 32 × 48 (48 × 48 con carretilla) | 24 × 26 | 1.36x |
+| **Animales** | Perro Criollo | 24 × 16 | 18 × 12 | 1.0x |
+| **Animales** | Gato de Tejado | 18 × 12 | 14 × 10 | 1.0x |
+| **Animales** | Caballo Campesino | 36 × 32 | 30 × 24 | 1.0x |
+| **Animales** | Vaca Normanda | 38 × 28 | 32 × 22 | 1.0x |
+| **Animales** | Pájaro del Samán | 12 × 8 | N/A (aire) | 1.0x |
+| **Vehículos** | Toyota FJ40 Rojo (Don Álvaro, Sirope ↔ Obelisco) | 78 × 48 | 72 × 42 | 1.68x |
+| **Vehículos** | Honda Civic Rojo (Mod 92-96 Deportivo) | 66 × 36 | 60 × 32 | 1.38x |
+| **Vehículos** | Suzuki Dzire / Swift 2015 (Plata) | 64 × 36 | 58 × 32 | 1.38x |
+| **Vehículos** | Camión de Frutas (Cultivos ↔ Supermercados) | 84 × 44 | 78 × 38 | 1.38x |
+| **Vehículos** | Camión de Bomberos (Emergencia Sísmica) | 90 × 46 | 84 × 40 | 1.55x |
+| **Vehículos** | Ambulancias (1 normal, hasta 3 en crisis) | 72 × 42 | 66 × 36 | 1.38x |
+| **Vehículos** | Motos deportivas, scooters y de trabajo | 40 × 28 | 32 × 22 | 1.38x |
+| **Vehículos** | Bicicletas y patines | 26..32 × 20..22 | 22 × 18 | 1.38x |
+| **Obstáculos** | Escombros (Ladrillos, tejas, cascajo) | 36 × 28 a 48 × 30 | 34 × 24 | 1.0x |
 
 ---
 
-## 3. Los 7 KPIs (No Lineales) y Sistema de Credibilidad
-Cada KPI se mide de `0` a `100` (máximo teórico combinado: `700` puntos).
+## 3. Sistema de Coordenadas Sectoriales (Grid A1..D4)
 
-1. **Resiliencia:** Curva de umbral crítico (por debajo de `25` limita la credibilidad general).
-2. **Economía:** Rendimientos decrecientes (alto impacto al salir de crisis `10–40`, menor ganancia marginal `80–100`).
-3. **Sociedad:** Curva sigmoide (cohesión lenta al inicio, acelerada en zona media).
-4. **Educación:** Efecto acumulativo (lento al inicio; sobre `50` desbloquea opciones estratégicas y potencia Resiliencia y Medio Ambiente).
-5. **Empleo:** Efecto escalón ligado a reactivación de comercios, talleres y deportes/turismo.
-6. **Medio Ambiente:** Punto de quiebre (descuidarlo bajo `30` detona crisis secundarias sobre Resiliencia y Economía).
-7. **Turismo:** Dependiente de infraestructura/ambiente y **multiplicador estacional** (especialmente en temporada de parapentismo).
+El mapa principal de **Roldanillo Centro** (`3200 × 3600 px`) se divide en 16 sectores estándar de `800 × 900 px` cada uno:
 
-### Credibilidad / Influencia (Luci y NPCs)
-- Tanto Luci como cada NPC poseen un valor de **Credibilidad / Influencia** (`0–100%`).
-- La credibilidad de Luci se calcula de forma **no lineal** a partir de los 7 KPIs, aplicando una **penalización por desequilibrio** si un sector prospera destruyendo otro.
-- En los diálogos (≥3 opciones de recomendación, **sensibles al orden**), las propuestas ambiciosas requieren superar la resistencia/influencia del NPC objetivo.
-
----
-
-## 4. Edificios Clave, Sitios de Interés e Hitos (Estilo *Age of Empires*)
-Los hitos de Rolda exigen **doble condición**: KPIs mínimos **y** que los edificios estratégicos alcancen un estado mínimo (`Destruido` → `Averiado` → `Normalizado` → `Mejorado`).
-
-### Sitios Emblemáticos de Rolda (Inspirados en Roldanillo)
-| Sitio en Rolda | Inspiración Real | KPIs Principales | Rol en Hitos / Jugabilidad |
-| :--- | :--- | :--- | :--- |
-| **Plaza Central** | Parque Principal | Sociedad, Turismo | Corazón del pueblo; cambia según temporada. |
-| **Palacio Cívico** | Alcaldía / Centro | Resiliencia, Sociedad | **Prerrequisito de Hito Administrativo.** |
-| **Clínica Valle Vivo** | Hospital | Resiliencia, Sociedad | **Prerrequisito de Crisis Inicial.** |
-| **Parque de las Letras y Obelisco** | Parque de los Poetas + Obelisco | Educación, Sociedad, Turismo | Ubicado al lado de la Iglesia La Trinidad; aloja pistas y misterios. |
-| **Templo de la Trinidad** | Iglesia La Trinidad | Sociedad, Turismo | Al lado del Parque de los Poetas; patrimonio y cohesión. |
-| **Museo del Trazo** | Museo Rayo | Educación, Turismo | Arte, cultura y tesoros ocultos. |
-| **Complejo Deportivo Rolda** | Canchas de Tejo, Fútbol, Basketball y centros deportivos | Sociedad, Empleo, Turismo | Eventos comunitarios, **Minijuego de Tejo** y recuperación anímica. |
-| **Casa de la Cultura** | Casa de la Cultura y Banda Sinfónica Municipal | Educación, Sociedad, Turismo | Inicia averiada; aloja el **Minijuego de Clarinete con la Banda Sinfónica**. |
-| **Colegio Chiquinquirá** | Colegio Chiquinquirá | Educación, Sociedad | Eje de las temporadas escolares. |
-| **Colegio GN** | Colegio GN | Educación, Empleo | Eje de las temporadas escolares. |
-| **Escuela Normal de Rolda** | Normal Superior | Educación, Resiliencia | Formación docente y prevención de desastres. |
-| **Jardín Infantil** | Jardín Infantil Pequeños Sabios | Educación, Sociedad | Atención a la primera infancia. |
-| **Ancianato San José** | Hogar del Adulto Mayor | Sociedad, Resiliencia | Cuidado de los mayores y memoria histórica. |
-| **Mercado del Valle** | Galería / Comercio | Economía, Empleo | Abastecimiento local y empleo (conectado con el Camión de Frutas desde Cultivos). |
-| **Voladero Sirope** | Voladero de Parapente | Turismo, Medio Ambiente | Base del campeonato internacional y **Minijuego de Vuelo en Parapente**. |
+- **Fila 1 (Norte):**
+  - `A1`: Ronda del Río Norte y Salida a la Reserva
+  - `B1`: Sector Iglesia La Ermita y Vía al Voladero Sirope
+  - `C1`: Sector Montaña Campesina y Reserva Norte
+  - `D1`: Sector Nororiental — Salida a la Reserva Natural
+- **Fila 2 (Centro-Norte):**
+  - `A2`: Sector Supermercados y Hospedaje El Mirador
+  - `B2`: Sector Parque Central del Samán y Parroquia San Sebastián ("Sanchebas")
+  - `C2`: Sector Alcaldía Municipal, Hospital San Antonio y Bomberos
+  - `D2`: Sector Oriente — Río y Vía Oriental
+- **Fila 3 (Centro-Sur):**
+  - `A3`: Sector Cultural — Museo Rayo, Universidad del Valle y Colegio GN
+  - `B3`: Sector Casa de la Cultura, Jardín Infantil y Ancianato San José
+  - `C3`: Sector Bancos, Comercio y Gasolinera
+  - `D3`: Sector Cementerio Municipal San Sebastián y Cripta Poética
+- **Fila 4 (Sur):**
+  - `A4`: Sector Suroccidental — Cultivos de Plátano y Cítricos
+  - `B4`: Sector Parque de los Poetas, Obelisco y Hostal Colonial Blanco
+  - `C4`: Sector Deportivo — Canchas de Tejo "El Mechazo" y Estadio
+  - `D4`: Sector Suroriental — Granja Agroecológica La María y Salida al Campo
 
 ---
 
-## 5. Dinámica Estacional (Temporadas)
-- **Temporada de Parapentismo (Enero – Marzo):** Llegada de pilotos y turistas internacionales. El impacto en *Turismo*, *Economía* y *Empleo* depende de cómo Luci preparó el pueblo antes de enero.
-- **Temporadas Escolares (2 al año):** Actividades en los colegios principales (Chiquinquirá, Colegio GN, Normal), Jardín Infantil, Universidad y centros deportivos.
-- **Temporada Decembrina:** Festividades, iluminación en la Plaza Central y alta demanda comercial/ambiental.
+## 4. Los 8 KPIs y Sistema de Resiliencia Municipal
+
+Cada KPI oscila entre `0` y `100` (puntuación combinada máxima: `800` puntos):
+1. **Resiliencia:** Capacidad comunitaria y estructural ante réplicas y desastres.
+2. **Economía:** Actividad comercial, mercados campesinos y abastecimiento.
+3. **Sociedad:** Cohesión vecinal, ánimo comunitario y tejido social.
+4. **Educación:** Recuperación de aulas, universidades y talleres de arte/música.
+5. **Empleo:** Ocupación laboral formal e informal en talleres y agro.
+6. **Medio Ambiente:** Calidad del aire, limpieza de cuencas y reciclaje de escombros.
+7. **Turismo:** Afluencia de visitantes al Museo Rayo, templos y parapentismo.
+8. **Movilidad:** Fluidez de calzadas, ausencia de atascos viales y respuesta rápida de ambulancias.
+
+### Drenaje por Escombros en Calles
+Cada montículo de escombros sin recoger aplica una penalización continua sobre:
+- Movilidad: `-2.5 pts` por escombro.
+- Medio Ambiente: `-1.5 pts` por escombro.
+- Sociedad: `-0.8 pts` por escombro.
 
 ---
 
-## 6. Trama y Modos de Juego
-1. **Acto 0 (Calma / Tutorial):** Luci recorre Rolda, conoce NPCs (se guardan en Contactos) y aprende a usar su celular.
-2. **Detonante (Terremoto):** Alerta en el celular, caída abrupta de los 7 KPIs, grietas y escombros en la ciudad.
-3. **Acto 1 (Crisis Inicial):** Modo Explorador + **Modo Minijuego Arcade 2D** (saltar, subir/bajar escaleras, agarrar/soltar suministros, obstáculos accesibles tipo Mario Bros moderno) para normalizar edificios críticos.
-4. **Acto 2 (Reconstrucción y Temporadas):** Estrategia de mediano plazo y retroalimentación continua en **RoldaNet** (red social ficticia).
-5. **Acto 3 (Rolda Futuro):** Finales múltiples según el nivel y balance de los 7 KPIs.
-6. **Maestría (`KPIs > 95%`) y Secretos:** Desbloqueo de niveles especiales, acciones/trucos y tesoros ocultos en el mapa.
+## 5. Dinámica de Escombros y Cuadrilla de Jóvenes
+- **Objeto Interactivo "Escombros":** Bloquean físicamente a vehículos, peatones y a Luci.
+- **Limpieza Manual:** Luci puede pararse frente a cualquier escombro y presionar `[E]` para retirarlo manualmente (+Movilidad, +Ambiente, +Resiliencia).
+- **Cuadrilla Juvenil (Mateo, Camilo, Sofía):**
+  - En estado pasivo, limpian escombros esporádicamente cada 50 segundos.
+  - Al hablar con ellos y activar la **limpieza intensiva**, se despliegan rápidamente con carretillas por las calles limpiando escombros cada 9 segundos.
 
 ---
 
-## 7. Multilenguaje (14 Idiomas)
-Español (`es`), Inglés (`en`), Portugués (`pt`), Quechua (`qu`), Finés (`fi`), Polaco (`pl`), Gaélico Escocés (`gd`), Griego (`el`), Árabe (`ar`, con soporte **RTL**), Japonés (`ja`), Ruso (`ru`), Ucraniano (`uk`), Rumano (`ro`) y Chino Mandarín Simplificado (`zh-CN`).
+## 6. Edificios, Fachadas Superiores y Regla de ⅓ en Minijuegos
+
+### Letreros en Fachada Superior
+Los nombres de los edificios van centrados en la **parte superior de la fachada frontal** (entre el alero del techo y la pared), con placas de contraste y bordes de estado.
+
+### 3 Niveles de Afectación
+- **Nivel 3 (Destruido):** Grietas severas, tejas caídas, cinta perimetral amarilla/negra.
+- **Nivel 2 (Averiado):** Fisuras diagonales y desprendimientos parciales.
+- **Nivel 1 (Normalizado / Intacto):** Estructura consolidada, mampostería limpia.
+
+### Regla del Tercio (⅓)
+Cada éxito o acierto dentro de un minijuego suma **1 acierto de 3** (`1/3` = 33.3%, `2/3` = 66.6%, `3/3` = 100%).
+Alcanzar los 3 aciertos normaliza completamente la edificación.
+
+### Minijuegos Integrados
+1. **Arcade de Apuntalamiento:** 3 cajas de suministros llevadas al punto verde.
+2. **Torneo de Tejo:** 3 embocinadas o mechas reventadas en la greda.
+3. **Banda Sinfónica / Clarinete:** 3 pasajes musicales interpretados por Luci.
+4. **Granja Agroecológica (Nutrición N-P-K):**
+   - *Fase 1 (Crecimiento Vegetativo):* Nitrógeno (**N**) para clorofila y hojas.
+   - *Fase 2 (Floración y Raíces):* Fósforo (**P**) para ATP y flores vigorosas.
+   - *Fase 3 (Llenado de Fruto y Peso):* Potasio (**K**) para transporte de azúcares y cosecha.
+
+---
+
+## 7. Misterios Históricos
+1. **Misterio de la Cripta de los Poetas (Sector D3):** Losa de mármol en el Cementerio que guarda el archivo lírico fundacional de Rolda.
+2. **Misterio del Túnel Colonial de La Ermita (Sector B1):** Pasadizo secreto subterráneo que conecta el atrio de La Ermita con el Obelisco del Parque de los Poetas (Sector B4).
+
+---
+
+## 8. Temporada Decembrina 🎄
+Durante la temporada de diciembre:
+- Los postes y cables aéreos se visten de luces navideñas multicolores titilantes.
+- Guirnaldas festivas adornan los frentes de templos y casonas.
+- Aumenta la credibilidad y el dinamismo económico y turístico en plazas.
+
+---
+
+## 9. Entorno Independiente de Desarrollador: Rolda Dev Studio (`studio/`)
+- Aplicación aparte (`studio/index.html` + `dev_server.py`), **totalmente excluida del frontend del jugador y del paquete móvil**.
+- Editor de Mundos con cuadrícula sectorial, vías, edificios, portales, NPCs, animales y mobiliario colonial (sin cables ni postes eléctricos).
+- Editor de NPCs, Parapentistas (11 nacionalidades oficiales) y Diálogos Condicionales con exportación/importación en **CSV y JSON** y guardado directo en `data/worlds.json` y `data/npcs.json`.
+
+---
+
+## 10. Checklist Pre-Empaquetado (Android & iOS — Pendiente tras Pruebas)
+- [ ] **Idiomas en el menú del celular:** Español, Inglés, Francés, Finés, Polaco y Emberá.
+- [ ] **Denominación BETA:** Incluir etiqueta `BETA` en el título, versión (`v0.4.0-beta`), portada y menú de créditos.
+- [ ] **Logo e Imagen de Presentación (Splash / Cover):** Crear un logo oficial e imagen de presentación antes de generar los paquetes de Android (`.apk`/`.aab`) e iOS (`.ipa` / Xcode).
+- [ ] **Empaquetado Móvil:** Excluir `studio/` y `dev_server.py` del build final; conservar únicamente el juego, `data/worlds.json`, `data/npcs.json`, `data/credits.json` y assets.

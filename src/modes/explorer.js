@@ -1,6 +1,16 @@
 import { WORLD_WIDTH, WORLD_HEIGHT, EXTERIOR_WORLDS } from '../data/world.js';
+import { getSectorAt } from '../data/sectors.js';
+import { createUrbanDecorations } from '../data/urban.js';
 import { drawVehiclePixel } from '../engine/traffic.js';
-import { drawLuciCharacter, drawNpcCharacter } from '../engine/characters.js';
+import {
+  drawLuciCharacter,
+  drawNpcCharacter,
+  drawDogPixel,
+  drawCatPixel,
+  drawHorsePixel,
+  drawCowPixel,
+  drawBirdPixel
+} from '../engine/characters.js';
 
 const luciSheet = new Image();
 let luciSheetReady = false;
@@ -130,37 +140,88 @@ export function drawLuciSprite(
   ctx.restore();
 }
 
-export function resolveBuildingCollision(nx, ny, radius, buildings, curX, curY, vehicles = [], npcs = []) {
+export function resolveBuildingCollision(nx, ny, radius, buildings, curX, curY, vehicles = [], npcs = [], debrisList = []) {
   let x = nx;
   let y = ny;
 
-  const collidesAt = (tx, ty) => {
+  // Comprueba solo colisión contra estructuras estáticas (edificios, escombros, límites)
+  const collidesWithSolid = (tx, ty) => {
+    // Límites del mundo
+    if (tx < radius + 10 || tx > WORLD_WIDTH - radius - 10 || ty < radius + 10 || ty > WORLD_HEIGHT - radius - 10) {
+      return true;
+    }
+    // Edificios sólidos
     for (const b of buildings) {
       if (b.kind === 'park') continue;
       if (tx + radius > b.x && tx - radius < b.x + b.w && ty + radius > b.y + 10 && ty - radius < b.y + b.h) {
         return true;
       }
     }
-    for (const v of vehicles) {
-      if (
-        tx + radius > v.x - v.w / 2 &&
-        tx - radius < v.x + v.w / 2 &&
-        ty + radius > v.y - v.h / 2 &&
-        ty - radius < v.y + v.h / 2
-      ) {
-        return true;
-      }
-    }
-    for (const n of npcs) {
-      if (tx + radius > n.x - 12 && tx - radius < n.x + 12 && ty + radius > n.y - 12 && ty - radius < n.y + 14) {
-        return true;
+    // Escombros activos en calle
+    if (debrisList && debrisList.length > 0) {
+      for (const d of debrisList) {
+        if (!d.cleared && tx + radius > d.x && tx - radius < d.x + d.w && ty + radius > d.y && ty - radius < d.y + d.h) {
+          return true;
+        }
       }
     }
     return false;
   };
 
-  if (collidesAt(x, curY)) x = curX;
-  if (collidesAt(x, y)) y = curY;
+  // Resolución por componentes (deslizamiento en paredes de edificios)
+  if (collidesWithSolid(x, curY)) x = curX;
+  if (collidesWithSolid(x, y)) y = curY;
+
+  // Interacción elástica con Vehículos (deslizamiento tangente anti-encierro)
+  for (const v of vehicles) {
+    const hw = v.w / 2 + radius;
+    const hh = v.h / 2 + radius;
+    const dx = x - v.x;
+    const dy = y - v.y;
+
+    if (Math.abs(dx) < hw && Math.abs(dy) < hh) {
+      const overlapX = hw - Math.abs(dx);
+      const overlapY = hh - Math.abs(dy);
+
+      // Deslizar por el eje de menor penetración
+      if (overlapX < overlapY) {
+        const signX = dx >= 0 ? 1 : -1;
+        const testX = v.x + signX * hw;
+        if (!collidesWithSolid(testX, y)) {
+          x = testX;
+        } else {
+          // Si hay una pared detrás, deslizar verticalmente (tangente libre)
+          const signY = dy >= 0 ? 1 : -1;
+          const testY = y + signY * 6;
+          if (!collidesWithSolid(x, testY)) y = testY;
+        }
+      } else {
+        const signY = dy >= 0 ? 1 : -1;
+        const testY = v.y + signY * hh;
+        if (!collidesWithSolid(x, testY)) {
+          y = testY;
+        } else {
+          // Si hay una pared detrás, deslizar horizontalmente (tangente libre)
+          const signX = dx >= 0 ? 1 : -1;
+          const testX = x + signX * 6;
+          if (!collidesWithSolid(testX, y)) x = testX;
+        }
+      }
+    }
+  }
+
+  // Interacción suave con NPCs
+  for (const n of npcs) {
+    const dist = Math.hypot(x - n.x, y - n.y);
+    const minDist = radius + 14;
+    if (dist < minDist && dist > 0.1) {
+      const push = minDist - dist;
+      const testX = x + ((x - n.x) / dist) * push;
+      const testY = y + ((y - n.y) / dist) * push;
+      if (!collidesWithSolid(testX, y)) x = testX;
+      if (!collidesWithSolid(x, testY)) y = testY;
+    }
+  }
 
   return {
     x: Math.max(24, Math.min(WORLD_WIDTH - 24, x)),
@@ -435,11 +496,33 @@ function drawBuilding25D(ctx, b, camX, camY) {
     drawPointedArch(ctx, fx + 11, y + 62, 9, 18, '#9e3a1c');
     drawPointedArch(ctx, fx + fw - 11, y + 62, 9, 18, '#9e3a1c');
 
-    // Gran portal ojival con doble puerta de madera tallada
-    drawPointedArch(ctx, fx + 38, y + b.h - 6, 34, 52, '#a43818');
-    drawPointedArch(ctx, fx + 38, y + b.h - 6, 28, 46, '#8d5524');
-    ctx.fillStyle = '#582f0e';
+    // Gran portal ojival con doble puerta de madera tallada (fiel a las fotos)
+    drawPointedArch(ctx, fx + 38, y + b.h - 6, 34, 52, '#7a321a');
+    drawPointedArch(ctx, fx + 38, y + b.h - 6, 28, 46, '#5a2512');
+    ctx.fillStyle = '#3e1a0c';
     ctx.fillRect(fx + 37, y + b.h - 50, 2, 44);
+    // Tablones verticales y remaches de hierro de la puerta
+    ctx.fillStyle = '#2b1308';
+    for (let lx = fx + 26; lx <= fx + 50; lx += 5) {
+      ctx.fillRect(lx, y + b.h - 44, 1, 38);
+    }
+
+    // Poste de energía y cableado frontal como en la fotografía real
+    ctx.fillStyle = '#6c757d';
+    ctx.fillRect(fx + fw + 8, y - 68, 5, b.h + 64);
+    ctx.fillStyle = '#343a40';
+    ctx.fillRect(fx + fw - 4, y - 60, 28, 3.5);
+    ctx.fillRect(fx + fw - 1, y - 46, 22, 3);
+    ctx.fillStyle = '#ced4da';
+    ctx.fillRect(fx + fw - 2, y - 63, 3, 3);
+    ctx.fillRect(fx + fw + 20, y - 63, 3, 3);
+    ctx.strokeStyle = '#212529';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(fx - 40, y - 54);
+    ctx.quadraticCurveTo(fx + fw / 2, y - 44, fx + fw + 8, y - 60);
+    ctx.quadraticCurveTo(fx + fw + 60, y - 50, fx + fw + 130, y - 55);
+    ctx.stroke();
   } else if (b.kind === 'sanchebas') {
     // --- IGLESIA "SANCHEBAS" (Parroquia San Sebastián - Parque Central) ---
     // Cuerpo central blanco/crema y techo terracota
@@ -531,9 +614,58 @@ function drawBuilding25D(ctx, b, camX, camY) {
 
     drawPointedArch(ctx, x + b.w / 2, y + b.h, 24, 38, '#7f4f24');
 
-    // Los Dos Pinos emblemáticos flanqueando la iglesia
-    drawPineTree(ctx, x + 14, y + b.h - 4);
-    drawPineTree(ctx, x + b.w - 14, y + b.h - 4);
+    // 3 pequeños pinos frente a la iglesia La Trinidad
+    const drawSmallPine = (px, py) => {
+      ctx.fillStyle = '#582f0e';
+      ctx.fillRect(px - 2, py - 4, 4, 8);
+      for (const [rw, dy] of [[9, -4], [7, -11], [5, -17]]) {
+        ctx.fillStyle = '#1b4332';
+        ctx.beginPath();
+        ctx.moveTo(px - rw, py + dy);
+        ctx.lineTo(px, py + dy - 10);
+        ctx.lineTo(px + rw, py + dy);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+    drawSmallPine(x + 22, y + b.h + 4);
+    drawSmallPine(x + b.w / 2 - 32, y + b.h + 6);
+    drawSmallPine(x + b.w - 22, y + b.h + 4);
+  } else if (b.kind === 'university_republican') {
+    // --- UNIVERSIDAD: EDIFICIO REPUBLICANO ANTIGUO (Patrimonio histórico, reparación profunda 5/5) ---
+    const damaged = b.status === 'destruido' || b.status === 'averiado';
+    // Fachada crema neoclásica republicana con columnas y frontón
+    ctx.fillStyle = damaged ? '#c9bfb2' : '#f5ebe0';
+    ctx.fillRect(x, y + 6, b.w, b.h - 6);
+    ctx.strokeStyle = '#9c8977';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y + 6, b.w, b.h - 6);
+
+    // Techo de teja de barro y frontón triangular republicano
+    ctx.fillStyle = damaged ? '#6c4f3d' : '#8c3b2b';
+    ctx.fillRect(x - 4, y - 16, b.w + 8, 24);
+    ctx.fillStyle = damaged ? '#b5a899' : '#e3d5ca';
+    ctx.beginPath();
+    ctx.moveTo(x + b.w / 2 - 44, y + 6);
+    ctx.lineTo(x + b.w / 2, y - 28);
+    ctx.lineTo(x + b.w / 2 + 44, y + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#7f5539';
+    ctx.stroke();
+
+    // Columnata y balcones republicanos de dos niveles
+    ctx.fillStyle = '#ffffff';
+    for (let cx = x + 14; cx < x + b.w - 10; cx += 28) {
+      ctx.fillRect(cx, y + 14, 6, b.h - 22);
+    }
+    ctx.fillStyle = '#4a3f35';
+    ctx.fillRect(x + 4, y + 54, b.w - 8, 5); // baranda balcón
+    // Ventanales arqueados en segundo piso y portal central
+    for (let wx = x + 22; wx < x + b.w - 22; wx += 28) {
+      drawPointedArch(ctx, wx + 6, y + 50, 12, 22, damaged ? '#2b2d42' : '#457b9d');
+    }
+    drawPointedArch(ctx, x + b.w / 2, y + b.h, 24, 38, '#582f0e');
   } else if (b.kind === 'university') {
     // --- UNIVERSIDAD Y COLEGIOS (Queda GRAVEMENTE AVERIADA tras el terremoto) ---
     const damaged = b.status === 'destruido' || b.status === 'averiado';
@@ -732,7 +864,7 @@ function drawBuilding25D(ctx, b, camX, camY) {
     ctx.fillRect(x + 171, y + 30, 6, 6);
     ctx.fillRect(x + 193, y + 30, 6, 6);
   } else if (b.kind === 'paragliding') {
-    // --- ALTO DE LOS VIENTOS + CERRO DE LAS TRES CRUCES ---
+    // --- VOLADERO AGUAPANELA (Las Tres Cruces SOLO existen en la montaña de Roldanillo, NO en mundo_voladero) ---
     ctx.fillStyle = '#52b788';
     ctx.beginPath();
     ctx.moveTo(x - 10, y + b.h);
@@ -741,15 +873,17 @@ function drawBuilding25D(ctx, b, camX, camY) {
     ctx.lineTo(x + b.w + 8, y + b.h);
     ctx.closePath();
     ctx.fill();
-    // Las Tres Cruces blancas en la cima del cerro (como en la foto de Roldanillo)
-    ctx.fillStyle = '#ffffff';
-    for (const [cx, cy, ch] of [
-      [x + 46, y - 52, 12],
-      [x + 55, y - 56, 15],
-      [x + 64, y - 52, 12]
-    ]) {
-      ctx.fillRect(cx - 1, cy, 2, ch);
-      ctx.fillRect(cx - 4, cy + 3, 8, 2);
+    if ((b.worldId || 'rolda_centro') === 'rolda_centro') {
+      // Las Tres Cruces blancas únicamente en el cerro de Roldanillo
+      ctx.fillStyle = '#ffffff';
+      for (const [cx, cy, ch] of [
+        [x + 46, y - 52, 12],
+        [x + 55, y - 56, 15],
+        [x + 64, y - 52, 12]
+      ]) {
+        ctx.fillRect(cx - 1, cy, 2, ch);
+        ctx.fillRect(cx - 4, cy + 3, 8, 2);
+      }
     }
     // Rampa de despegue y manga de viento naranja/blanca
     ctx.fillStyle = '#74c69d';
@@ -761,60 +895,103 @@ function drawBuilding25D(ctx, b, camX, camY) {
     ctx.fillStyle = '#adb5bd';
     ctx.fillRect(x + b.w - 35, y + 8, 2, 28);
   } else if (b.kind === 'white_hostel') {
-    // --- HOSTAL BLANCO BONITO FRENTE AL OBELISCO ---
-    // Fachada blanca impecable de 2 plantas con molduras coloniales y balcones floridos
+    // --- HOSTEL HOME (ESTILO MODERNO CONTEMPORÁNEO — NO COLONIAL) ---
+    // Fachada blanca limpia de líneas rectas, 2 pisos, sin arcos ni teja colonial
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(x, y, b.w, b.h);
-    ctx.strokeStyle = '#dee2e6';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(x, y, b.w, b.h);
 
-    // Techo 2.5D en teja azul turquí / mediterránea y alero blanco
-    ctx.fillStyle = '#1d3557';
-    ctx.beginPath();
-    ctx.moveTo(x - 6, y + 4);
-    ctx.lineTo(x + 14, y - 26);
-    ctx.lineTo(x + b.w - 14, y - 26);
-    ctx.lineTo(x + b.w + 6, y + 4);
-    ctx.closePath();
-    ctx.fill();
+    // Losa plana moderna en voladizo oscuro (techo contemporáneo)
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - 6, y - 14, b.w + 12, 15);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x - 4, y - 2, b.w + 8, 2.5);
 
-    // Cornisa intermedia y zócalo azul claro
-    ctx.fillStyle = '#caf0f8';
-    ctx.fillRect(x + 2, y + 62, b.w - 4, 6);
-    ctx.fillStyle = '#457b9d';
-    ctx.fillRect(x, y + b.h - 14, b.w, 14);
+    // Línea divisoria moderna entre 1er y 2do piso
+    const midY = y + Math.round(b.h * 0.52);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(x + 1, midY - 3, b.w - 2, 5);
 
-    // Balcones de madera en el segundo piso con veraneras (buganvillas) rosadas
-    for (let bx = x + 18; bx < x + b.w - 36; bx += 52) {
-      drawPointedArch(ctx, bx + 16, y + 54, 24, 34, '#48cae4');
-      ctx.fillStyle = '#7f4f24';
-      ctx.fillRect(bx, y + 52, 32, 6);
-      // Flores rosadas en el balcón
-      ctx.fillStyle = '#ff006e';
+    // === SEGUNDO PISO ===
+    // Izquierda: BALCÓN MODERNO con puerta-ventana corrediza de vidrio y baranda de cristal/acero
+    const balcX = x + 14;
+    const balcW = Math.round(b.w * 0.44);
+    const balcY = y + 22;
+    const balcH = midY - balcY - 4;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(balcX, balcY, balcW, balcH);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(balcX + 3, balcY + 3, balcW / 2 - 4, balcH - 5);
+    ctx.fillRect(balcX + balcW / 2 + 1, balcY + 3, balcW / 2 - 4, balcH - 5);
+    // Reflejo diagonal de cristal
+    ctx.fillStyle = 'rgba(255,255,255,0.32)';
+    ctx.fillRect(balcX + 6, balcY + 4, 8, balcH - 7);
+    // Baranda moderna de vidrio templado y pasamanos metálico
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+    ctx.fillRect(balcX - 4, midY - 22, balcW + 8, 18);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(balcX - 4, midY - 22, balcW + 8, 18);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(balcX - 6, midY - 5, balcW + 12, 4);
+
+    // Derecha (2do piso): VENTANA MODERNA rectangular con marco negro minimalista
+    const w2X = x + Math.round(b.w * 0.64);
+    const w2W = Math.round(b.w * 0.27);
+    const w2H = Math.max(24, balcH - 8);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(w2X, balcY + 4, w2W, w2H);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(w2X + 3, balcY + 7, w2W - 6, w2H - 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(w2X + 5, balcY + 8, 6, w2H - 8);
+
+    // === PRIMER PISO ===
+    // Izquierda: GARAGE BLANCO moderno de paneles horizontales
+    const garX = x + 14;
+    const garW = Math.round(b.w * 0.44);
+    const garY = midY + 10;
+    const garH = y + b.h - garY;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(garX - 2, garY - 2, garW + 4, garH + 2);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(garX, garY, garW, garH);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    for (let gy = garY + 10; gy < y + b.h - 4; gy += 10) {
       ctx.beginPath();
-      ctx.arc(bx + 8, y + 52, 4.5, 0, Math.PI * 2);
-      ctx.arc(bx + 24, y + 52, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(garX + 1, gy);
+      ctx.lineTo(garX + garW - 1, gy);
+      ctx.stroke();
     }
+    // Tirador horizontal metálico del garage
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(garX + garW / 2 - 7, y + b.h - 14, 14, 3);
 
-    // Ventanales arqueados en primer piso y gran portal de madera con faroles cálidos
-    drawPointedArch(ctx, x + 34, y + b.h - 14, 24, 36, '#90e0ef');
-    drawPointedArch(ctx, x + b.w - 34, y + b.h - 14, 24, 36, '#90e0ef');
-    drawPointedArch(ctx, x + b.w / 2, y + b.h, 34, 52, '#7f4f24');
-    ctx.fillStyle = '#ffd166';
-    ctx.beginPath();
-    ctx.arc(x + b.w / 2 - 24, y + b.h - 36, 4, 0, Math.PI * 2);
-    ctx.arc(x + b.w / 2 + 24, y + b.h - 36, 4, 0, Math.PI * 2);
-    ctx.fill();
+    // Derecha (1er piso): VENTANA MODERNA rectangular
+    const w1X = x + Math.round(b.w * 0.64);
+    const w1W = Math.round(b.w * 0.27);
+    const w1Y = midY + 14;
+    const w1H = Math.max(26, Math.round((y + b.h - w1Y) * 0.65));
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(w1X, w1Y, w1W, w1H);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(w1X + 3, w1Y + 3, w1W - 6, w1H - 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.32)';
+    ctx.fillRect(w1X + 5, w1Y + 4, 6, w1H - 8);
+    // Zócalo moderno gris cemento muy fino
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(x, y + b.h - 5, b.w, 5);
 
-    // Letrero elegante "HOSTAL BLANCO"
-    ctx.fillStyle = '#1d3557';
-    ctx.fillRect(x + b.w / 2 - 48, y + 6, 96, 14);
-    ctx.fillStyle = '#ffd166';
+    // Letrero moderno "HOSTEL HOME"
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + b.w / 2 - 48, y + 4, 96, 13);
+    ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 9px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('HOSTAL BLANCO', x + b.w / 2, y + 16);
+    ctx.fillText('HOSTEL HOME', x + b.w / 2, y + 13.5);
   } else if (b.kind === 'cultura') {
     // --- CASA DE LA CULTURA Y BANDA SINFÓNICA MUNICIPAL (Averiada inicialmente) ---
     const damaged = b.status === 'destruido' || b.status === 'averiado';
@@ -900,6 +1077,219 @@ function drawBuilding25D(ctx, b, camX, camY) {
     }
     ctx.fillStyle = '#7f4f24';
     ctx.fillRect(x + b.w / 2 - 14, y + b.h - 38, 28, 38);
+  } else if (b.kind === 'base_colonial') {
+    // --- MODELO BASE 1: ARQUITECTURA COLONIAL VALLUNA (BAHAREQUE Y TEJA) ---
+    const wallCol = b.status === 'destruido' ? '#9e9589' : (b.color || '#fdf0d5');
+    const roofCol = b.status === 'destruido' ? '#5c4b42' : (b.roof || '#9e2a2b');
+    ctx.fillStyle = wallCol;
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, b.w, b.h);
+
+    // Zócalo valluno pintado en la base
+    ctx.fillStyle = roofCol;
+    ctx.fillRect(x, y + b.h - 14, b.w, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(x, y + b.h - 15, b.w, 2);
+
+    // Techo inclinado de teja de barro con alero y vigas de madera
+    ctx.fillStyle = roofCol;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y + 5);
+    ctx.lineTo(x + 14, y - Math.max(24, depth));
+    ctx.lineTo(x + b.w - 14, y - Math.max(24, depth));
+    ctx.lineTo(x + b.w + 8, y + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = 1;
+    for (let tx = x + 6; tx < x + b.w - 6; tx += 14) {
+      ctx.beginPath();
+      ctx.moveTo(tx, y + 4);
+      ctx.lineTo(tx + 4, y - Math.max(22, depth - 2));
+      ctx.stroke();
+    }
+
+    // Ventanas coloniales con rejas de madera y postigos
+    const winStep = Math.max(42, Math.floor((b.w - 32) / Math.max(2, Math.floor(b.w / 56))));
+    for (let wx = x + 18; wx < x + b.w - 34; wx += winStep) {
+      if (Math.abs(wx + 12 - (x + b.w / 2)) < 24) continue;
+      ctx.fillStyle = '#582f0e';
+      ctx.fillRect(wx - 2, y + 28, 28, 30);
+      ctx.fillStyle = b.status === 'destruido' ? '#2b2d42' : '#90e0ef';
+      ctx.fillRect(wx + 1, y + 31, 22, 24);
+      ctx.fillStyle = '#582f0e';
+      ctx.fillRect(wx + 11, y + 31, 2, 24);
+      ctx.fillRect(wx + 1, y + 42, 22, 2);
+      ctx.fillStyle = '#7f4f24';
+      ctx.fillRect(wx - 4, y + 57, 32, 4);
+    }
+
+    // Portón central doble de madera con umbral de piedra
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(x + b.w / 2 - 20, y + b.h - 4, 40, 5);
+    ctx.fillStyle = '#582f0e';
+    ctx.fillRect(x + b.w / 2 - 16, y + b.h - 46, 32, 46);
+    ctx.fillStyle = '#7f4f24';
+    ctx.fillRect(x + b.w / 2 - 13, y + b.h - 42, 11, 38);
+    ctx.fillRect(x + b.w / 2 + 2, y + b.h - 42, 11, 38);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(x + b.w / 2 - 4, y + b.h - 24, 2, 3);
+    ctx.fillRect(x + b.w / 2 + 2, y + b.h - 24, 2, 3);
+  } else if (b.kind === 'base_republican') {
+    // --- MODELO BASE 2: ARQUITECTURA REPUBLICANA / NEOCLÁSICA ---
+    const wallCol = b.status === 'destruido' ? '#9c9288' : (b.color || '#f5ebe0');
+    const accentCol = b.status === 'destruido' ? '#5c554c' : (b.roof || '#7f4f24');
+    ctx.fillStyle = wallCol;
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = accentCol;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, b.w, b.h);
+
+    // Cornisa dentada y frontón triangular clásico
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(x - 6, y - 6, b.w + 12, 10);
+    ctx.beginPath();
+    ctx.moveTo(x + b.w * 0.2, y - 6);
+    ctx.lineTo(x + b.w / 2, y - 30);
+    ctx.lineTo(x + b.w * 0.8, y - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(x + b.w / 2, y - 14, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pilastras / columnas clásicas verticales
+    ctx.fillStyle = '#ffffff';
+    const colPositions = [x + 8, x + b.w * 0.34, x + b.w * 0.66 - 8, x + b.w - 16];
+    for (const cxp of colPositions) {
+      ctx.fillRect(cxp, y + 6, 8, b.h - 10);
+      ctx.fillStyle = '#d4a373';
+      ctx.fillRect(cxp - 2, y + 4, 12, 4);
+      ctx.fillRect(cxp - 2, y + b.h - 8, 12, 4);
+      ctx.fillStyle = '#ffffff';
+    }
+
+    // Ventanales arqueados en dos pisos y balcón corrido de hierro forjado
+    for (let wx = x + 28; wx < x + b.w - 28; wx += 42) {
+      drawPointedArch(ctx, wx + 10, y + 48, 18, 28, b.status === 'destruido' ? '#2b2d42' : '#48cae4');
+    }
+    ctx.fillStyle = '#2b2d42';
+    ctx.fillRect(x + 12, y + 50, b.w - 24, 5);
+    for (let rx = x + 16; rx < x + b.w - 16; rx += 7) {
+      ctx.fillRect(rx, y + 43, 1.5, 8);
+    }
+
+    // Gran arco de entrada neoclásico con escalinata
+    drawPointedArch(ctx, x + b.w / 2, y + b.h, 30, 44, '#582f0e');
+    ctx.fillStyle = '#dee2e6';
+    ctx.fillRect(x + b.w / 2 - 24, y + b.h - 4, 48, 5);
+  } else if (b.kind === 'base_modern') {
+    // --- MODELO BASE 3: ARQUITECTURA MODERNA / INSTITUCIONAL ---
+    const wallCol = b.status === 'destruido' ? '#8d99ae' : (b.color || '#f1f5f9');
+    const accentCol = b.status === 'destruido' ? '#334155' : (b.roof || '#1d3557');
+    ctx.fillStyle = wallCol;
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, b.w, b.h);
+
+    // Losa plana en voladizo y franja arquitectónica moderna
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(x - 7, y - 14, b.w + 14, 16);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x - 5, y - 2, b.w + 10, 3);
+
+    // Ventanales panorámicos horizontales con reflejo de cristal (2 pisos)
+    const glassCol = b.status === 'destruido' ? '#1e293b' : '#38bdf8';
+    ctx.fillStyle = glassCol;
+    ctx.fillRect(x + 12, y + 18, b.w - 24, 22);
+    ctx.fillRect(x + 12, y + 48, b.w - 24, 22);
+    // Reflejos diagonales y marcos de aluminio
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    for (let gx = x + 16; gx < x + b.w - 26; gx += 34) {
+      ctx.fillRect(gx, y + 18, 8, 22);
+      ctx.fillRect(gx + 6, y + 48, 8, 22);
+    }
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 12, y + 18, b.w - 24, 22);
+    ctx.strokeRect(x + 12, y + 48, b.w - 24, 22);
+
+    // Acceso moderno acristalado con marquesina
+    ctx.fillStyle = accentCol;
+    ctx.fillRect(x + b.w / 2 - 26, y + b.h - 36, 52, 6);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + b.w / 2 - 20, y + b.h - 30, 40, 30);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(x + b.w / 2 - 17, y + b.h - 28, 15, 28);
+    ctx.fillRect(x + b.w / 2 + 2, y + b.h - 28, 15, 28);
+  } else if (b.kind === 'police') {
+    // --- ESTACIÓN DE POLICÍA NACIONAL DE ROLDANILLO ---
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, b.w, b.h);
+
+    // Techo institucional verde esmeralda y franja inferior verde Policía
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(x - 5, y - 14, b.w + 10, 16);
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(x, y + b.h - 14, b.w, 14);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(x, y + b.h - 16, b.w, 2.5);
+
+    // Baliza azul/roja de patrulla en la azotea
+    const blinkBlue = Math.floor(performance.now() / 240) % 2 === 0;
+    ctx.fillStyle = blinkBlue ? '#2563eb' : '#dc2626';
+    ctx.fillRect(x + b.w / 2 - 14, y - 20, 12, 6);
+    ctx.fillStyle = blinkBlue ? '#dc2626' : '#2563eb';
+    ctx.fillRect(x + b.w / 2 + 2, y - 20, 12, 6);
+
+    // Ventanas y acceso central con escudo dorado
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x + 16, y + 28, 36, 28);
+    ctx.fillRect(x + b.w - 52, y + 28, 36, 28);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + b.w / 2 - 18, y + b.h - 46, 36, 46);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(x + b.w / 2, y + 36, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#14532d';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('★', x + b.w / 2, y + 40);
+  } else if (b.kind === 'hardware') {
+    // --- FERRETERÍA DE ROLDANILLO (Tejas, varillas y bodega de construcción) ---
+    ctx.fillStyle = '#f4e4c1';
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, b.w, b.h);
+    // Techo acanalado metálico rojo ferretería
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(x - 6, y - 16, b.w + 12, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let rx = x; rx < x + b.w; rx += 12) ctx.fillRect(rx, y - 16, 4, 18);
+    // Cortina enrollable metálica izquierda (bodega de varillas/tejas)
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(x + 14, y + 36, 74, b.h - 36);
+    ctx.fillStyle = '#64748b';
+    for (let ry = y + 42; ry < y + b.h - 4; ry += 8) ctx.fillRect(x + 16, ry, 70, 3);
+    // Exhibidor derecho con herramientas y varillas
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(x + 102, y + 38, b.w - 116, 44);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 102, y + 38, b.w - 116, 44);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(x + 108, y + 48, 28, 22); // muestra teja
+    ctx.fillStyle = '#334155';
+    for (let vx = 0; vx < 4; vx++) ctx.fillRect(x + 144 + vx * 7, y + 44, 3, 32); // varillas hierro
   } else if (b.kind === 'house') {
     // --- CASAS Y EDIFICIOS BARRIALES EN LAS CUADRAS ---
     ctx.fillStyle = b.color;
@@ -972,31 +1362,104 @@ function drawBuilding25D(ctx, b, camX, camY) {
     }
   }
 
-  // Detalles avanzados de averías (grietas ramificadas, escombros 3D y cinta de peligro)
-  if ((b.status === 'destruido' || b.status === 'averiado') && b.kind !== 'obelisk') {
-    ctx.strokeStyle = '#1b1b1b';
-    ctx.lineWidth = 2.5;
+  // --- DETALLES ARQUITECTÓNICOS DE AVERÍAS Y GRIETAS PIXEL-ART ---
+  // Solo se dibujan después del terremoto en edificios efectivamente averiados o destruidos
+  if ((b.status === 'destruido' || b.status === 'averiado') && b.kind !== 'obelisk' && b.kind !== 'park') {
+    const isSevere = b.status === 'destruido';
+
+    // 1. Parche de revoque desprendido dejando ver ladrillo terracota interior
+    const spallX = x + Math.round(b.w * 0.16);
+    const spallY = y + Math.round(b.h * 0.28);
+    ctx.fillStyle = '#9c4221';
+    ctx.fillRect(spallX, spallY, 18, 12);
+    ctx.fillStyle = '#c05621';
+    ctx.fillRect(spallX + 1, spallY + 1, 7, 4);
+    ctx.fillRect(spallX + 10, spallY + 1, 6, 4);
+    ctx.fillRect(spallX + 4, spallY + 6, 8, 4);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(spallX - 0.5, spallY - 0.5, 19, 13);
+
+    // 2. Fisuras finas con relieve (luz de borde + grieta interna delgada)
+    const drawFineCrack = (pts) => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Borde claro de yeso levantado
+      ctx.strokeStyle = 'rgba(255, 250, 240, 0.5)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px + 1, py + 1) : ctx.lineTo(px + 1, py + 1)));
+      ctx.stroke();
+      // Fisura oscura nítida
+      ctx.strokeStyle = '#2d2420';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      ctx.stroke();
+    };
+
+    drawFineCrack([
+      [spallX + 9, spallY + 12],
+      [spallX + 14, spallY + 24],
+      [spallX + 8, spallY + 38],
+      [spallX + 12, Math.min(y + b.h - 10, spallY + 50)]
+    ]);
+    drawFineCrack([
+      [spallX + 14, spallY + 24],
+      [spallX + 26, spallY + 30]
+    ]);
+
+    if (isSevere) {
+      // Segunda fisura estructural en el ala derecha + vigas expuestas en techo
+      const rx = x + Math.round(b.w * 0.72);
+      const ry = y + Math.round(b.h * 0.22);
+      drawFineCrack([
+        [rx, ry],
+        [rx - 8, ry + 18],
+        [rx + 3, ry + 34],
+        [rx - 5, Math.min(y + b.h - 8, ry + 52)]
+      ]);
+      // Tejas desprendidas en el alero superior
+      ctx.fillStyle = '#2b1e16';
+      ctx.fillRect(x + Math.round(b.w * 0.55), y - Math.min(depth, 14), 22, 7);
+      ctx.fillStyle = '#5c3d2e';
+      ctx.fillRect(x + Math.round(b.w * 0.55) + 4, y - Math.min(depth, 14) + 1, 2, 6);
+      ctx.fillRect(x + Math.round(b.w * 0.55) + 13, y - Math.min(depth, 14) + 1, 2, 6);
+
+      // Tablones en X apuntalando una abertura afectada
+      const bx = x + Math.round(b.w * 0.62);
+      const by = y + Math.round(b.h * 0.45);
+      ctx.strokeStyle = '#8d5b4c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + 20, by + 18);
+      ctx.moveTo(bx + 20, by);
+      ctx.lineTo(bx, by + 18);
+      ctx.stroke();
+    }
+
+    // 3. Polvo y cascajo realista agrupado al pie de la fachada (con sombra suave)
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
     ctx.beginPath();
-    ctx.moveTo(x + 22, y + 10);
-    ctx.lineTo(x + 36, y + 38);
-    ctx.lineTo(x + 24, y + 66);
-    ctx.moveTo(x + 36, y + 38);
-    ctx.lineTo(x + 54, y + 52);
-    ctx.moveTo(x + b.w - 30, y + 16);
-    ctx.lineTo(x + b.w - 42, y + 48);
-    ctx.stroke();
+    ctx.ellipse(x + 22, y + b.h - 2, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a44a2a';
+    ctx.fillRect(x + 12, y + b.h - 7, 8, 4.5);
+    ctx.fillStyle = '#8d99ae';
+    ctx.fillRect(x + 21, y + b.h - 6, 9, 4.5);
+    ctx.fillStyle = '#d4a373';
+    ctx.fillRect(x + 16, y + b.h - 9.5, 6, 4);
 
-    // Montículos de escombros y bloques caídos
-    ctx.fillStyle = '#6c757d';
-    ctx.fillRect(x + 8, y + b.h - 11, 20, 10);
-    ctx.fillRect(x + b.w - 34, y + b.h - 10, 22, 10);
-    ctx.fillStyle = '#adb5bd';
-    ctx.fillRect(x + 12, y + b.h - 15, 10, 6);
-
-    if (b.status === 'destruido') {
-      // Cinta amarilla y negra de peligro sísmico
-      ctx.fillStyle = '#ffbe0b';
-      ctx.fillRect(x + 6, y + b.h - 4, b.w - 12, 3);
+    if (isSevere) {
+      // Cinta de prevención sísmica amarilla y negra a rayas al pie del edificio destruido
+      const tapeY = y + b.h - 4;
+      for (let tx = x + 6; tx < x + b.w - 14; tx += 12) {
+        ctx.fillStyle = '#ffbe0b';
+        ctx.fillRect(tx, tapeY, 6, 3);
+        ctx.fillStyle = '#1b1b1b';
+        ctx.fillRect(tx + 6, tapeY, 6, 3);
+      }
     }
   }
 
@@ -1006,13 +1469,24 @@ function drawBuilding25D(ctx, b, camX, camY) {
     ctx.strokeRect(x, y - depth, b.w, b.h + depth);
   }
 
-  if (!b.isHouseBlock) {
-    ctx.fillStyle = 'rgba(13, 27, 42, 0.9)';
-    ctx.fillRect(x, y + b.h + 4, b.w, 18);
-    ctx.fillStyle = '#ffffff';
+  if (!b.isHouseBlock && b.name) {
+    // Nombre en la parte superior de la fachada (entre el techo y la pared frontal)
+    const upperY = y + 8;
+    const displayName = (b.shortName || b.name).toUpperCase().slice(0, 32);
     ctx.font = 'bold 10px monospace';
+    const textWidth = ctx.measureText(displayName).width;
+    const plaqueW = Math.max(textWidth + 16, 84);
+    const plaqueX = x + (b.w - plaqueW) / 2;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.fillRect(plaqueX, upperY - 8, plaqueW, 16);
+    ctx.strokeStyle = b.status === 'destruido' ? '#e63946' : b.status === 'averiado' ? '#f4a261' : '#ffd166';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(plaqueX, upperY - 8, plaqueW, 16);
+
+    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    ctx.fillText(b.name.slice(0, 28), x + b.w / 2, y + b.h + 16);
+    ctx.fillText(displayName, x + b.w / 2, upperY + 4);
   }
 }
 
@@ -1076,18 +1550,41 @@ const SKY_PARAGLIDER_ANCHORS = [
 export function renderExplorer(ctx, canvas, state, time) {
   const { player, buildings, npcs, quakeOccurred, season, treasure, shakeTimer } = state;
   const currentWorld = state.currentWorld || 'rolda_centro';
-  const worldMeta = EXTERIOR_WORLDS[currentWorld] || EXTERIOR_WORLDS.rolda_centro;
+  const worldMeta = (state.worldsMeta && state.worldsMeta[currentWorld]) || EXTERIOR_WORLDS[currentWorld] || EXTERIOR_WORLDS.rolda_centro;
   const w = canvas.width;
   const h = canvas.height;
 
-  const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * 14 : 0;
-  const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * 14 : 0;
+  const shakeMag = state.shakeIntensity || 14;
+  const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+  const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag : 0;
 
   const camX = Math.max(0, Math.min(WORLD_WIDTH - w, player.x - w / 2)) + shakeX;
   const camY = Math.max(0, Math.min(WORLD_HEIGHT - h, player.y - h / 2)) + shakeY;
 
-  ctx.fillStyle = quakeOccurred ? worldMeta.bgQuake : worldMeta.bgNormal;
+  ctx.fillStyle = quakeOccurred ? (worldMeta.bgQuake || '#556451') : (worldMeta.bgNormal || '#5e9456');
   ctx.fillRect(0, 0, w, h);
+
+  // Helper de vías horizontales y verticales
+  const drawRoadH = (ry, rh, main = false) => {
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(0 - camX, ry - 8 - camY, WORLD_WIDTH, rh + 16);
+    ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
+    ctx.fillRect(0 - camX, ry - camY, WORLD_WIDTH, rh);
+    ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
+    for (let lx = 24; lx < WORLD_WIDTH; lx += 64) {
+      ctx.fillRect(lx - camX, ry + rh / 2 - 2 - camY, 30, 4);
+    }
+  };
+  const drawRoadV = (rx, rw, main = false) => {
+    ctx.fillStyle = '#adb5bd';
+    ctx.fillRect(rx - 8 - camX, 0 - camY, rw + 16, WORLD_HEIGHT);
+    ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
+    ctx.fillRect(rx - camX, 0 - camY, rw, WORLD_HEIGHT);
+    ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
+    for (let ly = 24; ly < WORLD_HEIGHT; ly += 64) {
+      ctx.fillRect(rx + rw / 2 - 2 - camX, ly - camY, 4, 30);
+    }
+  };
 
   if (currentWorld === 'rolda_centro') {
     // Ríos exteriores Norte y Sur (sin tocar edificios)
@@ -1096,42 +1593,33 @@ export function renderExplorer(ctx, canvas, state, time) {
     ctx.fillRect(2460 - camX, 460 - camY, 620, 52);
     ctx.fillRect(120 - camX, 3360 - camY, 920, 56);
     ctx.fillRect(1920 - camX, 3360 - camY, 1140, 56);
+  }
 
-    // Calles más grandes y bien separadas de los edificios (Principales: 92px, Secundarias: 78px + aceras de 8px)
-    const drawRoadH = (ry, rh, main = false) => {
-      ctx.fillStyle = '#adb5bd';
-      ctx.fillRect(0 - camX, ry - 8 - camY, WORLD_WIDTH, rh + 16);
-      ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
-      ctx.fillRect(0 - camX, ry - camY, WORLD_WIDTH, rh);
-      ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
-      for (let lx = 24; lx < WORLD_WIDTH; lx += 64) {
-        ctx.fillRect(lx - camX, ry + rh / 2 - 2 - camY, 30, 4);
+  // Renderizar vías del mundo actual (desde worlds.json / Dev Studio o por defecto en rolda_centro)
+  const worldRoads = (state.roads || []).filter((r) => (r.worldId || 'rolda_centro') === currentWorld);
+  if (worldRoads.length > 0) {
+    for (const rd of worldRoads) {
+      if (rd.type === 'road_h' || (rd.w && rd.h && rd.w > rd.h)) {
+        drawRoadH(rd.y, rd.h || 84, (rd.h || 84) >= 88);
+      } else {
+        drawRoadV(rd.x, rd.w || 84, (rd.w || 84) >= 88);
       }
-    };
-    const drawRoadV = (rx, rw, main = false) => {
-      ctx.fillStyle = '#adb5bd';
-      ctx.fillRect(rx - 8 - camX, 0 - camY, rw + 16, WORLD_HEIGHT);
-      ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
-      ctx.fillRect(rx - camX, 0 - camY, rw, WORLD_HEIGHT);
-      ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
-      for (let ly = 24; ly < WORLD_HEIGHT; ly += 64) {
-        ctx.fillRect(rx + rw / 2 - 2 - camX, ly - camY, 4, 30);
-      }
-    };
-
+    }
+  } else if (currentWorld === 'rolda_centro') {
     drawRoadH(840, 92, true);
     drawRoadH(1260, 92, true);
     drawRoadH(1680, 92, true);
     drawRoadH(2120, 78, false);
     drawRoadH(2560, 78, false);
     drawRoadH(2980, 78, false);
-
     drawRoadV(1220, 92, true);
     drawRoadV(1820, 92, true);
     drawRoadV(740, 78, false);
     drawRoadV(2320, 78, false);
-  } else if (currentWorld === 'mundo_voladero') {
-    // Terreno de alta montaña del Voladero Sirope y vista aérea al valle
+  }
+
+  if (currentWorld === 'mundo_voladero') {
+    // Terreno de alta montaña del Voladero Aguapanela y vista aérea al valle
     ctx.fillStyle = '#74c69d';
     ctx.fillRect(200 - camX, 900 - camY, 2800, 700);
     ctx.fillStyle = '#d9ae94';
@@ -1165,6 +1653,239 @@ export function renderExplorer(ctx, canvas, state, time) {
     drawPortalGate(ctx, p, camX, camY, time);
   }
 
+  // --- ELEMENTOS URBANOS Y DECORACIÓN (Farolas Coloniales, Fuentes, Bancas, Samanes — SIN cables ni postes) ---
+  if (currentWorld === 'rolda_centro') {
+    const urbanDecor = state.urbanDecor || createUrbanDecorations();
+
+    // 1. Fuentes de piedra en parques y plazas
+    for (const f of urbanDecor.filter((d) => d.type === 'fountain')) {
+      const fx = f.x - camX;
+      const fy = f.y - camY;
+      const r = f.r || 24;
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy + 4, r + 4, r * 0.55 + 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brocal exterior de piedra de cantera
+      ctx.fillStyle = '#6c757d';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, r, r * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Interior de agua turquesa cristalina con ondas animadas
+      ctx.fillStyle = '#00b4d8';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, r - 5, (r - 5) * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const wave = Math.sin(time * 0.006) * 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, r - 10 + wave, (r - 10 + wave) * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Columna central y surtidor de agua
+      ctx.fillStyle = '#495057';
+      ctx.fillRect(fx - 3, fy - 14, 6, 14);
+      ctx.fillStyle = '#caf0f8';
+      const spray = Math.sin(time * 0.012) * 2;
+      ctx.fillRect(fx - 1.5, fy - 22 + spray, 3, 8);
+    }
+
+    // 2. Farolas ornamentales de hierro forjado (Iluminación colonial cálida, SIN cables)
+    for (const lantern of urbanDecor.filter((d) => d.type === 'colonial_lantern')) {
+      const lx = lantern.x - camX;
+      const ly = lantern.y - camY;
+      const lh = lantern.h || 42;
+
+      // Sombra de la farola
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(lx + 2, ly, 4, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fuste de hierro fundido negro con molduras
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(lx - 2, ly - lh, 4, lh);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(lx - 4, ly - 4, 8, 4); // base
+      ctx.fillRect(lx - 3, ly - lh * 0.5, 6, 2.5); // anillo decorativo
+
+      // Brazo curvo ornamental y farol
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(lx - 7, ly - lh - 2, 14, 2);
+      ctx.fillRect(lx - 5, ly - lh - 12, 10, 10);
+
+      // Cristal y bombilla con luz cálida ámbar
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(lx - 3.5, ly - lh - 10, 7, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(lx - 1.5, ly - lh - 8, 3, 3);
+
+      // En diciembre: lazo navideño rojo en la farola
+      if (season === 'december') {
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(lx - 3, ly - lh + 2, 6, 4);
+        ctx.fillStyle = '#52b788';
+        ctx.fillRect(lx - 5, ly - lh + 6, 10, 3);
+      }
+    }
+
+    // 3. Bancas de madera con apoyabrazos de hierro fundido
+    for (const b of urbanDecor.filter((d) => d.type === 'bench' || d.type === 'park_bench')) {
+      const bx = b.x - camX;
+      const by = b.y - camY;
+      const bw = b.w || 34;
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(bx - bw / 2, by + 4, bw, 4);
+
+      // Patas de hierro fundido oscuro
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(bx - bw / 2 + 2, by - 2, 3, 8);
+      ctx.fillRect(bx + bw / 2 - 5, by - 2, 3, 8);
+
+      // Listones de madera barnizada
+      ctx.fillStyle = '#8d5b4c';
+      ctx.fillRect(bx - bw / 2, by - 6, bw, 4);
+      ctx.fillStyle = '#a26754';
+      ctx.fillRect(bx - bw / 2, by - 12, bw, 4);
+      ctx.fillStyle = '#5c3d2e';
+      ctx.fillRect(bx - bw / 2 + 1, by - 2, bw - 2, 3);
+    }
+
+    // 4. Maceteros de terracota con flores autóctonas
+    for (const pot of urbanDecor.filter((d) => d.type === 'flower_pot')) {
+      const px = pot.x - camX;
+      const py = pot.y - camY;
+      const col = pot.flowerColor || '#ff006e';
+
+      // Sombra
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 2, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Maceta de barro cocido
+      ctx.fillStyle = '#b5651d';
+      ctx.fillRect(px - 6, py - 6, 12, 8);
+      ctx.fillStyle = '#8a4b10';
+      ctx.fillRect(px - 7, py - 8, 14, 2.5);
+
+      // Hojas verdes y racimo de flores
+      ctx.fillStyle = '#2d6a4f';
+      ctx.beginPath();
+      ctx.arc(px, py - 9, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pétalos de color
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(px - 3, py - 11, 3, 0, Math.PI * 2);
+      ctx.arc(px + 3, py - 11, 3, 0, Math.PI * 2);
+      ctx.arc(px, py - 13, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(px - 1, py - 12, 2, 2);
+    }
+  }
+
+  // --- ESCOMBROS INTERACTIVOS EN CALZADAS Y PLAZAS ---
+  if (currentWorld === 'rolda_centro' && state.debrisList) {
+    for (const deb of state.debrisList) {
+      if (deb.cleared) continue;
+      const dx = deb.x - camX;
+      const dy = deb.y - camY;
+
+      // Montículo de ladrillos, tejas y cascajo
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(dx + 18, dy + 18, 20, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ladrillos partidos y escombros terracota / gris
+      ctx.fillStyle = '#9c6644';
+      ctx.fillRect(dx + 4, dy + 4, 12, 8);
+      ctx.fillStyle = '#7f4f24';
+      ctx.fillRect(dx + 18, dy + 2, 14, 9);
+      ctx.fillStyle = '#6c757d';
+      ctx.fillRect(dx + 10, dy + 10, 16, 10);
+      ctx.fillStyle = '#d90429';
+      ctx.fillRect(dx + 6, dy + 12, 8, 6);
+      ctx.fillStyle = '#adb5bd';
+      ctx.fillRect(dx + 14, dy - 2, 8, 7);
+
+      // Distancia a Luci para interactuar
+      const distToPlayer = Math.hypot(player.x - (deb.x + deb.w / 2), player.y - (deb.y + deb.h / 2));
+      if (distToPlayer < 55) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.fillRect(dx - 18, dy - 26, 78, 20);
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(dx - 18, dy - 26, 78, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('[E] Limpiar 🧹', dx + 21, dy - 13);
+      }
+    }
+  }
+
+  // --- MISTERIOS HISTÓRICOS (Cripta en Cementerio D3 y Túnel Ermita B1) ---
+  if (currentWorld === 'rolda_centro' && state.mysteries) {
+    for (const myst of state.mysteries) {
+      const mx = myst.x - camX;
+      const my = myst.y - camY;
+      const distToPlayer = Math.hypot(player.x - myst.x, player.y - myst.y);
+
+      if (myst.id === 'misterio_cementerio') {
+        // Cripta Poética en Cementerio
+        ctx.fillStyle = '#212529';
+        ctx.fillRect(mx - 14, my - 14, 28, 28);
+        ctx.fillStyle = myst.solved ? '#52b788' : '#ffd166';
+        ctx.beginPath();
+        ctx.arc(mx, my, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('📜', mx, my + 3);
+
+        if (distToPlayer < 55) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(mx - 50, my - 34, 100, 20);
+          ctx.strokeStyle = '#ffd166';
+          ctx.strokeRect(mx - 50, my - 34, 100, 20);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText('[E] Cripta Poética', mx, my - 21);
+        }
+      } else if (myst.id === 'misterio_tunel_ermita') {
+        // Túnel Secreto de La Ermita al Obelisco
+        ctx.fillStyle = '#7f4f24';
+        ctx.fillRect(mx - 16, my - 12, 32, 24);
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(mx, my + 4, 10, Math.PI, 0);
+        ctx.fill();
+
+        if (distToPlayer < 55) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(mx - 50, my - 34, 100, 20);
+          ctx.strokeStyle = '#52b788';
+          ctx.strokeRect(mx - 50, my - 34, 100, 20);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText('[E] Túnel Secreto', mx, my - 21);
+        }
+      }
+    }
+  }
+
   const worldBuildings = buildings.filter((b) => (b.worldId || 'rolda_centro') === currentWorld);
   for (const b of worldBuildings) {
     drawBuilding25D(ctx, b, camX, camY);
@@ -1184,60 +1905,286 @@ export function renderExplorer(ctx, canvas, state, time) {
     }
   }
 
+  // --- NPCS, BRIGADA JUVENIL Y ANIMALES AUTÓCTONOS ---
   const worldNpcs = npcs.filter((n) => (n.worldId || 'rolda_centro') === currentWorld);
-  for (const npc of worldNpcs) {
-    drawNpcCharacter(ctx, npc, npc.x - camX, npc.y - camY, time * 0.006);
+  for (const entity of worldNpcs) {
+    const sx = entity.x - camX;
+    const sy = entity.y - camY;
+    const walk = time * 0.005 + (entity.x % 10);
+
+    if (entity.isAnimal) {
+      const aType = entity.animalType || entity.kind;
+      const dir = entity.facingDir || ((entity.vx || 1) < 0 ? 'left' : 'right');
+      if (aType === 'dog') drawDogPixel(ctx, sx, sy, walk, dir);
+      else if (aType === 'cat') drawCatPixel(ctx, sx, sy, walk, dir);
+      else if (aType === 'horse') drawHorsePixel(ctx, sx, sy, walk, dir);
+      else if (aType === 'cow') drawCowPixel(ctx, sx, sy, walk, dir);
+      else if (aType === 'bird') drawBirdPixel(ctx, sx, sy, time * 0.005);
+    } else {
+      drawNpcCharacter(ctx, entity, sx, sy, time * 0.006);
+
+      // Etiqueta contextual discreta al acercarse (o siempre sutil para la Brigada)
+      const dist = Math.hypot(player.x - entity.x, player.y - entity.y);
+      if (dist < 110 || entity.isBrigade) {
+        const tag = entity.isParaglider
+          ? `${entity.flag || '🪂'} ${entity.name} (${entity.flightStyle || 'piloto'})`
+          : entity.isBrigade
+          ? '👷 Brigada Juvenil (Mateo, Sofía y Camilo)'
+          : entity.name;
+        ctx.font = 'bold 10px monospace';
+        const tw = ctx.measureText(tag).width + 12;
+        ctx.fillStyle = 'rgba(13, 27, 42, 0.85)';
+        ctx.fillRect(sx - tw / 2, sy - 54, tw, 17);
+        ctx.strokeStyle = entity.isBrigade ? '#f97316' : '#ffd166';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sx - tw / 2, sy - 54, tw, 17);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(tag, sx, sy - 42);
+      }
+    }
   }
 
   drawLuciCharacter(ctx, player.x - camX, player.y - camY, {
     walkPhase: player.walkPhase,
     facing: player.facing,
-    moving: player.moving
+    moving: player.moving,
+    carrying: Boolean(state.carryingMysteryBox)
   });
 
-  // Parapentes en el cielo anclados en COORDENADAS DEL MUNDO (dispersos en el mapa, NO persiguen la cámara)
+  // Si Luci lleva la Caja Misteriosa del Cementerio, mostrarla brillando + faro guía hacia la Policía
+  if (state.carryingMysteryBox) {
+    const lx = player.x - camX;
+    const ly = player.y - camY;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(lx - 9, ly - 52, 18, 13);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(lx - 9, ly - 52, 18, 13);
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', lx, ly - 42);
+
+    const pol = worldBuildings.find((b) => b.id === 'estacion_policia' || b.kind === 'police');
+    if (pol) {
+      const px = pol.x + pol.w / 2 - camX;
+      const py = pol.y - 34 - camY + Math.sin(time * 0.008) * 5;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(px - 76, py - 14, 152, 20);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(px - 76, py - 14, 152, 20);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('🚔 ENTREGAR CAJA AQUÍ', px, py - 1);
+    }
+  }
+
+  // --- TEMPORADA DECEMBRINA: ÁRBOLES DE NAVIDAD CON LUCES Y JUEGOS PIROTÉCNICOS EN PARQUES ---
+  if (season === 'december' && currentWorld === 'rolda_centro') {
+    const parkTargets = worldBuildings.filter((b) => b.kind === 'park' || b.kind === 'obelisk');
+    const lightCols = ['#ff006e', '#ffd166', '#00f5d4', '#38bdf8', '#f97316', '#ffffff'];
+
+    for (let idx = 0; idx < parkTargets.length; idx++) {
+      const pk = parkTargets[idx];
+      const tx = pk.x + pk.w - 34 - camX;
+      const ty = pk.y + pk.h - 26 - camY;
+      if (tx < -120 || tx > w + 120 || ty < -120 || ty > h + 120) continue;
+
+      // Sombra y tronco del árbol navideño
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 4, 24, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#582f0e';
+      ctx.fillRect(tx - 5, ty - 10, 10, 14);
+
+      // 3 niveles frondosos del árbol de Navidad
+      for (let tier = 0; tier < 3; tier++) {
+        const bw = 28 - tier * 6;
+        const base = ty - 8 - tier * 17;
+        ctx.fillStyle = tier === 0 ? '#14532d' : tier === 1 ? '#15803d' : '#16a34a';
+        ctx.beginPath();
+        ctx.moveTo(tx - bw, base);
+        ctx.lineTo(tx, base - 25);
+        ctx.lineTo(tx + bw, base);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Luces navideñas titilantes alrededor del árbol
+      const blinkShift = Math.floor(time / 240);
+      const bulbPts = [
+        [-14, -14], [0, -16], [14, -14],
+        [-10, -28], [2, -31], [11, -27],
+        [-6, -42], [6, -42], [0, -52]
+      ];
+      bulbPts.forEach(([bx, by], bIdx) => {
+        const col = lightCols[(bIdx + blinkShift + idx) % lightCols.length];
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(tx + bx, ty + by, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Estrella dorada brillante en la punta
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 69, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(tx, ty - 69, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Regalos al pie del árbol
+      ctx.fillStyle = '#e63946'; ctx.fillRect(tx - 17, ty - 5, 9, 8);
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(tx - 14, ty - 5, 3, 8);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx + 9, ty - 4, 9, 7);
+
+      // Juegos pirotécnicos animados estallando en el cielo sobre cada parque
+      const fwCycle = ((time * 0.00055 + idx * 0.37) % 1);
+      const fwx = pk.x + pk.w * 0.5 - camX + Math.sin(idx * 2.1) * 35;
+      const fwy = pk.y - 45 - camY;
+      if (fwCycle < 0.72) {
+        const prog = fwCycle / 0.72;
+        const radius = 12 + prog * 54;
+        const alpha = Math.max(0, 1 - prog);
+        const fwColor = lightCols[(idx * 2 + Math.floor(time / 1800)) % lightCols.length];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        for (let ray = 0; ray < 14; ray++) {
+          const ang = (ray / 14) * Math.PI * 2 + prog * 0.35;
+          const rx = fwx + Math.cos(ang) * radius;
+          const ry = fwy + Math.sin(ang) * radius + prog * prog * 18;
+          ctx.strokeStyle = fwColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(fwx + Math.cos(ang) * (radius * 0.55), fwy + Math.sin(ang) * (radius * 0.55));
+          ctx.lineTo(rx, ry);
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  // Parapentes en el cielo anclados en COORDENADAS DEL MUNDO (grandes, proporcionados y detallados)
   const skyCount = season === 'paragliding' ? 20 : season === 'august' ? 3 : 1;
-  const canopyColors = ['#ff006e', '#00b4d8', '#ffbe0b', '#38b000', '#8338ec', '#fb8500'];
+  const canopyPalettes = [
+    ['#ff006e', '#ffbe0b', '#ffffff'],
+    ['#00b4d8', '#023e8a', '#90e0ef'],
+    ['#fb8500', '#ffb703', '#ffffff'],
+    ['#38b000', '#ccff33', '#004b23'],
+    ['#8338ec', '#ff006e', '#ffffff'],
+    ['#e63946', '#1d3557', '#f8f9fa']
+  ];
   for (let i = 0; i < skyCount; i++) {
     const anchor = SKY_PARAGLIDER_ANCHORS[i % SKY_PARAGLIDER_ANCHORS.length];
-    const angle = time * (0.0007 + (i % 3) * 0.00018) + i * 1.7;
-    const worldPx = anchor.x + Math.cos(angle) * 160;
-    const worldPy = anchor.y + Math.sin(angle * 1.3) * 90;
+    const angle = time * (0.00065 + (i % 3) * 0.00016) + i * 1.7;
+    const worldPx = anchor.x + Math.cos(angle) * 165;
+    const worldPy = anchor.y + Math.sin(angle * 1.25) * 95;
     const sx = worldPx - camX;
     const sy = worldPy - camY;
 
-    if (sx < -60 || sx > w + 60 || sy < -60 || sy > h + 60) continue;
+    if (sx < -100 || sx > w + 100 || sy < -100 || sy > h + 100) continue;
 
-    // Sombra suave en tierra debajo de cada parapente en vuelo
+    const pal = canopyPalettes[i % canopyPalettes.length];
+    const bank = Math.cos(angle) * 0.14;
+
+    // Sombra proporcional en el suelo
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.beginPath();
-    ctx.ellipse(sx, sy + 75, 16, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy + 96, 36, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Vela de parapente multicolor y piloto suspendido
-    ctx.fillStyle = canopyColors[i % canopyColors.length];
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(bank);
+
+    // 1. Vela de parapente arqueada multicelda (grande y bien proporcionada: ~84px envergadura)
+    ctx.fillStyle = pal[0];
     ctx.beginPath();
-    ctx.ellipse(sx, sy, 22, 8, 0, Math.PI, 0);
+    ctx.moveTo(-42, 4);
+    ctx.quadraticCurveTo(-36, -18, 0, -22);
+    ctx.quadraticCurveTo(36, -18, 42, 4);
+    ctx.quadraticCurveTo(22, -6, 0, -7);
+    ctx.quadraticCurveTo(-22, -6, -42, 4);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 1;
+
+    // Franja central de contraste y celdas visibles del ala
+    ctx.fillStyle = pal[1];
     ctx.beginPath();
-    ctx.moveTo(sx - 12, sy);
-    ctx.lineTo(sx, sy + 12);
-    ctx.moveTo(sx + 12, sy);
-    ctx.lineTo(sx, sy + 12);
+    ctx.moveTo(-24, -4);
+    ctx.quadraticCurveTo(-18, -19, 0, -21);
+    ctx.quadraticCurveTo(18, -19, 24, -4);
+    ctx.quadraticCurveTo(12, -8, 0, -8);
+    ctx.quadraticCurveTo(-12, -8, -24, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Franja de borde de ataque y celdas de entrada de aire
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.lineWidth = 1.2;
+    for (const cxOff of [-30, -20, -10, 0, 10, 20, 30]) {
+      ctx.beginPath();
+      ctx.moveTo(cxOff, -20 + Math.abs(cxOff) * 0.42);
+      ctx.lineTo(cxOff * 0.92, -6 + Math.abs(cxOff) * 0.22);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = pal[2];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-40, 3);
+    ctx.quadraticCurveTo(0, -18, 40, 3);
     ctx.stroke();
-    ctx.fillStyle = '#1b1b1b';
-    ctx.fillRect(sx - 3, sy + 10, 6, 8);
+
+    // 2. Líneas de suspensión (cordinos) convergentes hacia el arnés
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 1;
+    for (const lxOff of [-34, -22, -10, 10, 22, 34]) {
+      ctx.beginPath();
+      ctx.moveTo(lxOff, -2 + Math.abs(lxOff) * 0.12);
+      ctx.lineTo(lxOff < 0 ? -3 : 3, 24);
+      ctx.stroke();
+    }
+
+    // 3. Piloto detallado en arnés/pod aerodinámico con casco
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(-8, 25, 16, 12, 4); // arnés/silla
+    ctx.fill();
+    ctx.fillStyle = pal[1];
+    ctx.fillRect(-5, 20, 10, 9); // chaqueta del piloto
+    ctx.fillStyle = pal[2];
+    ctx.beginPath();
+    ctx.arc(0, 17, 4.5, 0, Math.PI * 2); // casco
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-2.5, 16, 5, 2.5); // visor del casco
+
+    ctx.restore();
   }
 
-  // Etiqueta del mundo actual en la esquina inferior izquierda sobre el canvas
-  ctx.fillStyle = 'rgba(13, 27, 42, 0.82)';
-  ctx.fillRect(14, 58, 290, 24);
+  // Etiqueta del mundo actual, Día simulado y Coordenadas Sectoriales GPS
+  const sectorInfo = getSectorAt(currentWorld, player.x, player.y);
+  const simDay = state.simDay || 1;
+  ctx.fillStyle = 'rgba(13, 27, 42, 0.88)';
+  ctx.fillRect(14, 58, 460, 26);
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(14, 58, 460, 26);
+
   ctx.fillStyle = '#ffd166';
   ctx.font = 'bold 11px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`🌍 ${worldMeta.name}`, 22, 74);
+  const secBadge = sectorInfo ? `[${sectorInfo.coord}] ${sectorInfo.name}` : worldMeta.name;
+  ctx.fillText(`📅 Día ${simDay} • 📍 ${secBadge}`, 22, 75);
 }
 
 export function renderMinimap(miniCanvas, state) {

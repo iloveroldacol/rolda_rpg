@@ -29,7 +29,7 @@ export const EXTERIOR_WORLDS = {
   },
   mundo_voladero: {
     id: 'mundo_voladero',
-    name: 'Mundo Exterior: Voladero Sirope y Cumbre',
+    name: 'Mundo Exterior: Voladero Aguapanela y Cumbre',
     bgNormal: '#3b7a57',
     bgQuake: '#4a6151'
   },
@@ -60,7 +60,7 @@ export function createWorldPortals() {
       id: 'portal_to_voladero',
       fromWorld: 'rolda_centro',
       toWorld: 'mundo_voladero',
-      name: 'Vía al Voladero Sirope (Paso a Otro Mundo)',
+      name: 'Vía al Voladero Aguapanela (Paso a Otro Mundo)',
       subtitle: 'Subir a la cumbre de parapente',
       x: 1180,
       y: 70,
@@ -244,11 +244,11 @@ function createNeighborhoodHouses() {
 
 export function createInitialBuildings() {
   const mainBuildings = [
-    // --- NORTE: VOLADERO SIROPE, MONTAÑA, RESERVA Y LA ERMITA ---
+    // --- NORTE: VOLADERO AGUAPANELA, MONTAÑA, RESERVA Y LA ERMITA ---
     {
       id: 'voladero',
       worldId: 'rolda_centro',
-      name: 'Mirador y Salida al Voladero Sirope',
+      name: 'Mirador y Salida al Voladero Aguapanela',
       kind: 'paragliding',
       x: 1360,
       y: 200,
@@ -278,7 +278,7 @@ export function createInitialBuildings() {
     {
       id: 'ermita',
       worldId: 'rolda_centro',
-      name: 'Iglesia La Ermita',
+      name: 'La Ermita',
       kind: 'ermita',
       x: 1360,
       y: 440,
@@ -340,7 +340,7 @@ export function createInitialBuildings() {
     {
       id: 'hospital',
       worldId: 'rolda_centro',
-      name: 'Servicios de Salud (Clínica Rolda)',
+      name: 'Hospital San Antonio',
       kind: 'hospital',
       x: 1355,
       y: 1000,
@@ -417,7 +417,7 @@ export function createInitialBuildings() {
     {
       id: 'sanchebas',
       worldId: 'rolda_centro',
-      name: 'Iglesia Sanchebas (Parque Central)',
+      name: 'San Sebastián',
       kind: 'sanchebas',
       x: 1605,
       y: 1405,
@@ -464,12 +464,12 @@ export function createInitialBuildings() {
     {
       id: 'museo',
       worldId: 'rolda_centro',
-      name: 'Museo del Trazo (Módulos Rayo)',
+      name: 'Museo Rayo',
       kind: 'museum',
-      x: 880,
-      y: 1820,
-      w: 260,
-      h: 115,
+      x: 870,
+      y: 1812,
+      w: 280,
+      h: 112,
       color: '#f8f9fa',
       roof: '#2b2d42',
       status: 'intacto',
@@ -479,22 +479,40 @@ export function createInitialBuildings() {
     {
       id: 'universidad',
       worldId: 'rolda_centro',
-      name: 'Universidad y Colegios (Chiquinquirá / Colegio GN / Normal)',
+      name: 'Universidad — Edificio Nuevo',
       kind: 'university',
-      x: 870,
-      y: 1955,
-      w: 280,
-      h: 120,
+      x: 850,
+      y: 1945,
+      w: 165,
+      h: 130,
       color: '#f4a261',
       roof: '#9e2a2b',
       status: 'intacto',
       postQuakeStatus: 'destruido',
+      maxRepairHits: 3,
+      sector: 'educacion'
+    },
+    {
+      id: 'universidad_republicano',
+      worldId: 'rolda_centro',
+      name: 'Universidad — Edificio Republicano',
+      kind: 'university_republican',
+      x: 1030,
+      y: 1945,
+      w: 165,
+      h: 130,
+      color: '#f2e8cf',
+      roof: '#7f2ccb',
+      status: 'intacto',
+      postQuakeStatus: 'destruido',
+      maxRepairHits: 5,
+      deepRepair: true,
       sector: 'educacion'
     },
     {
       id: 'casa_cultura',
       worldId: 'rolda_centro',
-      name: 'Casa de la Cultura (Banda Sinfónica — Clarinete)',
+      name: 'Casa de la Cultura (Banda Sinfónica)',
       kind: 'cultura',
       x: 1355,
       y: 1820,
@@ -502,21 +520,22 @@ export function createInitialBuildings() {
       h: 120,
       color: '#ffedd8',
       roof: '#9e2a2b',
-      status: 'averiado',
+      status: 'intacto',
       postQuakeStatus: 'averiado',
       sector: 'educacion'
     },
     {
       id: 'alimentos_construccion',
       worldId: 'rolda_centro',
-      name: 'Alimentos y Construcción',
-      kind: 'commerce',
+      name: 'Ferretería',
+      shortName: 'Ferretería',
+      kind: 'hardware',
       x: 1585,
       y: 1820,
       w: 195,
       h: 120,
-      color: '#e9d8a6',
-      roof: '#bb3e03',
+      color: '#f4e4c1',
+      roof: '#b91c1c',
       status: 'intacto',
       postQuakeStatus: 'averiado',
       sector: 'empleo'
@@ -535,6 +554,22 @@ export function createInitialBuildings() {
       status: 'intacto',
       postQuakeStatus: 'averiado',
       sector: 'educacion'
+    },
+    {
+      id: 'estacion_policia',
+      worldId: 'rolda_centro',
+      name: 'Estación de Policía Nacional',
+      shortName: 'Policía Nacional',
+      kind: 'police',
+      x: 1585,
+      y: 1960,
+      w: 195,
+      h: 115,
+      color: '#f8fafc',
+      roof: '#14532d',
+      status: 'intacto',
+      postQuakeStatus: 'normalizado',
+      sector: 'sociedad'
     },
     {
       id: 'bancos_centro',
@@ -618,7 +653,7 @@ export function createInitialBuildings() {
     {
       id: 'trinidad',
       worldId: 'rolda_centro',
-      name: 'Iglesia Los Dos Pinos (La Trinidad)',
+      name: 'La Trinidad',
       kind: 'dospinos',
       x: 940,
       y: 2700,
@@ -714,7 +749,7 @@ export function createInitialBuildings() {
     {
       id: 'voladero_cumbre',
       worldId: 'mundo_voladero',
-      name: 'Rampa Principal Voladero Sirope (¡Volar en Parapente!)',
+      name: 'Rampa Principal Voladero Aguapanela (¡Volar en Parapente!)',
       kind: 'paragliding',
       x: 1360,
       y: 1200,
@@ -729,7 +764,7 @@ export function createInitialBuildings() {
     {
       id: 'refugio_pilotos',
       worldId: 'mundo_voladero',
-      name: 'Mirador y Refugio de Pilotos Sirope',
+      name: 'Mirador y Refugio de Pilotos Aguapanela',
       kind: 'white_hostel',
       x: 920,
       y: 1620,
@@ -808,10 +843,10 @@ export function createInitialNpcs() {
       met: false,
       resolved: false,
       problemPre:
-        '[Oficio: Campesino y Líder Comunitario, 70 años] ¡Hola Luci! Con mi Toyota FJ40 rojo viajo siempre entre el Voladero Sirope en la montaña y aquí en el Parque de los Poetas frente al Hostal Blanco.',
+        '[Oficio: Campesino y Líder Comunitario, 70 años] ¡Hola Luci! Con mi Toyota FJ40 rojo viajo siempre entre el Voladero Aguapanela en la montaña y aquí en el Parque de los Poetas frente al Hostal Blanco.',
       problemPost:
         '[Oficio: Campesino y Líder Comunitario, 70 años] ¡Luci! El Obelisco resistió intacto, pero el campanario de Los Dos Pinos y el Hostal Blanco vecino sufrieron averías. Mientras pasa la emergencia muevo mi FJ40 aquí en el barrio.',
-      socialPostPre: 'Subiendo y bajando en mi Toyota FJ40 rojo entre el Voladero Sirope y el Parque de los Poetas.',
+      socialPostPre: 'Subiendo y bajando en mi Toyota FJ40 rojo entre el Voladero Aguapanela y el Parque de los Poetas.',
       socialPostPost: 'El Obelisco sigue en pie; apoyando con mi FJ40 la emergencia local en el Parque de los Poetas.',
       options: [
         {
@@ -829,7 +864,7 @@ export function createInitialNpcs() {
           minCredibility: 35,
           requiresBuilding: 'trinidad',
           delta: { turismo: 14, sociedad: 11, medioAmbiente: 8 },
-          reply: 'Con el campanario de Los Dos Pinos reparado, volveré a mi ruta completa hasta el Voladero Sirope.',
+          reply: 'Con el campanario de Los Dos Pinos reparado, volveré a mi ruta completa hasta el Voladero Aguapanela.',
           socialAfter: 'El campanario de Los Dos Pinos vuelve a sonar junto al Obelisco y el Hostal Blanco.'
         },
         {
@@ -1110,13 +1145,13 @@ export function createInitialNpcs() {
       problemPre:
         '[Oficio: Sabio Tradicional y Memoria Histórica] Acércate, Luci. Tengo poca influencia entre los políticos, pero conozco los secretos de los 450 años de Rolda y sé leer el viento.',
       problemPost:
-        '[Oficio: Sabio Tradicional y Memoria Histórica] Escucha mi consejo y predicción, Luci: 1) En el Obelisco intacto del Parque de los Poetas (frente al Hostal Blanco) hay una Cápsula del Tiempo que te dará el Truco Turbo. 2) Si vas al Voladero Sirope podrás jugar el Minijuego de Vuelo en Parapente. 3) Las vías exteriores son puertas para explorar otros mundos.',
+        '[Oficio: Sabio Tradicional y Memoria Histórica] Escucha mi consejo y predicción, Luci: 1) En el Obelisco intacto del Parque de los Poetas (frente al Hostal Blanco) hay una Cápsula del Tiempo que te dará el Truco Turbo. 2) Si vas al Voladero Aguapanela podrás jugar el Minijuego de Vuelo en Parapente. 3) Las vías exteriores son puertas para explorar otros mundos.',
       socialPostPre: 'Quien escucha la historia de los abuelos encuentra tesoros donde otros solo ven piedra.',
-      socialPostPost: 'El viento anuncia grandes vuelos desde el Voladero Sirope si preparamos la montaña y el valle.',
+      socialPostPost: 'El viento anuncia grandes vuelos desde el Voladero Aguapanela si preparamos la montaña y el valle.',
       options: [
         {
           id: 'anc_archivos',
-          label: 'Rescatar los archivos históricos y seguir sus pistas hacia el Obelisco y el Voladero Sirope',
+          label: 'Rescatar los archivos históricos y seguir sus pistas hacia el Obelisco y el Voladero Aguapanela',
           minCredibility: 0,
           requiresBuilding: null,
           delta: { educacion: 9, sociedad: 9, turismo: 8, resiliencia: 6 },
@@ -1245,15 +1280,15 @@ export function createSeasonalParagliders(season) {
       met: false,
       resolved: false,
       problemPre:
-        '[Oficio: Piloto Internacional de Parapente] ¡Hola Luci! Vinimos a volar en el Voladero Sirope y nos hospedamos en el Hostal Blanco frente al Obelisco y en el centro de Rolda.',
+        '[Oficio: Piloto Internacional de Parapente] ¡Hola Luci! Vinimos a volar en el Voladero Aguapanela y nos hospedamos en el Hostal Blanco frente al Obelisco y en el centro de Rolda.',
       problemPost:
         '[Oficio: Piloto Internacional de Parapente] Queremos apoyar la economía y el turismo de Rolda durante la temporada de vuelo. ¿Qué nos recomiendas?',
-      socialPostPre: '¡Las térmicas del Voladero Sirope en Rolda son de clase mundial!',
+      socialPostPre: '¡Las térmicas del Voladero Aguapanela en Rolda son de clase mundial!',
       socialPostPost: 'Apoyando la reactivación turística de Rolda desde el cielo y el comercio local.',
       options: [
         {
           id: `pg_festival_${i}`,
-          label: 'Vincular a los pilotos con el Hostal Blanco, restaurantes y el Voladero Sirope',
+          label: 'Vincular a los pilotos con el Hostal Blanco, restaurantes y el Voladero Aguapanela',
           minCredibility: 0,
           requiresBuilding: null,
           delta: { turismo: 9, economia: 9, empleo: 6 },

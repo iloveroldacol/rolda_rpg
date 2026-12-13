@@ -6,25 +6,34 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
     />
-    <title>Rolda — Crónicas de Resiliencia</title>
+    <title>Rolda — Crónicas de Resiliencia (BETA)</title>
+    <meta name="theme-color" content="#0b132b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
 
-    <!-- Barra superior de 7 KPIs + Credibilidad + Temporada -->
+    <!-- Barra superior de 8 KPIs + Credibilidad + Temporada -->
     <header id="top-hud">
       <div id="kpi-bar" class="kpi-bar"></div>
       <div class="hud-right">
+        <span class="beta-hud-badge" title="Versión BETA — 13 dic 2026">BETA</span>
         <select id="season-select" title="Temporada">
           <option value="calm">Temporada Baja (0–1 Parapentes)</option>
           <option value="school">Temporada Escolar</option>
           <option value="august">Temp. Media Agosto (2–3 Parapentes)</option>
-          <option value="december">Temporada Decembrina</option>
+          <option value="december">Temporada Decembrina 🎄</option>
           <option value="paragliding">Temp. Alta Ene–Mar (Hasta 20 Parapentes)</option>
         </select>
-        <button id="btn-quake" class="btn-warn">⚡ Simular Terremoto</button>
+        <button id="btn-music" class="btn-small" style="background:#1e3a5f;color:#ffd166;" title="Activar / Silenciar Música Colombiana">🔊 Música</button>
+        <button id="btn-quake" class="btn-warn">⚡ Terremoto 7.5</button>
         <button id="btn-phone" class="btn-phone">📱 Celular</button>
+        <button id="btn-credits" class="btn-small" style="background:#334155;color:#ffd166;" title="Información, Autoría, Licencia y Donaciones">ℹ️ Acerca de</button>
       </div>
     </header>
 
@@ -55,6 +64,9 @@
     <!-- Modales: Celular de Luci y Diálogo NPC -->
     <div id="phone-modal" class="modal-overlay hidden"></div>
     <div id="dialogue-modal" class="modal-overlay hidden"></div>
+
+    <!-- Pantalla de Inicio Retro Pixel-Art -->
+    <div id="intro-overlay" class="intro-overlay"></div>
 
     <script type="module" src="./src/main.js"></script>
   </body>

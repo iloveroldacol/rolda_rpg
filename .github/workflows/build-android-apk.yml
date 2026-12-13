@@ -1,0 +1,111 @@
+name: Build Android APK (Rolda RPG Beta)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor dependencies
+        run: npm install
+
+      - name: Build clean game-only bundle (excludes studio/)
+        run: npm run build:www
+
+      - name: Add Android platform & sync assets
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Generate Android app icon and splash screen
+        run: |
+          npx @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#0b132b' --splashBackgroundColor '#0b132b'
+
+      - name: Configure BETA version, landscape orientation & full screen
+        run: |
+          python3 - << 'PY'
+          import re
+          # 1. Version BETA in build.gradle
+          bg_path = 'android/app/build.gradle'
+          bg = open(bg_path, encoding='utf-8').read()
+          bg = re.sub(r'versionCode\s+\d+', 'versionCode 100', bg)
+          bg = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0-BETA"', bg)
+          open(bg_path, 'w', encoding='utf-8').write(bg)
+
+          # 2. Landscape orientation in AndroidManifest.xml
+          mf_path = 'android/app/src/main/AndroidManifest.xml'
+          mf = open(mf_path, encoding='utf-8').read()
+          if 'screenOrientation' not in mf:
+              mf = mf.replace(
+                  'android:name=".MainActivity"',
+                  'android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"'
+              )
+          open(mf_path, 'w', encoding='utf-8').write(mf)
+          print('Patched Android build.gradle & AndroidManifest.xml')
+          PY
+
+      - name: Compile Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare & verify RoldaRPG-Beta.apk (confirm NO studio/)
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk RoldaRPG-Beta.apk
+          ls -lh RoldaRPG-Beta.apk
+          if unzip -l RoldaRPG-Beta.apk | grep -i "assets/public/studio"; then
+            echo "ERROR: studio/ leaked into APK!"
+            exit 1
+          fi
+          echo "Verified: APK contains ONLY the game (zero studio/)."
+
+      - name: Upload APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoldaRPG-Beta-APK
+          path: RoldaRPG-Beta.apk
+          retention-days: 90
+
+      - name: Publish RoldaRPG-Beta.apk on GitHub Releases (ready for WhatsApp)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-beta
+          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA Android)"
+          prerelease: true
+          make_latest: true
+          body: |
+            ### 🎮 Rolda — Crónicas de Resiliencia (BETA)
+            - **Versión:** `v1.0.0-BETA`
+            - **Fecha:** 13 de diciembre de 2026
+            - **Autor Intelectual:** Fabián Andreison España Vélez
+            - **Patrocinador:** Fundación "I LOVE ROLDA" (www.iloverolda.org)
+            - **Licencia:** Licencia Abierta No Comercial (CC BY-NC-SA 4.0) — Libre para compartir sin fines de lucro.
+
+            📲 **Cómo instalar en Android (o compartir por WhatsApp):**
+            1. Descarga **`RoldaRPG-Beta.apk`** desde los archivos adjuntos abajo.
+            2. Envíalo por WhatsApp o ábrelo directamente en tu celular Android.
+            3. Acepta *"Instalar apps desconocidas"* para probar la versión Beta.
+          files: |
+            RoldaRPG-Beta.apk

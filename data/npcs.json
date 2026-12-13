@@ -1,0 +1,3840 @@
+{
+  "version": "0.4.0",
+  "updatedAt": "2026-12-13T17:56:18.340Z",
+  "townNpcs": [
+    {
+      "id": "don_alvaro",
+      "name": "Don Álvaro (Lider Comunitario)",
+      "role": "Campesino y Líder Comunitario del Parque de los Poetas",
+      "gender": "M",
+      "influence": 64,
+      "worldId": "rolda_centro",
+      "sectorCode": "B4",
+      "x": 1530,
+      "y": 3290,
+      "shirt": "#bc6c25",
+      "hair": "#dee2e6",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Recorriendo en mi Toyota FJ40 rojo entre el Voladero Aguapanela y el Parque de los Poetas.",
+      "socialPostPost": "El turismo de aventura necesita integrar tanto a competidores como a los freeflyers que visitan Rolda.",
+      "dialogues": [
+        {
+          "id": "alvaro_pre",
+          "conditions": {
+            "phase": "pre_quake"
+          },
+          "text": "[Líder Comunitario] ¡Hola Luci! Aquí en el Obelisco veo pasar a muchos pilotos. Es clave invertir en el negocio del turismo de aventura para competidores y también para los freeflyers, porque a estos últimos casi no los tienen en cuenta en los eventos oficiales y ellos mueven mucho el pueblo.",
+          "options": [
+            {
+              "id": "alv_pre_buena",
+              "label": "Impulsar una estrategia de turismo de aventura inclusiva que acoja a competidores y freeflyers por igual",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 7,
+                "economia": 6,
+                "sociedad": 5
+              },
+              "setFlags": [
+                "alvaro_turismo_inclusivo"
+              ],
+              "reply": "¡Eso es visión, Luci! Cuando incluimos a los freeflyers, ganan los hostales, el campo y los guías.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "Gran consenso comunitario: Roldanillo abre espacios y rutas oficiales también para pilotos freeflyers."
+                },
+                {
+                  "author": "Felipe (Comerciante Tech)",
+                  "tag": "Comercio Local",
+                  "text": "¡Excelente! Los freeflyers se quedan más semanas y consumen en todo el comercio local."
+                }
+              ]
+            },
+            {
+              "id": "alv_pre_media",
+              "label": "Apoyar solo los campeonatos grandes de competidores y dejar a los freeflyers sin programación",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 2
+              },
+              "setFlags": [
+                "alvaro_solo_competidores"
+              ],
+              "reply": "Sirve un poco en temporada alta, aunque solo cerca del 40% de la gente queda conforme dejando por fuera a los freeflyers.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Opinión Dividida (40%)",
+                  "text": "Apoyo parcial (~40%): se benefician los campeonatos, pero muchos lamentan olvidar a los freeflyers."
+                }
+              ]
+            },
+            {
+              "id": "alv_pre_mala",
+              "label": "Cobrar peajes excesivos al Voladero Aguapanela sin invertir en servicios ni acogida a pilotos",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "alvaro_tarifas_impopulares"
+              ],
+              "reply": "¡Qué error! El 70% de los vecinos y comerciantes se oponen porque espanta el turismo de aventura.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Rechazo (70%)",
+                  "text": "El 70% de los líderes y vecinos rechazan medidas que alejan a competidores y freeflyers de Rolda."
+                },
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Comunidad",
+                  "text": "Así se quedan vacíos el Hostal Blanco y los restaurantes del parque."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "alvaro_post",
+          "conditions": {
+            "phase": [
+              "emergency",
+              "reconstruction",
+              "recovered"
+            ]
+          },
+          "text": "[Líder Comunitario] Tras el terremoto debemos reactivar el turismo de aventura con inteligencia: respaldar tanto a los competidores como a los freeflyers —que suelen ser poco tenidos en cuenta— y conectarlos con el campo y el Obelisco. ¿Qué decidimos?",
+          "options": [
+            {
+              "id": "alv_post_buena",
+              "label": "Crear circuito comunitario de turismo aventura (competidores + freeflyers), rutas seguras al Voladero y minga campesina",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 8,
+                "sociedad": 6,
+                "movilidad": 6
+              },
+              "setFlags": [
+                "alvaro_minga_activa",
+                "turismo_inclusivo_post"
+              ],
+              "reply": "¡Cuenta con mi FJ40 y con toda la comunidad! Competidores, freeflyers y campesinos reactivaremos Rolda.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "¡Alianza histórica en Rolda! Turismo de aventura inclusivo para competidores y freeflyers impulsa la recuperación."
+                },
+                {
+                  "author": "Doña Lucía (Granjera)",
+                  "tag": "Campo Rolda",
+                  "text": "¡Apoyo total! Más visitantes significan más ventas directas para nuestras granjas."
+                }
+              ]
+            },
+            {
+              "id": "alv_post_media",
+              "label": "Habilitar únicamente transporte para competidores registrados sin crear espacios para freeflyers ni veredas",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 3,
+                "economia": 2
+              },
+              "setFlags": [
+                "alvaro_medida_parcial"
+              ],
+              "reply": "Ayuda un poco, pero apenas un 40% de los vecinos respalda una salida tan limitada.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Medida moderada: cerca del 40% la respalda, pero los freeflyers y pequeños comercios piden ser incluidos."
+                }
+              ]
+            },
+            {
+              "id": "alv_post_mala",
+              "label": "Cerrar indefinidamente el turismo de aventura y prohibir el paso de freeflyers por el Parque de los Poetas",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -9,
+                "economia": -7,
+                "empleo": -5
+              },
+              "setFlags": [
+                "alvaro_cierre_impopular"
+              ],
+              "reply": "El 70% de los pobladores está en desacuerdo: frenar el turismo de aventura agrava la crisis económica.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "Fuerte malestar: el 70% de los NPCs y familias rechazan cerrar el turismo de aventura en Roldanillo."
+                },
+                {
+                  "author": "Felipe (Comerciante Tech)",
+                  "tag": "Economía",
+                  "text": "Sin competidores ni freeflyers se pierden empleos clave en hostales y comercio."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alcalde",
+      "name": "Alcalde Municipal",
+      "role": "Alcalde Municipal de Rolda",
+      "gender": "M",
+      "influence": 90,
+      "worldId": "rolda_centro",
+      "sectorCode": "C2",
+      "x": 1620,
+      "y": 1200,
+      "shirt": "#1b263b",
+      "hair": "#343a40",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Trabajando desde la Alcaldía Municipal por el desarrollo y la gestión pública de Roldanillo.",
+      "socialPostPost": "Activado el Comité de Gestión del Riesgo en la Alcaldía Municipal tras el terremoto de 7.5.",
+      "dialogues": [
+        {
+          "id": "alcalde_pre",
+          "conditions": {
+            "phase": "pre_quake"
+          },
+          "text": "[Alcalde Municipal] Bienvenida a Roldanillo, Luci. Desde la Alcaldía definimos las prioridades de inversión y gestión del riesgo del municipio. ¿Qué línea de gobierno recomiendas fortalecer?",
+          "options": [
+            {
+              "id": "alc_pre_buena",
+              "label": "Invertir en planes preventivos sismorresistentes, sensores y participación ciudadana abierta",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 7,
+                "sociedad": 6,
+                "educacion": 4
+              },
+              "setFlags": [
+                "alcalde_prevencion_activa"
+              ],
+              "reply": "¡Excelente visión! La gran mayoría de líderes comunitarios y técnicos respaldan la prevención real.",
+              "socialPosts": [
+                {
+                  "author": "Alcaldía Municipal",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Roldanillo adopta agenda preventiva de resiliencia con amplio respaldo ciudadano."
+                },
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Ingeniería",
+                  "text": "Aplaudimos que la Alcaldía escuche criterios técnicos preventivos."
+                }
+              ]
+            },
+            {
+              "id": "alc_pre_media",
+              "label": "Hacer campañas publicitarias breves y arreglos menores en algunas esquinas",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "sociedad": 1
+              },
+              "setFlags": [
+                "alcalde_pre_parcial"
+              ],
+              "reply": "Es una salida tibia que convence aproximadamente al 40% de los habitantes.",
+              "socialPosts": [
+                {
+                  "author": "Alcaldía Municipal",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "La comunidad se divide (~40% de apoyo): valoran la difusión, pero piden obras de fondo."
+                }
+              ]
+            },
+            {
+              "id": "alc_pre_mala",
+              "label": "Recortar presupuesto de gestión del riesgo para destinarlo solo a eventos protocolarios",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": -6,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "alcalde_recorte_riesgo"
+              ],
+              "reply": "El 70% de la comunidad y los organismos de socorro rechazan descuidar la gestión del riesgo.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de los líderes expresan desacuerdo con recortar prevención en una zona sísmica."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "alcalde_post",
+          "conditions": {
+            "phase": [
+              "emergency",
+              "reconstruction",
+              "recovered"
+            ]
+          },
+          "text": "[Alcalde Municipal] El terremoto de 7.5 y las réplicas exigen decisiones inmediatas sobre los recursos públicos de Rolda. ¿Cuál debe ser la estrategia oficial de la Alcaldía?",
+          "options": [
+            {
+              "id": "alc_post_buena",
+              "label": "Realizar un diagnóstico intensivo de los daños estructurales y el censo de damnificados para solicitar ayuda nacional e internacional",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 10,
+                "sociedad": 8,
+                "economia": 7,
+                "educacion": 6,
+                "movilidad": 5
+              },
+              "setFlags": [
+                "alcalde_diagnostico_ayuda",
+                "presupuesto_aprobado"
+              ],
+              "reply": "¡Decisión responsable y transparente! Con cifras reales obtendremos ayuda nacional e internacional con el respaldo de todo el pueblo.",
+              "socialPosts": [
+                {
+                  "author": "Alcaldía Municipal",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Iniciado diagnóstico técnico intensivo y censo de damnificados para gestionar cooperación nacional e internacional."
+                },
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Ingeniería",
+                  "text": "¡Gran acierto! El diagnóstico técnico riguroso abre las puertas a recursos reales de reconstrucción."
+                },
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Salud Pública",
+                  "text": "Respaldamos totalmente esta medida: priorizar a los damnificados salva vidas."
+                }
+              ]
+            },
+            {
+              "id": "alc_post_media",
+              "label": "Mejorar las vías principales y otorgar subsidios temporales a los comercios afectados",
+              "conditions": {},
+              "kpiDelta": {
+                "movilidad": 3,
+                "economia": 3
+              },
+              "setFlags": [
+                "alcalde_subsidios_vias"
+              ],
+              "reply": "Es un alivio parcial que respalda cerca del 40% de la población, aunque varios barrios sienten que faltó un diagnóstico integral.",
+              "socialPosts": [
+                {
+                  "author": "Alcaldía Municipal",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Anunciados subsidios a comercios y bacheo de vías. El 40% apoya la medida, mientras otros piden atención estructural."
+                },
+                {
+                  "author": "Felipe (Comerciante Tech)",
+                  "tag": "Comercio",
+                  "text": "Los subsidios ayudan al comercio, pero aún necesitamos censo real de viviendas dañadas."
+                }
+              ]
+            },
+            {
+              "id": "alc_post_mala",
+              "label": "Invertir los recursos en maquillar fachadas y embellecer superficialmente la imagen del centro sin atender las fallas de fondo",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": -9,
+                "sociedad": -8,
+                "turismo": -2
+              },
+              "setFlags": [
+                "alcalde_fachadas_impopular"
+              ],
+              "reply": "Decisión muy impopular: el 70% de los vecinos y líderes municipales manifiestan abierto desacuerdo por ocultar los daños reales.",
+              "socialPosts": [
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "¡Indignación en Rolda! El 70% de los ciudadanos rechaza gastar dinero en maquillar fachadas mientras hay edificios fracturados."
+                },
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Alerta Técnica",
+                  "text": "Pintar muros agrietados no resiste réplicas. Urge rectificar esta decisión."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "doctor",
+      "name": "Doctor San Antonio",
+      "role": "Médico de Salud Pública (Hospital San Antonio)",
+      "gender": "M",
+      "influence": 76,
+      "worldId": "rolda_centro",
+      "sectorCode": "C2",
+      "x": 1620,
+      "y": 1005,
+      "shirt": "#ffffff",
+      "hair": "#2b2d42",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Promoviendo prevención, vacunación y salud comunitaria desde el Hospital San Antonio.",
+      "socialPostPost": "Triaje activo en el Hospital San Antonio: necesitamos agua segura, brigadas y atención mental.",
+      "dialogues": [
+        {
+          "id": "doctor_all",
+          "conditions": {},
+          "text": "[Médico de Salud Pública] Luci, en el Hospital San Antonio debemos organizar la respuesta sanitaria para toda la población, incluidos niños y adultos mayores. ¿Qué plan priorizamos?",
+          "options": [
+            {
+              "id": "doc_buena",
+              "label": "Desplegar brigadas médicas barriales, puntos de agua segura, salud mental y apoyo directo al Ancianato y Jardín Infantil",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 9,
+                "sociedad": 8,
+                "medioAmbiente": 6,
+                "educacion": 4
+              },
+              "setFlags": [
+                "doctor_red_salud"
+              ],
+              "reply": "¡Excelente plan! La gran mayoría de familias y líderes respaldan una salud pública preventiva y cercana.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Brigadas de salud y agua segura recorren todos los sectores de Rolda con apoyo comunitario."
+                },
+                {
+                  "author": "Don Ernesto (Anciano Sabio)",
+                  "tag": "Adulto Mayor",
+                  "text": "Gracias al Doctor y a Luci por cuidar especialmente al Hogar San José."
+                }
+              ]
+            },
+            {
+              "id": "doc_media",
+              "label": "Atender solo consultas básicas en la entrada del hospital sin salir a los barrios ni veredas",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 3,
+                "sociedad": 2
+              },
+              "setFlags": [
+                "doctor_atencion_basica"
+              ],
+              "reply": "Resuelve casos leves y tiene alrededor de un 40% de respaldo, pero las zonas rurales quedan desatendidas.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Atención limitada a la sede central: el 40% la ve práctica, pero veredas y abuelos piden brigadas móviles."
+                }
+              ]
+            },
+            {
+              "id": "doc_mala",
+              "label": "Restringir la atención a urgencias privadas de pago y suspender la prevención comunitaria",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": -8,
+                "sociedad": -8,
+                "economia": -3
+              },
+              "setFlags": [
+                "doctor_medida_impopular"
+              ],
+              "reply": "El 70% de los ciudadanos y líderes rechaza tajantemente restringir el acceso solidario a la salud.",
+              "socialPosts": [
+                {
+                  "author": "Doña Lucía (Granjera)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Roldanillo rechaza cualquier barrera económica en el Hospital San Antonio."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "felipe",
+      "name": "Felipe (CellTech)",
+      "role": "Comerciante y Experto en Tecnología de Rolda",
+      "gender": "M",
+      "influence": 74,
+      "worldId": "rolda_centro",
+      "sectorCode": "C3",
+      "x": 1420,
+      "y": 2808,
+      "shirt": "#457b9d",
+      "hair": "#1b1b1b",
+      "glasses": true,
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Impulsando el comercio digital, energías limpias y conectividad local en Roldanillo.",
+      "socialPostPost": "Necesitamos reactivar el comercio y mantener comunicados a vecinos y visitantes.",
+      "dialogues": [
+        {
+          "id": "felipe_all",
+          "conditions": {},
+          "text": "[Comerciante y Experto Tech] ¡Hola Luci! Muchos negocios locales necesitan tecnología y energía confiable para no cerrar ni quedar incomunicados. ¿Qué solución impulsamos?",
+          "options": [
+            {
+              "id": "fel_buena",
+              "label": "Instalar red comunitaria de energía solar, Wi-Fi abierto de alertas y directorio digital gratuito para comercios locales",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 8,
+                "empleo": 7,
+                "resiliencia": 6,
+                "medioAmbiente": 5
+              },
+              "setFlags": [
+                "red_solar_felipe"
+              ],
+              "reply": "¡Brillante! Casi todo el comercio y los vecinos respaldan esta red limpia y abierta.",
+              "socialPosts": [
+                {
+                  "author": "Felipe (Comerciante Tech)",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Puntos solares de carga, alertas sísmicas y vitrina digital impulsan al comercio local."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo",
+                  "text": "¡Buenísimo Felipe! Ahora los pilotos y turistas encuentran rápido los servicios del pueblo."
+                }
+              ]
+            },
+            {
+              "id": "fel_media",
+              "label": "Ofrecer internet solo en dos cafés céntricos con tarifa preferencial",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 3,
+                "empleo": 1
+              },
+              "setFlags": [
+                "felipe_cobertura_parcial"
+              ],
+              "reply": "Ayuda a un grupo pequeño; alrededor del 40% lo respalda, pero los barrios periféricos quedan sin señal.",
+              "socialPosts": [
+                {
+                  "author": "Felipe (Comerciante Tech)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Conectividad limitada al parque central: el 40% la aprovecha, el resto sigue esperando cobertura."
+                }
+              ]
+            },
+            {
+              "id": "fel_mala",
+              "label": "Importar productos externos baratos desplazando a los artesanos y tiendas tradicionales de Rolda",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": -6,
+                "empleo": -7,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "felipe_importacion_impopular"
+              ],
+              "reply": "El 70% de los pobladores y tenderos se opone porque golpea el empleo y el comercio local.",
+              "socialPosts": [
+                {
+                  "author": "Doña Lucía (Granjera)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de la comunidad rechaza desplazar la producción y el comercio propio de Roldanillo."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "maria",
+      "name": "María (Docente y Consultora)",
+      "role": "Docente Universitaria y Consultora en Ingeniería y Proyectos",
+      "gender": "F",
+      "influence": 80,
+      "worldId": "rolda_centro",
+      "sectorCode": "A3",
+      "x": 1120,
+      "y": 1620,
+      "shirt": "#9b5de5",
+      "hair": "#3d2616",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Formando profesionales en ingeniería sismorresistente y gestión comunitaria.",
+      "socialPostPost": "La Universidad (Edificio Nuevo y Edificio Republicano) y el patrimonio requieren criterio técnico serio.",
+      "dialogues": [
+        {
+          "id": "maria_all",
+          "conditions": {},
+          "text": "[Docente e Ingeniera] Luci, los dos edificios de la Universidad —especialmente el antiguo Edificio Republicano— y los templos necesitan intervención técnica bien planeada. ¿Cómo procedemos?",
+          "options": [
+            {
+              "id": "mar_buena",
+              "label": "Crear laboratorio ciudadano de ingeniería sismorresistente y restaurar a profundidad el Edificio Republicano con estudiantes y maestros de obra",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 9,
+                "resiliencia": 8,
+                "empleo": 6,
+                "sociedad": 5
+              },
+              "setFlags": [
+                "peritaje_maria_activo",
+                "laboratorio_resiliencia"
+              ],
+              "reply": "¡Extraordinaria propuesta! Estudiantes, docentes y constructores respaldan masivamente este enfoque.",
+              "socialPosts": [
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Estudiantes y maestros de obra lideran la restauración profunda del Edificio Republicano."
+                },
+                {
+                  "author": "Alcalde Municipal",
+                  "tag": "Academia",
+                  "text": "Valoramos el rigor técnico de la Universidad en beneficio de todo Roldanillo."
+                }
+              ]
+            },
+            {
+              "id": "mar_media",
+              "label": "Dictar solo clases virtuales temporales sin intervenir todavía los edificios universitarios",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 3,
+                "resiliencia": 1
+              },
+              "setFlags": [
+                "maria_virtual_parcial"
+              ],
+              "reply": "Mantiene algunas clases activas y cuenta con cerca del 40% de apoyo, pero no resuelve el daño físico.",
+              "socialPosts": [
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Clases virtuales temporales: 40% conforme, mientras estudiantes piden recuperar sus aulas pronto."
+                }
+              ]
+            },
+            {
+              "id": "mar_mala",
+              "label": "Demoler el histórico Edificio Republicano sin estudio patrimonial para hacer un parqueadero improvisado",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": -7,
+                "turismo": -8,
+                "sociedad": -7
+              },
+              "setFlags": [
+                "maria_demolicion_impopular"
+              ],
+              "reply": "El 70% de la comunidad educativa y cultural rechaza destruir la historia arquitectónica de Rolda.",
+              "socialPosts": [
+                {
+                  "author": "Don Ernesto (Anciano Sabio)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "¡No a la demolición! El 70% de Roldanillo defiende la restauración del Edificio Republicano."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barrendera",
+      "name": "Doña Rosa (Barrendera)",
+      "role": "Barrendera Municipal (Conoce cada rincón del pueblo)",
+      "gender": "F",
+      "influence": 60,
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1560,
+      "y": 1660,
+      "shirt": "#74c69d",
+      "hair": "#2b1b17",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 24,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Manteniendo impecables los parques y calles de Roldanillo desde temprano.",
+      "socialPostPost": "Reportando cuadra a cuadra dónde caen escombros y qué rincones necesitan limpieza.",
+      "dialogues": [
+        {
+          "id": "bar_all",
+          "conditions": {},
+          "text": "[Barrendera Municipal] ¡Hola Luci! Recorriendo cada calle veo el estado real de los parques, los escombros y el río. ¿Cómo organizamos el manejo ambiental y el aseo urbano?",
+          "options": [
+            {
+              "id": "bar_buena",
+              "label": "Separar escombros reutilizables junto a la Brigada Juvenil e instalar puntos ecológicos en parques y barrios",
+              "conditions": {},
+              "kpiDelta": {
+                "medioAmbiente": 9,
+                "movilidad": 7,
+                "sociedad": 6
+              },
+              "setFlags": [
+                "reciclaje_escombros_activo"
+              ],
+              "reply": "¡Qué belleza! La gran mayoría de vecinos se suma al reciclaje y las vías quedan libres y limpias.",
+              "socialPosts": [
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Rolda ejemplo ambiental: escombros clasificados y parques limpios junto a la Brigada Juvenil."
+                }
+              ]
+            },
+            {
+              "id": "bar_media",
+              "label": "Barrer únicamente el Parque Central y dejar los barrios periféricos para la próxima semana",
+              "conditions": {},
+              "kpiDelta": {
+                "medioAmbiente": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "barrendera_solo_centro"
+              ],
+              "reply": "Deja bonito el centro y lo aprueba un 40%, pero los demás sectores siguen con polvo y cascajo.",
+              "socialPosts": [
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Limpieza concentrada en el centro (~40% de respaldo); vecinos del sur piden atención."
+                }
+              ]
+            },
+            {
+              "id": "bar_mala",
+              "label": "Arrojar los escombros y basuras a la orilla del Río Rolda para salir rápido del problema",
+              "conditions": {},
+              "kpiDelta": {
+                "medioAmbiente": -12,
+                "turismo": -6,
+                "resiliencia": -5
+              },
+              "setFlags": [
+                "barrendera_rio_contaminado"
+              ],
+              "reply": "¡Jamás! El 70% de la ciudadanía protesta por la grave contaminación al río y humedales.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "Alerta sanitaria y ambiental: el 70% de los vecinos rechaza arrojar escombros al Río Rolda."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anciano",
+      "name": "Don Ernesto (Anciano Sabio)",
+      "role": "Memoria Histórica y Consejero Comunitario de Rolda",
+      "gender": "M",
+      "influence": 58,
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1360,
+      "y": 1640,
+      "shirt": "#6c757d",
+      "hair": "#f8f9fa",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Bajo el Samán guardo secretos del Obelisco, la Cápsula del Tiempo y el túnel de La Ermita.",
+      "socialPostPost": "Rolda ya ha superado grandes pruebas; la memoria cultural y la unión nos levantarán.",
+      "dialogues": [
+        {
+          "id": "anc_all",
+          "conditions": {},
+          "text": "[Anciano Sabio] Luci, recuerda buscar la Cápsula del Tiempo en el Obelisco y el túnel secreto cerca de La Ermita. Además, debemos decidir cómo cuidar el patrimonio cultural y poético de Roldanillo.",
+          "options": [
+            {
+              "id": "anc_buena",
+              "label": "Rescatar archivos del Museo Rayo, el Cementerio y la Casa de la Cultura con encuentros intergeneracionales",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 8,
+                "turismo": 7,
+                "sociedad": 7
+              },
+              "setFlags": [
+                "archivos_rescatados",
+                "pista_anciano_conocida"
+              ],
+              "reply": "¡Sabia elección! Casi todo el pueblo celebra proteger el arte, la música y la poesía de Rolda.",
+              "socialPosts": [
+                {
+                  "author": "Don Ernesto (Anciano Sabio)",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Jóvenes y mayores unen fuerzas para proteger el Museo Rayo y la memoria poética de Rolda."
+                }
+              ]
+            },
+            {
+              "id": "anc_media",
+              "label": "Guardar los documentos históricos en bodegas cerradas sin compartirlos con las escuelas",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 2,
+                "sociedad": 1
+              },
+              "setFlags": [
+                "archivos_guardados"
+              ],
+              "reply": "Protege algunos papeles y tiene un 40% de aceptación, aunque la cultura pierde vida en las calles.",
+              "socialPosts": [
+                {
+                  "author": "Don Ernesto (Anciano Sabio)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Archivos resguardados en bodega (~40% apoyo); docentes piden acceso educativo."
+                }
+              ]
+            },
+            {
+              "id": "anc_mala",
+              "label": "Descartar los archivos antiguos y suspender la Banda Sinfónica por considerarlos innecesarios",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": -7,
+                "sociedad": -8,
+                "turismo": -6
+              },
+              "setFlags": [
+                "cultura_abandonada"
+              ],
+              "reply": "El 70% de los vecinos se opone rotundamente: sin arte ni banda sinfónica, Roldanillo pierde su alma.",
+              "socialPosts": [
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda rechaza apagar la Casa de la Cultura y su historia."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "granjera",
+      "name": "Doña Lucía (Granjera)",
+      "role": "Empresaria Avícola y Agricultora del Campo",
+      "gender": "F",
+      "influence": 78,
+      "worldId": "rolda_centro",
+      "sectorCode": "D4",
+      "x": 2430,
+      "y": 2860,
+      "shirt": "#dda15e",
+      "hair": "#582f0e",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Produciendo alimentos frescos y sanos desde el campo hacia los supermercados de Rolda.",
+      "socialPostPost": "Lista para abastecer al pueblo con agroecología y nutrición balanceada N-P-K.",
+      "dialogues": [
+        {
+          "id": "gra_all",
+          "conditions": {},
+          "text": "[Empresaria Agrícola] ¡Hola Luci! Desde nuestras granjas y cultivos alimentamos a Rolda. ¿Qué modelo agrícola y comercial debemos promover en el campo?",
+          "options": [
+            {
+              "id": "gra_buena",
+              "label": "Impulsar producción agroecológica (N-P-K equilibrado) y mercados campesinos directos sin intermediarios",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 8,
+                "empleo": 7,
+                "medioAmbiente": 8,
+                "resiliencia": 5
+              },
+              "setFlags": [
+                "agroecologia_activa",
+                "mercado_campesino_activo"
+              ],
+              "reply": "¡Maravilloso! La mayoría de familias y campesinos apoyan comida sana a precio justo.",
+              "socialPosts": [
+                {
+                  "author": "Doña Lucía (Granjera)",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Mercado campesino agroecológico abastece con éxito a Roldanillo cuidando suelo y agua."
+                }
+              ]
+            },
+            {
+              "id": "gra_media",
+              "label": "Vender la cosecha solo a grandes mayoristas de otras ciudades dejando poco abasto local",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 3,
+                "empleo": 1
+              },
+              "setFlags": [
+                "granja_exportacion_parcial"
+              ],
+              "reply": "Deja ingresos a unos pocos (~40% de respaldo), pero encarece los alimentos en el pueblo.",
+              "socialPosts": [
+                {
+                  "author": "Doña Lucía (Granjera)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Envíos externos dan liquidez (~40% apoyo), pero las familias locales piden abastecimiento prioritario."
+                }
+              ]
+            },
+            {
+              "id": "gra_mala",
+              "label": "Usar químicos baratos sin control invadiendo la ronda de la quebrada para producir más rápido",
+              "conditions": {},
+              "kpiDelta": {
+                "medioAmbiente": -12,
+                "resiliencia": -7,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "contaminacion_agricola"
+              ],
+              "reply": "El 70% de los habitantes y el Hospital protestan por el daño al agua y a la tierra.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de la comunidad rechaza químicos descontrolados cerca de las fuentes de agua de Rolda."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brigada_juvenil",
+      "name": "Brigada Juvenil de Voluntarios",
+      "role": "Grupo Unido de Jóvenes (Mateo, Sofía y Camilo) — Limpieza y Ayuda Comunitaria",
+      "gender": "G",
+      "isBrigade": true,
+      "isCuadrilla": true,
+      "influence": 76,
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1270,
+      "y": 1600,
+      "shirt": "#f97316",
+      "hair": "#1b1b1b",
+      "behavior": "group_patrol",
+      "roaming": true,
+      "speed": 44,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "Somos Mateo, Sofía y Camilo: la Brigada Juvenil lista para jornadas cívicas en Rolda.",
+      "socialPostPost": "¡Recorriendo juntos las calles de Roldanillo recogiendo escombros y apoyando a las familias!",
+      "dialogues": [
+        {
+          "id": "brigada_pre",
+          "conditions": {
+            "phase": "pre_quake"
+          },
+          "text": "[Brigada Juvenil — Mateo, Sofía y Camilo] ¡Hola Luci! Caminamos siempre juntos como equipo voluntario juvenil. ¿Cómo nos organizamos hoy en el pueblo?",
+          "options": [
+            {
+              "id": "bri_pre_buena",
+              "label": "Organizar protocolo juvenil de emergencias, limpieza de parques y acompañamiento comunitario",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 6,
+                "sociedad": 6,
+                "medioAmbiente": 5
+              },
+              "setFlags": [
+                "brigada_preparada"
+              ],
+              "reply": "¡Listos Luci! Si ocurre un terremoto saldremos en equipo a despejar vías y ayudar a los vecinos.",
+              "socialPosts": [
+                {
+                  "author": "Brigada Juvenil Rolda",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Mateo, Sofía y Camilo preparan brigadas juveniles con gran apoyo ciudadano."
+                }
+              ]
+            },
+            {
+              "id": "bri_pre_media",
+              "label": "Hacer solo una reunión informativa corta en el parque sin simulacro práctico",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 2
+              },
+              "setFlags": [
+                "brigada_reunion_corta"
+              ],
+              "reply": "Bueno, algo suma (~40% de interés), aunque nos gustaría entrenar en terreno.",
+              "socialPosts": [
+                {
+                  "author": "Brigada Juvenil Rolda",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Charla breve en el parque: 40% participó, varios vecinos piden prácticas reales."
+                }
+              ]
+            },
+            {
+              "id": "bri_pre_mala",
+              "label": "Disolver el grupo voluntario diciendo que la comunidad no necesita jóvenes organizados",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": -7,
+                "resiliencia": -6
+              },
+              "setFlags": [
+                "brigada_desmotivada"
+              ],
+              "reply": "El 70% del pueblo está en desacuerdo: ¡la energía juvenil es vital para Roldanillo!",
+              "socialPosts": [
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de los vecinos defiende a la Brigada Juvenil: ¡no podemos perder su apoyo!"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "brigada_post",
+          "conditions": {
+            "phase": [
+              "emergency",
+              "reconstruction",
+              "recovered"
+            ]
+          },
+          "text": "[Brigada Juvenil — Mateo, Sofía y Camilo] ¡Luci! Aquí estamos los tres con carretilla, palas y botiquín. Cuando nos coordinas despejamos los escombros mucho más rápido. ¿Qué misión tomamos?",
+          "options": [
+            {
+              "id": "bri_vias",
+              "label": "🚜 Prioridad Integral: despejar escombros de vías principales, reciclar ladrillos y acompañar vecinos afectados",
+              "conditions": {},
+              "kpiDelta": {
+                "movilidad": 8,
+                "medioAmbiente": 6,
+                "sociedad": 6,
+                "resiliencia": 5
+              },
+              "setFlags": [
+                "brigada_vias_activa"
+              ],
+              "worldAction": "brigade_mode:vias",
+              "reply": "¡A toda marcha! Vamos juntos despejando calles para ambulancias y ayudando en cada cuadra.",
+              "socialPosts": [
+                {
+                  "author": "Brigada Juvenil Rolda",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "¡En acción! Mateo, Sofía y Camilo despejan vías y apoyan familias con aplauso general."
+                }
+              ]
+            },
+            {
+              "id": "bri_vecinos",
+              "label": "🤝 Trabajar a ritmo moderado solo en dos cuadras del parque central",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 3,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "brigada_vecinos_activa"
+              ],
+              "worldAction": "brigade_mode:vecinos",
+              "reply": "Ayudaremos en el parque (~40% conforme), aunque en otros sectores siguen esperando.",
+              "socialPosts": [
+                {
+                  "author": "Brigada Juvenil Rolda",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Limpieza parcial en el centro (40% de aprobación); barrios del sur piden más apoyo."
+                }
+              ]
+            },
+            {
+              "id": "bri_pausa",
+              "label": "⏸️ Suspender la brigada y dejar todos los escombros acumulados en las calles",
+              "conditions": {},
+              "kpiDelta": {
+                "movilidad": -6,
+                "medioAmbiente": -5,
+                "sociedad": -5
+              },
+              "worldAction": "brigade_mode:pausa",
+              "reply": "El 70% de los vecinos está en desacuerdo: sin limpieza se bloquean las ambulancias y el pueblo.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de la comunidad pide reactivar de inmediato a la Brigada Juvenil."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "perro_firulais",
+      "name": "Firulais (Perro Criollo)",
+      "role": "Mascota amigable del Parque Central",
+      "gender": "M",
+      "isAnimal": true,
+      "animalType": "dog",
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1530,
+      "y": 1490,
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 28,
+      "dialogues": [
+        {
+          "id": "dog_1",
+          "conditions": {},
+          "text": "🐕 ¡Guau, guau! (Firulais mueve la cola alegremente buscando caricias bajo el Samán).",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "gato_michi",
+      "name": "MichiPrincesa",
+      "role": "Gato vigilante del Parque de los Poetas",
+      "gender": "F",
+      "isAnimal": true,
+      "animalType": "cat",
+      "worldId": "rolda_centro",
+      "sectorCode": "B4",
+      "x": 1360,
+      "y": 3200,
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 20,
+      "dialogues": [
+        {
+          "id": "cat_1",
+          "conditions": {},
+          "text": "🐱 ¡Miau! (Michi ronronea frente al Hostal Blanco y vigila el Obelisco).",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "caballo_campesino",
+      "name": "Relámpago (Caballo de Paso)",
+      "role": "Caballo campesino del sur",
+      "gender": "M",
+      "isAnimal": true,
+      "animalType": "horse",
+      "worldId": "rolda_centro",
+      "sectorCode": "D4",
+      "x": 2080,
+      "y": 3530,
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 20,
+      "dialogues": [
+        {
+          "id": "horse_1",
+          "conditions": {},
+          "text": "🐎 ¡Hiiiiii! (Relámpago pasta tranquilo cerca de la Granja Agroecológica).",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "vaca_lola_1",
+      "name": "Lola (Vaca Lechera)",
+      "role": "Vaca de potrero",
+      "gender": "F",
+      "isAnimal": true,
+      "animalType": "cow",
+      "worldId": "rolda_centro",
+      "sectorCode": "A4",
+      "x": 650,
+      "y": 3500,
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 14,
+      "dialogues": [
+        {
+          "id": "cow_1",
+          "conditions": {},
+          "text": "🐄 ¡Muuu! (Lola disfruta el pasto verde de los potreros del Valle).",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "paloma_1",
+      "name": "Paloma del Samán",
+      "role": "Ave de plaza",
+      "gender": "F",
+      "isAnimal": true,
+      "animalType": "bird",
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1400,
+      "y": 1460,
+      "behavior": "bird_peck",
+      "roaming": true,
+      "speed": 18,
+      "dialogues": [
+        {
+          "id": "bird_1",
+          "conditions": {},
+          "text": "🕊️ ¡Currucucú! (Las aves anidan en las ramas altas del gran Samán).",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "animal_1797184553751",
+      "name": "Muñeca",
+      "role": "Animal local",
+      "gender": "M",
+      "isAnimal": true,
+      "animalType": "dog",
+      "isBrigade": false,
+      "influence": 55,
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1380,
+      "y": 3360,
+      "shirt": "#2a9d8f",
+      "hair": "#2b1b17",
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 24,
+      "dialogues": [
+        {
+          "id": "d_1797184553751",
+          "conditions": {},
+          "text": "¡Hola Luci! Soy Perro Criollo.",
+          "options": []
+        }
+      ]
+    },
+    {
+      "id": "animal_1797184565756",
+      "name": "Peter Luis",
+      "role": "Animal local",
+      "gender": "M",
+      "isAnimal": true,
+      "animalType": "dog",
+      "isBrigade": false,
+      "influence": 55,
+      "worldId": "rolda_centro",
+      "sectorCode": "B2",
+      "x": 1310,
+      "y": 3090,
+      "shirt": "#2a9d8f",
+      "hair": "#2b1b17",
+      "behavior": "animal_roam",
+      "roaming": true,
+      "speed": 24,
+      "dialogues": [
+        {
+          "id": "d_1797184565756",
+          "conditions": {},
+          "text": "¡Hola Luci! Soy Perro Criollo.",
+          "options": []
+        }
+      ]
+    }
+  ],
+  "paragliders": [
+    {
+      "id": "pg_01",
+      "name": "Liam Tremblay",
+      "role": "Parapentista Competidor — 🇨🇦 Canadá",
+      "gender": "M",
+      "nationality": "Canadá",
+      "flag": "🇨🇦",
+      "flightStyle": "competidor",
+      "sector": "turismo",
+      "sectorCode": "B1",
+      "influence": 48,
+      "worldId": "rolda_centro",
+      "x": 1380,
+      "y": 385,
+      "shirt": "#e63946",
+      "hair": "#582f0e",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇨🇦 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇨🇦 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_01_all",
+          "conditions": {},
+          "text": "[🇨🇦 Canadá • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Liam Tremblay de Canadá. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_01_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_01",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Liam Tremblay 🇨🇦",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Liam Tremblay! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_01_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_01"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Liam Tremblay 🇨🇦",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_01_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_01"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_07",
+      "name": "Javier Morales",
+      "role": "Parapentista Freeflyer — 🇪🇸 España",
+      "gender": "M",
+      "nationality": "España",
+      "flag": "🇪🇸",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B4",
+      "influence": 47,
+      "worldId": "rolda_centro",
+      "x": 1800,
+      "y": 3270,
+      "shirt": "#ff006e",
+      "hair": "#2b1b17",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇪🇸 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇪🇸 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_07_all",
+          "conditions": {},
+          "text": "[🇪🇸 España • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Javier Morales (España), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_07_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_07",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Javier Morales 🇪🇸",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_07_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_07"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Javier Morales 🇪🇸",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_07_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_07"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_09",
+      "name": "Thiago Oliveira",
+      "role": "Parapentista Freeflyer — 🇧🇷 Brasil",
+      "gender": "M",
+      "nationality": "Brasil",
+      "flag": "🇧🇷",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B1",
+      "influence": 49,
+      "worldId": "rolda_centro",
+      "x": 1580,
+      "y": 380,
+      "shirt": "#2a9d8f",
+      "hair": "#1b1b1b",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇧🇷 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇧🇷 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_09_all",
+          "conditions": {},
+          "text": "[🇧🇷 Brasil • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Thiago Oliveira (Brasil), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_09_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_09",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Thiago Oliveira 🇧🇷",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_09_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_09"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Thiago Oliveira 🇧🇷",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_09_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_09"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_10",
+      "name": "Hannah Clarke",
+      "role": "Parapentista Competidor — 🇬🇧 Inglaterra",
+      "gender": "F",
+      "nationality": "Inglaterra",
+      "flag": "🇬🇧",
+      "flightStyle": "competidor",
+      "sector": "turismo",
+      "sectorCode": "B2",
+      "influence": 52,
+      "worldId": "rolda_centro",
+      "x": 1510,
+      "y": 1590,
+      "shirt": "#d62828",
+      "hair": "#7f4f24",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇬🇧 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇬🇧 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_10_all",
+          "conditions": {},
+          "text": "[🇬🇧 Inglaterra • Parapentista Competidor (Mujer)] ¡Hola Luci! Soy Hannah Clarke de Inglaterra. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_10_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_10",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Hannah Clarke 🇬🇧",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Hannah Clarke! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_10_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_10"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Hannah Clarke 🇬🇧",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_10_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_10"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_11",
+      "name": "Marco Bellini",
+      "role": "Parapentista Competidor — 🇮🇹 Italia",
+      "gender": "M",
+      "nationality": "Italia",
+      "flag": "🇮🇹",
+      "flightStyle": "competidor",
+      "sector": "turismo",
+      "sectorCode": "B4",
+      "influence": 51,
+      "worldId": "rolda_centro",
+      "x": 1710,
+      "y": 3290,
+      "shirt": "#0077b6",
+      "hair": "#222222",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇮🇹 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇮🇹 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_11_all",
+          "conditions": {},
+          "text": "[🇮🇹 Italia • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Marco Bellini de Italia. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_11_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_11",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Marco Bellini 🇮🇹",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Marco Bellini! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_11_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_11"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Marco Bellini 🇮🇹",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_11_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_11"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_12",
+      "name": "Amélie Gagnon",
+      "role": "Parapentista Novato — 🇨🇦 Canadá",
+      "gender": "F",
+      "nationality": "Canadá",
+      "flag": "🇨🇦",
+      "flightStyle": "novato",
+      "sector": "turismo",
+      "sectorCode": "A3",
+      "influence": 39,
+      "worldId": "rolda_centro",
+      "x": 1105,
+      "y": 1620,
+      "shirt": "#f72585",
+      "hair": "#6f4e37",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇨🇦 Volando en el Voladero Aguapanela como Novato.",
+      "socialPostPost": "🇨🇦 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_12_all",
+          "conditions": {},
+          "text": "[🇨🇦 Canadá • Parapentista Novato (Mujer)] ¡Hola Luci! Soy Amélie Gagnon de Canadá. Estoy empezando como piloto novato en el Voladero Aguapanela; me encantaría tener instrucciones claras en inglés, menús bilingües y acompañamiento para volar seguro y conocer el pueblo.",
+          "options": [
+            {
+              "id": "pg_12_buena",
+              "label": "Conectarle con instructores locales bilingües, señalización clara en Aguapanela y guía bilingüe de comercios y restaurantes",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 7,
+                "turismo": 7,
+                "resiliencia": 5,
+                "sociedad": 4
+              },
+              "setFlags": [
+                "pg_escuela_pg_12",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Qué alivio encontrar instrucción y atención bilingüe! Me siento seguro aprendiendo en Roldanillo.",
+              "socialPosts": [
+                {
+                  "author": "Amélie Gagnon 🇨🇦",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Aprendiendo a volar en el Voladero Aguapanela con guías bilingües y la mejor hospitalidad."
+                }
+              ]
+            },
+            {
+              "id": "pg_12_media",
+              "label": "Darle solo indicaciones rápidas en español sin cartas ni atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 2,
+                "turismo": 1
+              },
+              "setFlags": [
+                "pg_folleto_pg_12"
+              ],
+              "reply": "Se logra entender lo mínimo (~40%), pero la barrera del idioma en menús y atención complica bastante.",
+              "socialPosts": [
+                {
+                  "author": "Amélie Gagnon 🇨🇦",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Gente muy amable en Rolda, aunque hace falta personal bilingüe para pilotos nuevos."
+                }
+              ]
+            },
+            {
+              "id": "pg_12_mala",
+              "label": "Dejar que despegue en Aguapanela sin revisión, sin traductor y sin advertirle sobre cables ni vientos fuertes",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": -7,
+                "turismo": -6,
+                "educacion": -4
+              },
+              "setFlags": [
+                "pg_riesgo_pg_12"
+              ],
+              "reply": "El 70% de la comunidad y clubes de vuelo rechazan poner en riesgo la seguridad de los novatos.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de los líderes exige acompañamiento bilingüe y seguro para pilotos novatos en Aguapanela."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_13",
+      "name": "Jakub Nowak",
+      "role": "Parapentista Freeflyer — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B1",
+      "influence": 44,
+      "worldId": "rolda_centro",
+      "x": 1430,
+      "y": 405,
+      "shirt": "#4cc9f0",
+      "hair": "#8d5b4c",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_13_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Jakub Nowak (Polonia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_13_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_13",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Jakub Nowak 🇵🇱",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_13_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_13"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Jakub Nowak 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_13_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_13"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_14",
+      "name": "Heikki Tynkkynen",
+      "role": "Parapentista Freeflyer — 🇫🇮 Finlandia",
+      "gender": "M",
+      "nationality": "Finlandia",
+      "flag": "🇫🇮",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B2",
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1660,
+      "y": 3290,
+      "shirt": "#7209b7",
+      "hair": "#f2c336",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇫🇮 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇫🇮 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_14_all",
+          "conditions": {},
+          "text": "[🇫🇮 Finlandia • Parapentista Freeflyer (Mujer)] ¡Hola Luci! Soy Heikki Tynkkynen (Finlandia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_14_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_14",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Heikki Tynkkynen 🇫🇮",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_14_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_14"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Heikki Tynkkynen 🇫🇮",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_14_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_14"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_16",
+      "name": "Noora Al-Hashimi",
+      "role": "Parapentista Competidor — 🇦🇪 Emiratos Árabes",
+      "gender": "F",
+      "nationality": "Emiratos Árabes",
+      "flag": "🇦🇪",
+      "flightStyle": "competidor",
+      "sector": "turismo",
+      "sectorCode": "A3",
+      "influence": 53,
+      "worldId": "rolda_centro",
+      "x": 920,
+      "y": 1595,
+      "shirt": "#f4a261",
+      "hair": "#141414",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇦🇪 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇦🇪 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_16_all",
+          "conditions": {},
+          "text": "[🇦🇪 Emiratos Árabes • Parapentista Competidor (Mujer)] ¡Hola Luci! Soy Noora Al-Hashimi de Emiratos Árabes. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_16_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_16",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Noora Al-Hashimi 🇦🇪",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Noora Al-Hashimi! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_16_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_16"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Noora Al-Hashimi 🇦🇪",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_16_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_16"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_17",
+      "name": "Erik Johansson",
+      "role": "Parapentista Competidor — 🇸🇪 Suecia",
+      "gender": "M",
+      "nationality": "Suecia",
+      "flag": "🇸🇪",
+      "flightStyle": "competidor",
+      "sector": "turismo",
+      "sectorCode": "B1",
+      "influence": 50,
+      "worldId": "rolda_centro",
+      "x": 1615,
+      "y": 390,
+      "shirt": "#0096c7",
+      "hair": "#ddb892",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇸🇪 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇸🇪 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_17_all",
+          "conditions": {},
+          "text": "[🇸🇪 Suecia • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Erik Johansson de Suecia. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_17_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_17",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Erik Johansson 🇸🇪",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Erik Johansson! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_17_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_17"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Erik Johansson 🇸🇪",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_17_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_17"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_18",
+      "name": "Lucía Serrano",
+      "role": "Parapentista Freeflyer — 🇪🇸 España",
+      "gender": "F",
+      "nationality": "España",
+      "flag": "🇪🇸",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B2",
+      "influence": 48,
+      "worldId": "rolda_centro",
+      "x": 1450,
+      "y": 1640,
+      "shirt": "#e76f51",
+      "hair": "#3b2416",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇪🇸 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇪🇸 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_18_all",
+          "conditions": {},
+          "text": "[🇪🇸 España • Parapentista Freeflyer (Mujer)] ¡Hola Luci! Soy Lucía Serrano (España), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_18_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_18",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Lucía Serrano 🇪🇸",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_18_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_18"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Lucía Serrano 🇪🇸",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_18_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_18"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_19",
+      "name": "Noah Parker",
+      "role": "Parapentista Freeflyer — 🇺🇸 EEUU",
+      "gender": "M",
+      "nationality": "EEUU",
+      "flag": "🇺🇸",
+      "flightStyle": "freeflyer",
+      "sector": "turismo",
+      "sectorCode": "B4",
+      "influence": 46,
+      "worldId": "rolda_centro",
+      "x": 1760,
+      "y": 3290,
+      "shirt": "#2ec4b6",
+      "hair": "#5c3d2e",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇺🇸 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇺🇸 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_19_all",
+          "conditions": {},
+          "text": "[🇺🇸 EEUU • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Noah Parker (EEUU), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_19_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_19",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Noah Parker 🇺🇸",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_19_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_19"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Noah Parker 🇺🇸",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_19_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_19"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_20",
+      "name": "Giulia Conti",
+      "role": "Parapentista Novato — 🇮🇹 Italia",
+      "gender": "F",
+      "nationality": "Italia",
+      "flag": "🇮🇹",
+      "flightStyle": "novato",
+      "sector": "turismo",
+      "sectorCode": "A3",
+      "influence": 41,
+      "worldId": "rolda_centro",
+      "x": 1145,
+      "y": 1600,
+      "shirt": "#ff9f1c",
+      "hair": "#2b1b17",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "isParaglider": true,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🇮🇹 Volando en el Voladero Aguapanela como Novato.",
+      "socialPostPost": "🇮🇹 Apoyando el turismo bilingüe y la resiliencia de Roldanillo.",
+      "dialogues": [
+        {
+          "id": "pg_20_all",
+          "conditions": {},
+          "text": "[🇮🇹 Italia • Parapentista Novato (Mujer)] ¡Hola Luci! Soy Giulia Conti de Italia. Estoy empezando como piloto novato en el Voladero Aguapanela; me encantaría tener instrucciones claras en inglés, menús bilingües y acompañamiento para volar seguro y conocer el pueblo.",
+          "options": [
+            {
+              "id": "pg_20_buena",
+              "label": "Conectarle con instructores locales bilingües, señalización clara en Aguapanela y guía bilingüe de comercios y restaurantes",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 7,
+                "turismo": 7,
+                "resiliencia": 5,
+                "sociedad": 4
+              },
+              "setFlags": [
+                "pg_escuela_pg_20",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Qué alivio encontrar instrucción y atención bilingüe! Me siento seguro aprendiendo en Roldanillo.",
+              "socialPosts": [
+                {
+                  "author": "Giulia Conti 🇮🇹",
+                  "tag": "Respaldo Mayoritario",
+                  "text": "Aprendiendo a volar en el Voladero Aguapanela con guías bilingües y la mejor hospitalidad."
+                }
+              ]
+            },
+            {
+              "id": "pg_20_media",
+              "label": "Darle solo indicaciones rápidas en español sin cartas ni atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "educacion": 2,
+                "turismo": 1
+              },
+              "setFlags": [
+                "pg_folleto_pg_20"
+              ],
+              "reply": "Se logra entender lo mínimo (~40%), pero la barrera del idioma en menús y atención complica bastante.",
+              "socialPosts": [
+                {
+                  "author": "Giulia Conti 🇮🇹",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Gente muy amable en Rolda, aunque hace falta personal bilingüe para pilotos nuevos."
+                }
+              ]
+            },
+            {
+              "id": "pg_20_mala",
+              "label": "Dejar que despegue en Aguapanela sin revisión, sin traductor y sin advertirle sobre cables ni vientos fuertes",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": -7,
+                "turismo": -6,
+                "educacion": -4
+              },
+              "setFlags": [
+                "pg_riesgo_pg_20"
+              ],
+              "reply": "El 70% de la comunidad y clubes de vuelo rechazan poner en riesgo la seguridad de los novatos.",
+              "socialPosts": [
+                {
+                  "author": "Doctor San Antonio",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de los líderes exige acompañamiento bilingüe y seguro para pilotos novatos en Aguapanela."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pg_1797118165600",
+      "name": "Joni Rouvanmäki",
+      "role": "Parapentista freeflyer — 🇫🇮 Finlandia",
+      "gender": "M",
+      "nationality": "Finlandia",
+      "flag": "🇫🇮",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#b8f5dd",
+      "hair": "#e8ce26",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118165600_all",
+          "conditions": {},
+          "text": "[🇫🇮 Finlandia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Joni Rouvanmäki (Finlandia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118165600_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118165600",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Joni Rouvanmäki 🇫🇮",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118165600_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118165600"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Joni Rouvanmäki 🇫🇮",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118165600_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118165600"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇫🇮 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇫🇮 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118402320",
+      "name": "Daniel  Wojstanowicz",
+      "role": "Parapentista freeflyer — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118402320_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Daniel  Wojstanowicz (Polonia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118402320_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118402320",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Daniel  Wojstanowicz 🇵🇱",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118402320_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118402320"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Daniel  Wojstanowicz 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118402320_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118402320"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118492633",
+      "name": "Richard",
+      "role": "Parapentista freeflyer — 🇫🇮 Finlandia",
+      "gender": "M",
+      "nationality": "Finlandia",
+      "flag": "🇫🇮",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118492633_all",
+          "conditions": {},
+          "text": "[🇫🇮 Finlandia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Richard (Finlandia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118492633_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118492633",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Richard 🇫🇮",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118492633_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118492633"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Richard 🇫🇮",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118492633_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118492633"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇫🇮 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇫🇮 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118517268",
+      "name": "Timo",
+      "role": "Parapentista freeflyer — 🇫🇮 Finlandia",
+      "gender": "M",
+      "nationality": "Finlandia",
+      "flag": "🇫🇮",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118517268_all",
+          "conditions": {},
+          "text": "[🇫🇮 Finlandia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Timo (Finlandia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118517268_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118517268",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Timo 🇫🇮",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118517268_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118517268"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Timo 🇫🇮",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118517268_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118517268"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇫🇮 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇫🇮 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118543319",
+      "name": "Matheusz Gajczewski",
+      "role": "Parapentista competidor — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "competidor",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#d6cf00",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118543319_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Matheusz Gajczewski de Polonia. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_1797118543319_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_1797118543319",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Matheusz Gajczewski 🇵🇱",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Matheusz Gajczewski! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118543319_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_1797118543319"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Matheusz Gajczewski 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118543319_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_1797118543319"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118563500",
+      "name": "Camila",
+      "role": "Parapentista freeflyer — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118563500_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Camila (Polonia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118563500_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118563500",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Camila 🇵🇱",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118563500_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118563500"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Camila 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118563500_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118563500"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118570517",
+      "name": "Maciej",
+      "role": "Parapentista freeflyer — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118570517_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Maciej (Polonia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118570517_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118570517",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Maciej 🇵🇱",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118570517_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118570517"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Maciej 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118570517_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118570517"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118656203",
+      "name": "Thodwris Adreou",
+      "role": "Parapentista competidor — 🇬🇷 Grecia",
+      "gender": "M",
+      "nationality": "Grecia",
+      "flag": "🇬🇷",
+      "flightStyle": "competidor",
+      "isParaglider": true,
+      "influence": 50,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#696d6d",
+      "hair": "#76431e",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118656203_all",
+          "conditions": {},
+          "text": "[🇬🇷 Grecia • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Thodwris Adreou de Grecia. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_1797118656203_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_1797118656203",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Thodwris Adreou 🇬🇷",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Thodwris Adreou! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118656203_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_1797118656203"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Thodwris Adreou 🇬🇷",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118656203_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_1797118656203"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇬🇷 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇬🇷 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118683541",
+      "name": "Jersojh",
+      "role": "Parapentista freeflyer — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118683541_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Jersojh (Polonia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118683541_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118683541",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Jersojh 🇵🇱",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118683541_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118683541"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Jersojh 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118683541_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118683541"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118747108",
+      "name": "Abdalla",
+      "role": "Parapentista competidor — 🇦🇪 Emiratos Árabes",
+      "gender": "M",
+      "nationality": "Emiratos Árabes",
+      "flag": "🇦🇪",
+      "flightStyle": "competidor",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118747108_all",
+          "conditions": {},
+          "text": "[🇦🇪 Emiratos Árabes • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Abdalla de Emiratos Árabes. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_1797118747108_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_1797118747108",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Abdalla 🇦🇪",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Abdalla! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118747108_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_1797118747108"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Abdalla 🇦🇪",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118747108_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_1797118747108"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇦🇪 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇦🇪 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797118963328",
+      "name": "Anders Gustafsson",
+      "role": "Parapentista freeflyer — 🇸🇪 Suecia",
+      "gender": "M",
+      "nationality": "Suecia",
+      "flag": "🇸🇪",
+      "flightStyle": "freeflyer",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#00b4d8",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797118963328_all",
+          "conditions": {},
+          "text": "[🇸🇪 Suecia • Parapentista Freeflyer (Hombre)] ¡Hola Luci! Soy Anders Gustafsson (Suecia), piloto freeflyer. Además de volar libre desde el Voladero Aguapanela, me encanta hacer turismo local y regional: probar gastronomía, visitar el Museo Rayo, fincas cafeteras y actividades distintas al vuelo. ¡Solo hace mucha falta atención al cliente bilingüe y cartas en inglés!",
+          "options": [
+            {
+              "id": "pg_1797118963328_buena",
+              "label": "Crear rutas de turismo regional para freeflyers (Museo Rayo, café, senderismo, cultura) con guías y menús bilingües en todo Roldanillo",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 9,
+                "economia": 7,
+                "sociedad": 5,
+                "medioAmbiente": 4
+              },
+              "setFlags": [
+                "pg_free_turismo_pg_1797118963328",
+                "freeflyers_integrados",
+                "servicio_bilingue_impulsado"
+              ],
+              "reply": "¡Maravilloso! Así los freeflyers nos quedamos más semanas explorando el Valle y recomendando Roldanillo al mundo.",
+              "socialPosts": [
+                {
+                  "author": "Anders Gustafsson 🇸🇪",
+                  "tag": "Turismo Regional",
+                  "text": "¡Roldanillo es mucho más que volar! Arte, café, naturaleza y ahora mejores servicios bilingües para freeflyers."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Parque Poetas",
+                  "text": "¡Al fin se incluye a los freeflyers con turismo local y regional de calidad!"
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118963328_media",
+              "label": "Entregar solo un folleto en español del pueblo sin actividades regionales ni personal bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "economia": 1
+              },
+              "setFlags": [
+                "pg_basico_pg_1797118963328"
+              ],
+              "reply": "Algo sirve (~40% de acogida), pero sin personal bilingüe ni planes fuera del vuelo cuesta aprovechar la región.",
+              "socialPosts": [
+                {
+                  "author": "Anders Gustafsson 🇸🇪",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Me encanta el Valle, pero todavía hace falta servicio bilingüe para disfrutar más actividades locales."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797118963328_mala",
+              "label": "Ignorar a los freeflyers, no ofrecer turismo local ni capacitar a nadie en atención bilingüe",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "pg_excluido_pg_1797118963328"
+              ],
+              "reply": "El 70% de comerciantes y vecinos rechaza descuidar a los freeflyers: ellos dejan gran derrama económica todo el año.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda está en desacuerdo con dejar sin oferta turística ni bilingüismo a los freeflyers."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇸🇪 Volando en el Voladero Aguapanela como Freeflyer.",
+      "socialPostPost": "🇸🇪 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    },
+    {
+      "id": "pg_1797134285761",
+      "name": "Robert Niziolek",
+      "role": "Parapentista competidor — 🇵🇱 Polonia",
+      "gender": "M",
+      "nationality": "Polonia",
+      "flag": "🇵🇱",
+      "flightStyle": "competidor",
+      "isParaglider": true,
+      "influence": 45,
+      "worldId": "rolda_centro",
+      "x": 1500,
+      "y": 1600,
+      "shirt": "#d60000",
+      "hair": "#3d2616",
+      "behavior": "roam_slow",
+      "roaming": true,
+      "speed": 22,
+      "dialogues": [
+        {
+          "id": "pg_1797134285761_all",
+          "conditions": {},
+          "text": "[🇵🇱 Polonia • Parapentista Competidor (Hombre)] ¡Hola Luci! Soy Robert Niziolek de Polonia. Vine a las mangas oficiales en el Voladero Aguapanela, pero me preocupa el orden administrativo del campeonato: necesitamos logística puntual, zonas tranquilas para descansar bien antes de cada manga, comida saludable y —algo urgente— menús bilingües y personal bilingüe en restaurantes y hoteles.",
+          "options": [
+            {
+              "id": "pg_1797134285761_buena",
+              "label": "Impulsar orden administrativo en Aguapanela, horarios de descanso nocturno, menús saludables bilingües y capacitación de personal en inglés",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 8,
+                "economia": 7,
+                "educacion": 5,
+                "movilidad": 4
+              },
+              "setFlags": [
+                "pg_comp_orden_pg_1797134285761",
+                "servicio_bilingue_impulsado",
+                "turismo_competitivo_activo"
+              ],
+              "reply": "¡Exacto! Con buena logística, buen descanso, alimentación sana y atención bilingüe, Roldanillo será sede mundial impecable.",
+              "socialPosts": [
+                {
+                  "author": "Robert Niziolek 🇵🇱",
+                  "tag": "Competencia & Orden",
+                  "text": "¡Gran paso en Roldanillo! Mejor logística en Aguapanela, comida saludable y menús bilingües para las mangas."
+                },
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Turismo Aventura",
+                  "text": "¡Así se organiza un campeonato de altura, Robert Niziolek! Todo el pueblo se beneficia."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797134285761_media",
+              "label": "Organizar solo el transporte a las mangas sin mejorar los menús bilingües ni las opciones de comida saludable",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": 2,
+                "movilidad": 2
+              },
+              "setFlags": [
+                "pg_parcial_pg_1797134285761"
+              ],
+              "reply": "Ayuda un poco (~40% de respaldo), pero sin menús bilingües ni buena nutrición los competidores seguimos batallando cada noche.",
+              "socialPosts": [
+                {
+                  "author": "Robert Niziolek 🇵🇱",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Transporte funcional al Voladero Aguapanela, pero aún faltan menús y atención bilingüe."
+                }
+              ]
+            },
+            {
+              "id": "pg_1797134285761_mala",
+              "label": "Mantener el desorden administrativo, fiestas ruidosas hasta madrugada y cero servicio bilingüe para los competidores",
+              "conditions": {},
+              "kpiDelta": {
+                "turismo": -7,
+                "economia": -5,
+                "sociedad": -4
+              },
+              "setFlags": [
+                "pg_impopular_pg_1797134285761"
+              ],
+              "reply": "El 70% de los pilotos y anfitriones está en desacuerdo: sin descanso, orden ni atención bilingüe los campeonatos se irán a otro país.",
+              "socialPosts": [
+                {
+                  "author": "Don Álvaro",
+                  "tag": "Desacuerdo (70%)",
+                  "text": "El 70% de Rolda exige mejor organización administrativa y atención bilingüe en temporada de competencias."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "socialPostPre": "🇵🇱 Volando en el Voladero Aguapanela como Competidor.",
+      "socialPostPost": "🇵🇱 Apoyando el turismo bilingüe y la resiliencia de Roldanillo."
+    }
+  ]
+}

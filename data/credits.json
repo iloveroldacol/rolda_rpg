@@ -1,0 +1,39 @@
+{
+  "title": "Rolda — Crónicas de Resiliencia (BETA)",
+  "subtitle": "Aventura Comunitaria, Gestión del Riesgo y Patrimonio en Roldanillo",
+  "version": "1.0.0-BETA",
+  "releaseDate": "13 de diciembre de 2026",
+  "year": "2026",
+  "location": "Roldanillo, Valle del Cauca, Colombia (Pueblo Mágico)",
+  "intellectualAuthor": "Fabián Andreison España Vélez",
+  "sponsor": {
+    "name": "Fundación \"I LOVE ROLDA\" (www.iloverolda.org)",
+    "role": "Patrocinador oficial del desarrollo del juego",
+    "description": "Iniciativa ciudadana y cultural comprometida con el patrimonio, la educación, la resiliencia comunitaria y el desarrollo sostenible de Roldanillo."
+  },
+  "donate": {
+    "title": "Apoyar y Donar al Proyecto",
+    "summary": "Este juego es un proyecto abierto y gratuito de impacto cultural y educativo patrocinado por la Fundación \"I LOVE ROLDA\". Tus donaciones voluntarias ayudan a financiar el desarrollo de nuevos mundos, talleres comunitarios, empaquetado móvil (Android/iOS) y mantenimiento continuo.",
+    "beneficiary": "Fundación \"I LOVE ROLDA\"",
+    "note": "Cada aporte se destina 100% a fortalecer proyectos educativos, culturales y de gestión del riesgo en Roldanillo. El juego nunca venderá ventajas ni bloqueará contenido tras pagos.",
+    "ctaLabel": "💛 Quiero apoyar a la Fundación I LOVE ROLDA",
+    "contactHint": "Contacta a la Fundación \"I LOVE ROLDA\" en Roldanillo, Valle del Cauca, para donaciones directas, alianzas educativas o voluntariado."
+  },
+  "license": {
+    "name": "Licencia Abierta No Comercial (CC BY-NC-SA 4.0)",
+    "short": "Abierta • Compartir libremente • Prohibido el lucro",
+    "summary": "Esta obra se distribuye bajo una licencia abierta no comercial: cualquier persona puede jugar, copiar, redistribuir y compartir este juego libremente reconociendo siempre la autoría intelectual de Fabián Andreison España Vélez y el patrocinio de la Fundación \"I LOVE ROLDA\". Queda estrictamente prohibido comercializarlo o lucrarse económicamente de él o de sus derivados.",
+    "permissions": [
+      "Jugar y distribuir gratuitamente en escuelas, comunidades y dispositivos personales.",
+      "Compartir el juego libremente respetando los créditos de autoría.",
+      "Proponer mejoras educativas y comunitarias bajo la misma licencia abierta no comercial."
+    ],
+    "restrictions": [
+      "Prohibida la venta, monetización comercial o uso con fines de lucro.",
+      "Prohibido eliminar o alterar la atribución de autoría intelectual y patrocinio."
+    ]
+  },
+  "culturalNotice": "Rolda está inspirado con profundo cariño en los lugares emblemáticos, arquitectura y cultura de Roldanillo (La Ermita, Parroquia San Sebastián, Iglesia Los Dos Pinos, Museo Rayo, Parque de los Poetas, Voladero Aguapanela y su gente). Los eventos sísmicos y personajes constituyen una simulación educativa de resiliencia comunitaria.",
+  "privacy": "Privacidad garantizada (100% Offline): este juego funciona de forma completamente local en tu dispositivo. No recopila datos personales, no usa rastreadores publicitarios ni requiere conexión a internet para jugar.",
+  "tech": "Desarrollado en HTML5 Canvas y JavaScript (ES Modules), preparado para despliegue Web, Android e iOS."
+}
