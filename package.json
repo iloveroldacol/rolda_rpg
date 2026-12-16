@@ -22,7 +22,6 @@
   },
   "devDependencies": {
     "@capacitor/android": "^6.2.0",
-    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^6.2.0",
     "electron": "^32.2.7",
     "electron-builder": "^25.1.8"

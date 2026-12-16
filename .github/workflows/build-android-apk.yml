@@ -40,7 +40,7 @@ jobs:
 
       - name: Generate Android app icon and splash screen
         run: |
-          npx @capacitor/assets generate --android --assetPath resources --iconBackgroundColor '#0b132b' --splashBackgroundColor '#0b132b'
+          npx -y @capacitor/assets@3.0.5 generate --android --assetPath resources --iconBackgroundColor '#0b132b' --splashBackgroundColor '#0b132b'
 
       - name: Configure BETA version, landscape orientation & full screen
         run: |
