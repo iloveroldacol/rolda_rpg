@@ -1,10 +1,10 @@
 {
   "version": "0.4.0",
-  "updatedAt": "2026-12-13T17:56:18.340Z",
+  "updatedAt": "2026-12-16T01:34:55.836Z",
   "townNpcs": [
     {
       "id": "don_alvaro",
-      "name": "Don Álvaro (Lider Comunitario)",
+      "name": "Don Álvaro",
       "role": "Campesino y Líder Comunitario del Parque de los Poetas",
       "gender": "M",
       "influence": 64,
@@ -359,7 +359,7 @@
             },
             {
               "id": "alc_post_mala",
-              "label": "Invertir los recursos en maquillar fachadas y embellecer superficialmente la imagen del centro sin atender las fallas de fondo",
+              "label": "Invertir los recursos en maquillar fachadas y embellecer superficialmente la imagen del centro",
               "conditions": {},
               "kpiDelta": {
                 "resiliencia": -9,
@@ -492,8 +492,8 @@
       "influence": 74,
       "worldId": "rolda_centro",
       "sectorCode": "C3",
-      "x": 1420,
-      "y": 2808,
+      "x": 1440,
+      "y": 2650,
       "shirt": "#457b9d",
       "hair": "#1b1b1b",
       "glasses": true,
@@ -779,8 +779,8 @@
       "influence": 58,
       "worldId": "rolda_centro",
       "sectorCode": "B2",
-      "x": 1360,
-      "y": 1640,
+      "x": 1370,
+      "y": 1660,
       "shirt": "#6c757d",
       "hair": "#f8f9fa",
       "behavior": "static",
@@ -1126,6 +1126,187 @@
       ]
     },
     {
+      "id": "don_leo",
+      "name": "Don Leo",
+      "role": "Dueño de la Ferretería — Logística y Precios de Reconstrucción",
+      "gender": "M",
+      "influence": 88,
+      "worldId": "rolda_centro",
+      "sectorCode": "C3",
+      "x": 1682,
+      "y": 1796,
+      "shirt": "#b91c1c",
+      "hair": "#262626",
+      "behavior": "static",
+      "roaming": false,
+      "speed": 0,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "En mi ferretería tenemos tejas, varillas y cemento listos con logística directa para las obras de Roldanillo.",
+      "socialPostPost": "La logística y los precios de la ferretería son decisivos para que Roldanillo se levante rápido tras el sismo.",
+      "dialogues": [
+        {
+          "id": "leo_pre",
+          "conditions": {
+            "phase": "pre_quake"
+          },
+          "text": "[Dueño de la Ferretería] ¡Quiubo Luci! Soy Don Leo, dueño de la Ferretería. Por aquí pasan las tejas, varillas, cemento y tubos de todo Roldanillo. Una buena logística de materiales y precios justos evitan sobrecostos si llega una emergencia. ¿Cómo me aconsejas organizar la bodega?",
+          "options": [
+            {
+              "id": "leo_pre_buena",
+              "label": "Crear red logística con proveedores locales, inventario de emergencia y compromiso de precios justos sin especulación",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 8,
+                "resiliencia": 8,
+                "empleo": 6,
+                "sociedad": 5
+              },
+              "setFlags": [
+                "leo_logistica_justa"
+              ],
+              "reply": "¡Trato hecho, Luci! Tendremos reserva estratégica de tejas y varillas con precios claros para todo el pueblo.",
+              "socialPosts": [
+                {
+                  "author": "Don Leo (Ferretería)",
+                  "tag": "Logística Justa",
+                  "text": "Ferretería de Don Leo firma pacto de precios justos y stock preventivo para obras de Roldanillo."
+                },
+                {
+                  "author": "María (Docente y Consultora)",
+                  "tag": "Ingeniería",
+                  "text": "Gran paso: tener materiales certificados y sin especulación salva meses en cualquier reconstrucción."
+                }
+              ]
+            },
+            {
+              "id": "leo_pre_media",
+              "label": "Mantener precios normales y dar descuentos solo a grandes contratistas de obras privadas",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 3,
+                "empleo": 2
+              },
+              "setFlags": [
+                "leo_descuento_parcial"
+              ],
+              "reply": "Algo ayuda al comercio, aunque cerca del 40% opina que las familias pequeñas también necesitan respaldo en precios.",
+              "socialPosts": [
+                {
+                  "author": "Don Leo (Ferretería)",
+                  "tag": "Apoyo Parcial (40%)",
+                  "text": "Descuentos solo a grandes obras: ayuda al sector constructor, pero vecinos pequeños piden mejor acceso."
+                }
+              ]
+            },
+            {
+              "id": "leo_pre_mala",
+              "label": "Subir los márgenes desde ya y acaparar materiales clave esperando mayor escasez",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": -6,
+                "sociedad": -7,
+                "resiliencia": -5
+              },
+              "setFlags": [
+                "leo_especulacion"
+              ],
+              "reply": "¡Uy no! El 70% de los constructores y familias critican duramente la especulación con materiales básicos.",
+              "socialPosts": [
+                {
+                  "author": "Don Leo (Ferretería)",
+                  "tag": "Rechazo (70%)",
+                  "text": "Molestia en el 70% de la comunidad por alzas injustificadas en cemento, tejas y varillas."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "leo_post",
+          "conditions": {
+            "phase": [
+              "emergency",
+              "reconstruction",
+              "recovered"
+            ]
+          },
+          "text": "[Dueño de la Ferretería] ¡Luci, el terremoto disparó los pedidos de tejas, hierro y cemento en todo Roldanillo! Los camiones de proveedores subieron fletes, pero mi ferretería es clave en la logística y los precios de recuperación. ¿Qué política aplicamos?",
+          "options": [
+            {
+              "id": "leo_post_buena",
+              "label": "Congelar precios solidarios, consolidar viajes de carga con la comunidad y priorizar entregas a hospital, escuelas y damnificados",
+              "conditions": {},
+              "kpiDelta": {
+                "resiliencia": 10,
+                "economia": 9,
+                "empleo": 7,
+                "sociedad": 7
+              },
+              "setFlags": [
+                "leo_precios_solidarios",
+                "leo_logistica_activa"
+              ],
+              "reply": "¡Así se levanta un pueblo, Luci! Organizamos despachos directos y precios solidarios para que nadie se quede sin techo.",
+              "socialPosts": [
+                {
+                  "author": "Don Leo (Ferretería)",
+                  "tag": "Recuperación Clave",
+                  "text": "¡Ferretería de Don Leo activa logística solidaria y precios justos en tejas y varillas para reconstruir Roldanillo!"
+                },
+                {
+                  "author": "Alcalde Municipal",
+                  "tag": "Alianza",
+                  "text": "Agradecemos a Don Leo: controlar fletes y precios acelera la reparación de toda la ciudad."
+                }
+              ]
+            },
+            {
+              "id": "leo_post_media",
+              "label": "Ajustar precios según el mercado diario y despachar por orden de llegada sin priorizar emergencias",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 3,
+                "empleo": 2
+              },
+              "setFlags": [
+                "leo_mercado_libre"
+              ],
+              "reply": "Funciona a medias (~40% conforme), pero las obras prioritarias y familias vulnerables sufren retrasos por los costos.",
+              "socialPosts": [
+                {
+                  "author": "Don Leo (Ferretería)",
+                  "tag": "Opinión Dividida (40%)",
+                  "text": "Despachos regulares sin prioridad de emergencia: el 40% aprueba, pero faltan facilidades para damnificados."
+                }
+              ]
+            },
+            {
+              "id": "leo_post_mala",
+              "label": "Duplicar precios aprovechando la urgencia y vender primero a quien pague sobreprecio",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": -8,
+                "sociedad": -9,
+                "resiliencia": -7
+              },
+              "setFlags": [
+                "leo_especulacion_post"
+              ],
+              "reply": "El 70% de Roldanillo rechaza el abuso de precios: frena la reconstrucción y golpea duro la credibilidad.",
+              "socialPosts": [
+                {
+                  "author": "Doña Rosa (Barrendera)",
+                  "tag": "Indignación (70%)",
+                  "text": "¡Qué duro! Con precios especulativos en la ferretería las familias no pueden reparar sus techos."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "perro_firulais",
       "name": "Firulais (Perro Criollo)",
       "role": "Mascota amigable del Parque Central",
@@ -1226,8 +1407,8 @@
       "animalType": "bird",
       "worldId": "rolda_centro",
       "sectorCode": "B2",
-      "x": 1400,
-      "y": 1460,
+      "x": 1360,
+      "y": 1490,
       "behavior": "bird_peck",
       "roaming": true,
       "speed": 18,
@@ -1251,8 +1432,8 @@
       "influence": 55,
       "worldId": "rolda_centro",
       "sectorCode": "B2",
-      "x": 1380,
-      "y": 3360,
+      "x": 1360,
+      "y": 3310,
       "shirt": "#2a9d8f",
       "hair": "#2b1b17",
       "behavior": "animal_roam",
@@ -1262,7 +1443,7 @@
         {
           "id": "d_1797184553751",
           "conditions": {},
-          "text": "¡Hola Luci! Soy Perro Criollo.",
+          "text": "¡Hola Luci! Soy una perrita criolla que disfruta de jugar en el parque",
           "options": []
         }
       ]
@@ -1724,8 +1905,8 @@
       "sectorCode": "B4",
       "influence": 51,
       "worldId": "rolda_centro",
-      "x": 1710,
-      "y": 3290,
+      "x": 1700,
+      "y": 3300,
       "shirt": "#0077b6",
       "hair": "#222222",
       "behavior": "roam_slow",
@@ -2030,8 +2211,8 @@
       "sectorCode": "B2",
       "influence": 45,
       "worldId": "rolda_centro",
-      "x": 1660,
-      "y": 3290,
+      "x": 1620,
+      "y": 3300,
       "shirt": "#7209b7",
       "hair": "#f2c336",
       "behavior": "roam_slow",

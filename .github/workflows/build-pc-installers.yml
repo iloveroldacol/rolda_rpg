@@ -1,0 +1,110 @@
+name: Build PC Installers (Windows & Linux — Rolda RPG Beta)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-pc-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build clean game-only PC bundle (desktop view, excludes studio/)
+        run: npm run build:www:pc
+
+      - name: Verify PC bundle (no studio/, target=pc)
+        shell: bash
+        run: |
+          if [ -d www/studio ]; then
+            echo "ERROR: studio/ leaked into PC bundle!"
+            exit 1
+          fi
+          grep -q 'name="rolda-target" content="pc"' www/index.html
+
+      - name: Build Windows NSIS Installer (.exe)
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoldaRPG-Beta-Windows-Installer
+          path: dist/pc/*.exe
+          retention-days: 90
+
+  build-pc-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build clean game-only PC bundle (desktop view, excludes studio/)
+        run: npm run build:www:pc
+
+      - name: Verify PC bundle (no studio/, target=pc)
+        run: |
+          if [ -d www/studio ]; then
+            echo "ERROR: studio/ leaked into PC bundle!"
+            exit 1
+          fi
+          grep -q 'name="rolda-target" content="pc"' www/index.html
+
+      - name: Build Linux Installers (.AppImage & .deb)
+        run: npx electron-builder --linux AppImage deb --publish never
+
+      - name: Upload Linux Installers Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoldaRPG-Beta-Linux-Installers
+          path: |
+            dist/pc/*.AppImage
+            dist/pc/*.deb
+          retention-days: 90
+
+  publish-pc-release:
+    needs: [build-pc-windows, build-pc-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows Installer
+        uses: actions/download-artifact@v4
+        with:
+          name: RoldaRPG-Beta-Windows-Installer
+          path: release-assets
+
+      - name: Download Linux Installers
+        uses: actions/download-artifact@v4
+        with:
+          name: RoldaRPG-Beta-Linux-Installers
+          path: release-assets
+
+      - name: List PC installers
+        run: ls -lh release-assets/
+
+      - name: Attach PC Installers to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-beta
+          prerelease: true
+          files: |
+            release-assets/*

@@ -43,6 +43,57 @@ function isAllowedSurface(type, cx, cy) {
   return pointInRects(cx, cy, MAIN_ROADS, 4) || pointInRects(cx, cy, SECONDARY_ROADS, 4);
 }
 
+const INFRACTOR_POOL = [
+  { riderName: 'Brayan (Moto Piques)', bikeColor: '#ff006e', shirtColor: '#111827', hairColor: '#1b1b1b', x: 1080, y: 1286, vx: 1, vy: 0, baseSpeed: 118 },
+  { riderName: 'Kevin (Moto Stunt)', bikeColor: '#39ff14', shirtColor: '#991b1b', hairColor: '#3b2416', x: 1882, y: 1540, vx: 0, vy: 1, baseSpeed: 124 },
+  { riderName: 'Yeferson (Moto Contravía)', bikeColor: '#f97316', shirtColor: '#1e3a8a', hairColor: '#141414', x: 1248, y: 2050, vx: 0, vy: -1, baseSpeed: 120 },
+  { riderName: 'Stiven (Moto Canguro)', bikeColor: '#a855f7', shirtColor: '#0f172a', hairColor: '#451a03', x: 1620, y: 906, vx: -1, vy: 0, baseSpeed: 122 },
+  { riderName: 'Deiby (Moto Piques)', bikeColor: '#06b6d4', shirtColor: '#374151', hairColor: '#1f2937', x: 1520, y: 1704, vx: 1, vy: 0, baseSpeed: 121 },
+  { riderName: 'Maicol (Moto Contravía)', bikeColor: '#eab308', shirtColor: '#7f1d1d', hairColor: '#291204', x: 1850, y: 2380, vx: 0, vy: -1, baseSpeed: 123 },
+  { riderName: 'Cristian (Moto Stunt)', bikeColor: '#ef4444', shirtColor: '#111827', hairColor: '#141414', x: 980, y: 2145, vx: 1, vy: 0, baseSpeed: 119 },
+  { riderName: 'Jhonatan (Moto Canguro)', bikeColor: '#ec4899', shirtColor: '#1e293b', hairColor: '#3b2416', x: 1282, y: 1020, vx: 0, vy: 1, baseSpeed: 124 }
+];
+
+export function createInfractorMoto(seqIndex = 1, overrides = null) {
+  const idx = Math.max(0, (seqIndex - 1) % INFRACTOR_POOL.length);
+  const base = INFRACTOR_POOL[idx];
+  const moto = {
+    id: `moto_infractor_${seqIndex}`,
+    type: 'moto_infractor',
+    behavior: 'infractor',
+    isInfractor: true,
+    reformed: false,
+    contravia: true,
+    riderName: base.riderName,
+    bikeColor: base.bikeColor,
+    shirtColor: base.shirtColor,
+    hairColor: base.hairColor,
+    x: base.x,
+    y: base.y,
+    w: 44,
+    h: 30,
+    vx: base.vx,
+    vy: base.vy,
+    baseSpeed: base.baseSpeed,
+    wheelieActive: false,
+    wheelieTimer: 1.0 + (seqIndex % 3) * 0.45,
+    swervePhase: seqIndex * 1.3,
+    stoppedForPlayer: false,
+    stuckTimer: 0,
+    turnCooldown: 0,
+    pauseTimer: 0
+  };
+  if (overrides && typeof overrides === 'object') {
+    Object.assign(moto, overrides);
+    moto.type = 'moto_infractor';
+    moto.behavior = 'infractor';
+    moto.isInfractor = true;
+    moto.w = 44;
+    moto.h = 30;
+  }
+  return moto;
+}
+
 export function createInitialVehicles() {
   const list = [
     // --- TOYOTA FJ40 ROJO DE DON ÁLVARO (Vuelta al Parque Central -> Vuelta al Obelisco -> Voladero Aguapanela) ---
@@ -156,6 +207,12 @@ export function createInitialVehicles() {
 
     { id: 'moto_t1', type: 'moto_trabajo', behavior: 'random', x: 920, y: 1680, w: 42, h: 28, vx: 1, vy: 0, baseSpeed: 62 },
     { id: 'moto_t2', type: 'moto_trabajo', behavior: 'random', x: 1282, y: 2600, w: 42, h: 28, vx: 0, vy: 1, baseSpeed: 62 },
+
+    // --- CUATRO MOTOCICLISTAS INFRACTORES INICIALES (SIN CASCO, EN CONTRAVÍA, RÁPIDOS Y HACEN "CANGURO" / WHEELIE) ---
+    createInfractorMoto(1),
+    createInfractorMoto(2),
+    createInfractorMoto(3),
+    createInfractorMoto(4),
 
     // --- BICICLETAS Y PATINES ---
     { id: 'bici_1', type: 'bicicleta', behavior: 'random', x: 1420, y: 1480, w: 32, h: 22, vx: 1, vy: 0, baseSpeed: 48 },
@@ -312,6 +369,19 @@ function buildFj40Circuit(worldBuildings, hRoads, vRoads) {
   ];
 }
 
+let _cachedFj40Key = null;
+let _cachedFj40Circuit = null;
+
+function getCachedFj40Circuit(worldBuildings, hRoads, vRoads) {
+  const key = `${worldBuildings.length}:${hRoads.length}:${vRoads.length}`;
+  if (_cachedFj40Key === key && _cachedFj40Circuit) {
+    return _cachedFj40Circuit;
+  }
+  _cachedFj40Key = key;
+  _cachedFj40Circuit = buildFj40Circuit(worldBuildings, hRoads, vRoads);
+  return _cachedFj40Circuit;
+}
+
 export function updateTrafficAndNpcs(state, dt, crisisRecovered) {
   const currentWorld = state.currentWorld || 'rolda_centro';
   if (currentWorld !== 'rolda_centro') return;
@@ -349,7 +419,7 @@ export function updateTrafficAndNpcs(state, dt, crisisRecovered) {
 
     // --- 1. TOYOTA FJ40 ROJO: Vuelta al Parque Central -> Vuelta al Obelisco -> Voladero Aguapanela ---
     if (v.behavior === 'route_voladero_poetas') {
-      const circuit = buildFj40Circuit(worldBuildings, hRoads, vRoads);
+      const circuit = getCachedFj40Circuit(worldBuildings, hRoads, vRoads);
       if (typeof v.wpIndex !== 'number' || v.wpIndex >= circuit.length) v.wpIndex = 0;
 
       if ((v.stopTimer || 0) > 0) {
@@ -469,8 +539,38 @@ export function updateTrafficAndNpcs(state, dt, crisisRecovered) {
     const isCar = v.type === 'auto_gris' || v.type === 'auto_blanco' || v.type === 'camioneta_lujo' || v.type === 'suzuki_dzire';
     const isFastSport = v.type === 'honda_civic';
     const isEmergency = v.type === 'ambulancia' || v.type === 'bomberos_camion';
+    const isRecklessMoto = v.type === 'moto_infractor' && !v.reformed;
 
-    if (erratic) {
+    // Si es motociclista infractor, gestionar ciclos de "canguro" (wheelie), manejo errático y detención para diálogo
+    if (v.type === 'moto_infractor') {
+      const distToPlayer = Math.hypot(player.x - v.x, player.y - v.y);
+      const talkingNow = state.activeDialogueNpc && state.activeDialogueNpc.vehicleId === v.id;
+      if (talkingNow || (!v.reformed && distToPlayer < 74) || (v.reformed && distToPlayer < 56)) {
+        v.stoppedForPlayer = true;
+        v.wheelieActive = false;
+        continue;
+      }
+      v.stoppedForPlayer = false;
+
+      if (isRecklessMoto) {
+        v.swervePhase = (v.swervePhase || 0) + dt * 6.5;
+        v.wheelieTimer = (v.wheelieTimer ?? 1.5) - dt;
+        if (v.wheelieTimer <= 0) {
+          v.wheelieActive = !v.wheelieActive;
+          v.wheelieTimer = v.wheelieActive ? (1.35 + Math.random() * 0.9) : (1.6 + Math.random() * 1.4);
+        }
+      } else {
+        v.wheelieActive = false;
+      }
+    }
+
+    if (isRecklessMoto) {
+      // Mucho más rápidos que el resto; desaceleran un poco si el jugador está cerca para permitir interceptarlos
+      const distP = Math.hypot(player.x - v.x, player.y - v.y);
+      speedMult = distP < 145 ? 0.62 : v.wheelieActive ? 1.28 : 1.12;
+    } else if (v.type === 'moto_infractor' && v.reformed) {
+      speedMult = 0.56; // Velocidad prudente tras aceptar el consejo
+    } else if (erratic) {
       if (isEmergency) speedMult = 1.65;
       else if (isCar) speedMult = 0.48;
       else if (isFastSport) speedMult = 0.92;
@@ -493,20 +593,30 @@ export function updateTrafficAndNpcs(state, dt, crisisRecovered) {
 
     const movingHoriz = v.vx !== 0;
 
-    // Alinear suavemente al carril derecho de la vía más cercana
+    // Alinear suavemente al carril derecho (o EN CONTRAVÍA + zigzagueo errático para infractores sin casco)
     if (movingHoriz && hRoads.length > 0) {
       const { road } = findNearestRoad(v.y, hRoads, true);
       if (road) {
-        const targetY = v.vx > 0 ? road.y + road.h * 0.72 : road.y + road.h * 0.28;
-        v.y += (targetY - v.y) * Math.min(1, 7.5 * dt);
+        const swerveOffset = isRecklessMoto ? Math.sin(v.swervePhase || 0) * (road.h * 0.2) : 0;
+        const laneFrac = isRecklessMoto
+          ? v.vx > 0
+            ? 0.28 // En contravía
+            : 0.72 // En contravía
+          : v.vx > 0
+          ? 0.72
+          : 0.28;
+        const targetY = road.y + road.h * laneFrac + swerveOffset;
+        const clampedY = Math.max(road.y + 14, Math.min(road.y + road.h - 14, targetY));
+        v.y += (clampedY - v.y) * Math.min(1, (isRecklessMoto ? 9.5 : 7.5) * dt);
       }
       // Giro en intersección con una vía vertical
       if (v.turnCooldown <= 0 && vRoads.length > 0) {
         const { road: vRoad, dist } = findNearestRoad(v.x, vRoads, false);
-        if (vRoad && dist < 16 && Math.random() < (erratic ? 0.32 : 0.22)) {
+        const turnChance = isRecklessMoto ? 0.52 : erratic ? 0.32 : 0.22;
+        if (vRoad && dist < 16 && Math.random() < turnChance) {
           v.vx = 0;
           v.vy = Math.random() < 0.5 ? 1 : -1;
-          v.turnCooldown = 2.2;
+          v.turnCooldown = isRecklessMoto ? 1.1 : 2.2;
         }
       }
       // Retorno limpio en bordes del mapa
@@ -515,16 +625,26 @@ export function updateTrafficAndNpcs(state, dt, crisisRecovered) {
     } else if (!movingHoriz && vRoads.length > 0) {
       const { road } = findNearestRoad(v.x, vRoads, false);
       if (road) {
-        const targetX = v.vy > 0 ? road.x + road.w * 0.28 : road.x + road.w * 0.72;
-        v.x += (targetX - v.x) * Math.min(1, 7.5 * dt);
+        const swerveOffset = isRecklessMoto ? Math.sin(v.swervePhase || 0) * (road.w * 0.2) : 0;
+        const laneFrac = isRecklessMoto
+          ? v.vy > 0
+            ? 0.72 // En contravía
+            : 0.28 // En contravía
+          : v.vy > 0
+          ? 0.28
+          : 0.72;
+        const targetX = road.x + road.w * laneFrac + swerveOffset;
+        const clampedX = Math.max(road.x + 14, Math.min(road.x + road.w - 14, targetX));
+        v.x += (clampedX - v.x) * Math.min(1, (isRecklessMoto ? 9.5 : 7.5) * dt);
       }
       // Giro en intersección con una vía horizontal
       if (v.turnCooldown <= 0 && hRoads.length > 0) {
         const { road: hRoad, dist } = findNearestRoad(v.y, hRoads, true);
-        if (hRoad && dist < 16 && Math.random() < (erratic ? 0.32 : 0.22)) {
+        const turnChance = isRecklessMoto ? 0.52 : erratic ? 0.32 : 0.22;
+        if (hRoad && dist < 16 && Math.random() < turnChance) {
           v.vy = 0;
           v.vx = Math.random() < 0.5 ? 1 : -1;
-          v.turnCooldown = 2.2;
+          v.turnCooldown = isRecklessMoto ? 1.1 : 2.2;
         }
       }
       if (v.y < 140 && v.vy < 0) { v.vy = 1; v.turnCooldown = 1.2; }
@@ -735,25 +855,48 @@ function drawVehicleVertical25D(ctx, v, isDown, time) {
   ctx.ellipse(0, 8, 16, 23, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (v.type === 'moto_deportiva' || v.type === 'moto_scooter' || v.type === 'moto_trabajo') {
-    const bodyColor =
-      v.type === 'moto_deportiva'
-        ? '#e63946'
-        : v.type === 'moto_scooter'
-        ? '#00b4d8'
-        : '#f59e0b';
-    const accentColor =
-      v.type === 'moto_deportiva'
-        ? '#111827'
-        : v.type === 'moto_scooter'
-        ? '#f8f9fa'
-        : '#374151';
+  if (
+    v.type === 'moto_deportiva' ||
+    v.type === 'moto_scooter' ||
+    v.type === 'moto_trabajo' ||
+    v.type === 'moto_infractor'
+  ) {
+    const isInfractor = v.type === 'moto_infractor';
+    const doingWheelie = isInfractor && v.wheelieActive && !v.reformed && !v.stoppedForPlayer;
+    const bodyColor = isInfractor
+      ? (v.bikeColor || '#ff006e')
+      : v.type === 'moto_deportiva'
+      ? '#e63946'
+      : v.type === 'moto_scooter'
+      ? '#00b4d8'
+      : '#f59e0b';
+    const accentColor = isInfractor
+      ? '#111827'
+      : v.type === 'moto_deportiva'
+      ? '#111827'
+      : v.type === 'moto_scooter'
+      ? '#f8f9fa'
+      : '#374151';
 
     // Sombra estrecha de moto
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
     ctx.ellipse(0, 7, 10, 17, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Efecto "canguro" (wheelie) en vista vertical: levanta frente + humo trasero
+    ctx.save();
+    if (doingWheelie) {
+      const hop = Math.sin(time * 0.028) * 2.2;
+      ctx.translate(0, -6 + hop);
+      ctx.scale(1.06, 0.92);
+      // Humo / chispas del escape
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+      ctx.beginPath();
+      ctx.arc(-2, isDown ? -16 : 16, 4.5, 0, Math.PI * 2);
+      ctx.arc(3, isDown ? -21 : 21, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Llanta inferior (delantera si baja, trasera si sube)
     ctx.fillStyle = '#141414';
@@ -787,30 +930,61 @@ function drawVehicleVertical25D(ctx, v, isDown, time) {
     ctx.fillStyle = '#111';
     ctx.fillRect(-13, -10, 3.5, 4);
     ctx.fillRect(9.5, -10, 3.5, 4);
-    // Espejos retrovisores
     ctx.fillStyle = '#9ca3af';
     ctx.fillRect(-10, -13, 3.5, 2);
     ctx.fillRect(6.5, -13, 3.5, 2);
 
     // Chaqueta del motociclista + brazos sujetando el manillar
-    ctx.fillStyle = v.type === 'moto_deportiva' ? '#1d3557' : v.type === 'moto_trabajo' ? '#334155' : '#457b9d';
+    ctx.fillStyle = isInfractor
+      ? (v.shirtColor || '#111827')
+      : v.type === 'moto_deportiva'
+      ? '#1d3557'
+      : v.type === 'moto_trabajo'
+      ? '#334155'
+      : '#457b9d';
     ctx.fillRect(-7, -18, 14, 11);
     ctx.fillRect(-10, -14, 3.5, 6);
     ctx.fillRect(6.5, -14, 3.5, 6);
 
-    // Casco aerodinámico del piloto
-    ctx.fillStyle = v.type === 'moto_deportiva' ? '#f8f9fa' : v.type === 'moto_scooter' ? '#ffd166' : '#1f2937';
-    ctx.beginPath();
-    ctx.arc(0, -21, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    // Cabeza: SIN CASCO si es infractor no reformado, CON CASCO en los demás
+    if (isInfractor && !v.reformed) {
+      // Cabeza descubierta sin casco + cabello al viento
+      ctx.fillStyle = '#d4955a';
+      ctx.beginPath();
+      ctx.arc(0, -21, 5.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = v.hairColor || '#1b1b1b';
+      ctx.beginPath();
+      ctx.arc(0, -22.5, 5.2, Math.PI, 0);
+      ctx.fill();
+      if (isDown) {
+        // Gafas oscuras sin casco
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-3.8, -21.5, 3, 1.8);
+        ctx.fillRect(0.8, -21.5, 3, 1.8);
+      }
+    } else {
+      // Casco aerodinámico del piloto
+      ctx.fillStyle = isInfractor
+        ? '#22c55e'
+        : v.type === 'moto_deportiva'
+        ? '#f8f9fa'
+        : v.type === 'moto_scooter'
+        ? '#ffd166'
+        : '#1f2937';
+      ctx.beginPath();
+      ctx.arc(0, -21, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (isDown) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-4, -22, 8, 3);
+      }
+    }
 
     if (isDown) {
-      // Visera oscura frontal + farola encendida
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-4, -22, 8, 3);
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.arc(0, -2, 3.2, 0, Math.PI * 2);
@@ -824,7 +998,6 @@ function drawVehicleVertical25D(ctx, v, isDown, time) {
       ctx.closePath();
       ctx.fill();
     } else {
-      // Vista trasera: maletero/parrilla en moto de trabajo + luz stop roja
       if (v.type === 'moto_trabajo') {
         ctx.fillStyle = '#d97706';
         ctx.fillRect(-7.5, -10, 15, 10);
@@ -833,10 +1006,11 @@ function drawVehicleVertical25D(ctx, v, isDown, time) {
       }
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(-3.5, 2, 7, 3);
-      // Tubo de escape trasero
       ctx.fillStyle = '#9ca3af';
       ctx.fillRect(4.5, 3, 2.5, 7);
     }
+
+    ctx.restore();
     return;
   }
 
@@ -1226,17 +1400,40 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
 
     case 'moto_deportiva':
     case 'moto_scooter':
-    case 'moto_trabajo': {
-      const isSport = v.type === 'moto_deportiva';
+    case 'moto_trabajo':
+    case 'moto_infractor': {
+      const isInfractor = v.type === 'moto_infractor';
+      const doingWheelie = isInfractor && v.wheelieActive && !v.reformed && !v.stoppedForPlayer;
+      const isSport = v.type === 'moto_deportiva' || isInfractor;
       const isScooter = v.type === 'moto_scooter';
-      const isWork = v.type === 'moto_trabajo';
-      const mc = isSport ? '#e63946' : isScooter ? '#00b4d8' : '#f59e0b';
+      const mc = isInfractor ? (v.bikeColor || '#ff006e') : isSport ? '#e63946' : isScooter ? '#00b4d8' : '#f59e0b';
 
-      // Ruedas detalladas con rin y freno de disco
       const wheelR = isScooter ? 5.2 : 6.2;
       const rearX = -12;
       const frontX = 13;
       const wheelY = 6;
+
+      ctx.save();
+      // Si está haciendo "canguro" / wheelie, rotar toda la moto sobre la rueda trasera + humo y chispas!
+      if (doingWheelie) {
+        // Humo y chispas detrás de la llanta trasera
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+        ctx.beginPath();
+        ctx.arc(rearX - 10, wheelY + 2, 4.5 + Math.sin(time * 0.03) * 1.2, 0, Math.PI * 2);
+        ctx.arc(rearX - 18, wheelY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(rearX - 9, wheelY + 4, 3, 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(rearX - 14, wheelY + 3, 2.5, 2);
+
+        const wheelieTilt = -0.52 + Math.sin(time * 0.022) * 0.07;
+        ctx.translate(rearX, wheelY);
+        ctx.rotate(wheelieTilt);
+        ctx.translate(-rearX, -wheelY);
+      }
+
+      // Ruedas detalladas con rin y freno de disco
       drawWheel3D(ctx, rearX, wheelY, wheelR);
       drawWheel3D(ctx, frontX, wheelY, wheelR);
 
@@ -1269,7 +1466,6 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
       ctx.fill();
 
       if (isScooter) {
-        // Escudo frontal curvo y plataforma plana tipo scooter Vespa/urbana
         ctx.fillStyle = mc;
         ctx.beginPath();
         ctx.moveTo(10, -8);
@@ -1282,11 +1478,9 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
         ctx.fill();
         ctx.fillStyle = '#f8f9fa';
         ctx.fillRect(-3, 2, 11, 2.5);
-        // Sillín cómodo negro
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(-12, -7, 13, 3.5);
       } else if (isSport) {
-        // Carenado aerodinámico deportivo + tanque esculpido + cola levantada
         ctx.fillStyle = mc;
         ctx.beginPath();
         ctx.moveTo(-16, -7);
@@ -1299,7 +1493,6 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
         ctx.lineTo(-14, -4);
         ctx.closePath();
         ctx.fill();
-        // Franja deportiva oscura y cúpula acrílica delantera
         ctx.fillStyle = '#111827';
         ctx.fillRect(-2, -6, 9, 2.2);
         ctx.fillStyle = '#38bdf8';
@@ -1309,19 +1502,15 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
         ctx.lineTo(12, -7);
         ctx.closePath();
         ctx.fill();
-        // Sillín deportivo
         ctx.fillStyle = '#111827';
         ctx.fillRect(-11, -7.5, 10, 3);
       } else {
-        // Moto de trabajo: tanque clásico + parrilla/baúl de carga trasero
         ctx.fillStyle = mc;
         ctx.beginPath();
         ctx.roundRect(-1, -9, 10, 6, 2);
         ctx.fill();
-        // Sillín recto negro
         ctx.fillStyle = '#1f2937';
         ctx.fillRect(-11, -6.5, 11, 3.5);
-        // Baúl/caja metálica de reparto atrás
         ctx.fillStyle = '#d97706';
         ctx.fillRect(-19, -14, 9, 9);
         ctx.strokeStyle = '#78350f';
@@ -1339,16 +1528,15 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(-15.5, -5.5, 2.2, 2.2);
 
-      // Motociclista sentado de perfil (postura realista según tipo de moto)
-      const leanX = isSport ? 2.5 : 0;
-      // Pierna doblada sobre reposapiés
+      // Motociclista sentado de perfil
+      const leanX = doingWheelie ? -2.2 : isSport ? 2.5 : 0;
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(-6, -4, 6, 3.2);
       ctx.fillRect(-2, -2, 3.2, 6);
       ctx.fillStyle = '#111';
       ctx.fillRect(-2, 3, 5, 2.2);
-      // Torso / chaqueta del motociclista
-      ctx.fillStyle = isSport ? '#1d3557' : isScooter ? '#457b9d' : '#334155';
+      // Torso / chaqueta
+      ctx.fillStyle = isInfractor ? (v.shirtColor || '#111827') : isSport ? '#1d3557' : isScooter ? '#457b9d' : '#334155';
       ctx.beginPath();
       ctx.moveTo(-7, -7);
       ctx.lineTo(-4 + leanX, -17);
@@ -1357,19 +1545,38 @@ export function drawVehiclePixel(ctx, v, camX, camY, time) {
       ctx.closePath();
       ctx.fill();
       // Brazo extendido hasta el manillar
-      ctx.strokeStyle = isSport ? '#1d3557' : '#475569';
+      ctx.strokeStyle = isInfractor ? (v.shirtColor || '#111827') : isSport ? '#1d3557' : '#475569';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(-1 + leanX, -14.5);
       ctx.lineTo(6.5, -9.8);
       ctx.stroke();
-      // Casco integral de perfil con visera oscura
-      ctx.fillStyle = isSport ? '#f8f9fa' : isScooter ? '#ffd166' : '#1f2937';
-      ctx.beginPath();
-      ctx.arc(-0.5 + leanX, -20.5, 4.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(1 + leanX, -22, 3.6, 2.8);
+
+      // Cabeza: SIN CASCO si es infractor activo vs CASCO si es moto normal o reformada
+      if (isInfractor && !v.reformed) {
+        ctx.fillStyle = '#d4955a';
+        ctx.beginPath();
+        ctx.arc(-0.5 + leanX, -20.5, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        // Cabello despeinado al viento sin casco
+        ctx.fillStyle = v.hairColor || '#1b1b1b';
+        ctx.beginPath();
+        ctx.ellipse(-1.4 + leanX, -23.2, 4.8, 2.5, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-6.5 + leanX, -23.5, 3.5, 2.5);
+        // Gafas oscuras
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(1.5 + leanX, -21.5, 2.6, 1.8);
+      } else {
+        ctx.fillStyle = isInfractor ? '#22c55e' : isSport ? '#f8f9fa' : isScooter ? '#ffd166' : '#1f2937';
+        ctx.beginPath();
+        ctx.arc(-0.5 + leanX, -20.5, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(1 + leanX, -22, 3.6, 2.8);
+      }
+
+      ctx.restore();
       break;
     }
 

@@ -30,20 +30,21 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build clean game-only PWA bundle (excludes studio/)
+      - name: Build clean game-only iOS PWA bundle (closer mobile zoom, excludes studio/)
         run: |
-          node scripts/build_www.mjs
+          node scripts/build_www.mjs --target=ios
           touch www/.nojekyll
           if [ -d www/studio ]; then
             echo "ERROR: studio/ must never be published!"
             exit 1
           fi
+          grep -q 'name="rolda-target" content="ios"' www/index.html
           ls -la www/
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload game-only PWA artifact
+      - name: Upload game-only iOS PWA artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: www

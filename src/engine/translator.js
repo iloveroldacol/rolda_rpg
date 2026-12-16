@@ -891,6 +891,103 @@ const TOWN_NPC_I18N = {
       ],
       replies: ['¡Brigada Juvenil en marcha rápida!', '¡Reciclaje y limpieza bía!', 'En pausa, avísanos pronto.']
     }
+  },
+
+  don_leo: {
+    en: {
+      role: 'Hardware Store Owner — Logistics & Reconstruction Pricing',
+      text: "Hey Luci! I'm Don Leo, owner of the Hardware Store. Roofing sheets, iron rebar, and cement all move through my store — fair pricing and smart logistics make or break Roldanillo's recovery. What policy should we adopt?",
+      opts: [
+        'Freeze fair community prices, coordinate direct supplier logistics, and prioritize urgent buildings & families',
+        'Keep standard market prices with small discounts only for large private contractors',
+        'Raise margins and hoard key materials to sell to the highest bidder during scarcity'
+      ],
+      replies: [
+        'Deal, Luci! Fair prices and coordinated deliveries will lift Roldanillo back up fast.',
+        'Partial support (~40%): contractors benefit, though families need fairer access.',
+        '70% of residents strongly reject price gouging on essential rebuilding materials!'
+      ]
+    },
+    fr: {
+      role: 'Propriétaire de la Quincaillerie — Logistique & Prix',
+      text: 'Salut Luci ! Je suis Don Leo, propriétaire de la Quincaillerie. Tôles, fers et ciment passent par ici : une bonne logistique et des prix justes sont décisifs pour reconstruire Roldanillo. Quelle stratégie choisir ?',
+      opts: [
+        'Bloquer des prix solidaires, organiser la logistique directe et prioriser les urgences',
+        'Garder les prix du marché avec des remises réservées aux grands entrepreneurs',
+        'Augmenter les prix et stocker les matériaux pour les vendre au plus offrant'
+      ],
+      replies: [
+        'Marché conclu, Luci ! Prix justes et livraisons rapides pour toute la communauté.',
+        'Soutien partiel (~40 %), les familles attendent davantage d’aide.',
+        '70 % des habitants rejettent fermement la spéculation sur les matériaux !'
+      ]
+    },
+    pl: {
+      role: 'Właściciel Sklepu Budowlanego — Logistyka i Ceny',
+      text: 'Cześć Luci! Jestem Don Leo, właściciel sklepu budowlanego. Blachy, pręty i cement przechodzą przez mój magazyn — uczciwe ceny i dobra logistyka decydują o odbudowie Roldanillo. Co robimy?',
+      opts: [
+        'Utrzymać uczciwe ceny solidarnościowe, skoordynować dostawy i nadać priorytet kluczowym budynkom',
+        'Stosować ceny rynkowe ze zniżkami tylko dla dużych wykonawców',
+        'Podnieść ceny i gromadzić materiały, sprzedając je temu, kto da najwięcej'
+      ],
+      replies: [
+        'Umowa stoi, Luci! Uczciwe ceny i sprawna logistyka przyspieszą odbudowę.',
+        'Częściowe poparcie (~40%), rodziny nadal mają wysokie koszty.',
+        '70% mieszkańców sprzeciwia się spekulacji materiałami budowlanymi!'
+      ]
+    },
+    fi: {
+      role: 'Rautakaupan omistaja — Logistiikka ja hinnat',
+      text: 'Hei Luci! Olen Don Leo, rautakaupan omistaja. Kattopellit, harjateräs ja sementti kulkevat kauttani — reilut hinnat ja hyvä logistiikka ratkaisevat Roldanillon jälleenrakennuksen. Mitä päätämme?',
+      opts: [
+        'Jäädytä reilut yhteisöhinnat, järjestä suorat kuljetukset ja priorisoi kiireelliset kohteet',
+        'Pidä markkinahinnat ja anna alennuksia vain suurille urakoitsijoille',
+        'Nosta hintoja pulan aikana ja myy eniten tarjoavalle'
+      ],
+      replies: [
+        'Selvä juttu, Luci! Reilut hinnat ja nopea logistiikka nostavat kaupungin jaloilleen.',
+        'Osittainen tuki (~40 %), perheet tarvitsevat lisää tukea.',
+        '70 % asukkaista vastustaa hintakeinottelua!'
+      ]
+    },
+    el: {
+      role: 'Ιδιοκτήτης Σιδηροπωλείου — Εφοδιασμός & Τιμές',
+      text: 'Γεια σου Luci! Είμαι ο Don Leo, ιδιοκτήτης του σιδηροπωλείου. Δίκαιες τιμές και σωστή εφοδιαστική αλυσίδα κρίνουν την ανοικοδόμηση του Roldanillo. Τι προτείνεις;',
+      opts: [
+        'Δίκαιες τιμές αλληλεγγύης, συντονισμένες παραδόσεις και προτεραιότητα σε κρίσιμα κτίρια',
+        'Τιμές αγοράς με εκπτώσεις μόνο για μεγάλους εργολάβους',
+        'Αύξηση τιμών εκμεταλλευόμενοι την έλλειψη υλικών'
+      ],
+      replies: [
+        'Συμφωνώ, Luci! Δίκαιες τιμές και γρήγορος εφοδιασμός για όλους.',
+        'Μερική στήριξη (~40%), οι οικογένειες χρειάζονται περισσότερη βοήθεια.',
+        'Το 70% απορρίπτει την αισχροκέρδεια στα οικοδομικά υλικά!'
+      ]
+    },
+    ar: {
+      role: 'صاحب متجر مواد البناء — اللوجستيات والأسعار',
+      text: 'مرحباً لوسي! أنا دون ليو، صاحب متجر مواد البناء. الأسعار العادلة وتنظيم التوريد حاسمان لإعادة إعمار رولدانيو. أي سياسة نعتمد؟',
+      opts: [
+        'تثبيت أسعار عادلة وتنظيم التوصيل المباشر وإعطاء الأولوية للمباني العاجلة والأسر المتضررة',
+        'إبقاء أسعار السوق مع خصومات لكبار المقاولين فقط',
+        'رفع الأسعار واحتكار المواد لبيعها لمن يدفع أكثر'
+      ],
+      replies: [
+        'اتفقنا يا لوسي! الأسعار العادلة واللوجستيات السريعة ستنهض بالبلدة.',
+        'تأييد جزئي (~40%)، فالأسر الصغيرة ما زالت تحتاج دعماً أكبر.',
+        'يرفض 70% من السكان استغلال الأزمة ورفع أسعار مواد البناء!'
+      ]
+    },
+    emp: {
+      role: 'Ferretería Kirá — Don Leo (Logística akʉ Precios)',
+      text: '¡Quiubo Luci! Mʉ Don Leo, dueño de la Ferretería. Logística y precios justos son clave para reconstruir Roldanillo:',
+      opts: [
+        'Precios justos solidarios y logística directa prioritaria para la comunidad',
+        'Descuentos solo a grandes obras (40%)',
+        'Subir precios y acaparar materiales (70% kãĩda)'
+      ],
+      replies: ['¡Trato hecho, Luci! Precios justos bía.', 'Bía wã (~40%).', 'Embena 70% kãĩda.']
+    }
   }
 };
 
@@ -1562,13 +1659,13 @@ const MINIGAME_I18N = {
     emp: { title: 'Hospital San Antonio — Camilla', goal: 'Lleva cada paciente a una puerta diferente sin repetir departamento.', controls: 'Flechas / WASD • E / Espacio.' }
   },
   church: {
-    en: { title: 'Church — Tithe Collection Before Mass Bells', goal: 'Fill the 3 altar chests in order (Vatican, Archbishop, Church Reconstruction) before the bells ring quickly! Use the single south door if you wish to exit.', controls: 'Arrows / WASD • Shift for Turbo.' },
-    fr: { title: 'Église — Quête Avant les Cloches', goal: 'Remplissez les 3 coffres de l’autel (Vatican, Archevêque, Reconstruction) avant que les cloches ne sonnent ! Une seule sortie au sud.', controls: 'Flèches / WASD • Shift pour Turbo.' },
-    pl: { title: 'Kościół — Zbiórka Przed Dzwonami', goal: 'Wypełnij po kolei 3 skarbony (Watykan, Arcybiskup, Odbudowa), zanim zadzwonią dzwony! Jedno wyjście na południu.', controls: 'Strzałki / WASD • Shift: Turbo.' },
-    fi: { title: 'Kirkko — Keräys Ennen Kelloja', goal: 'Täytä 3 arkkuvuoroa järjestyksessä (Vatikaani, Arkkipiispa, Jälleenrakennus) ennen kuin kellot soivat! Yksi uloskäynti etelässä.', controls: 'Nuolet / WASD • Shift: Turbo.' },
-    el: { title: 'Εκκλησία — Συλλογή Πριν τις Καμπάνες', goal: 'Γέμισε τα 3 κουτιά με τη σειρά πριν χτυπήσουν οι καμπάνες! Μία μόνο έξοδος νότια.', controls: 'Βελάκια / WASD • Shift: Τούρμπο.' },
-    ar: { title: 'الكنيسة — جمع التبرعات قبل قرع الأجراس', goal: 'املأ الصناديق الثلاثة بالترتيب قبل أن تقرع الأجراس بسرعة! مخرج واحد فقط في الجنوب.', controls: 'الأسهم / WASD • Shift للتوربو.' },
-    emp: { title: 'Iglesia — Diezmos Antes de Campanas', goal: 'Llena los 3 depósitos en orden antes de que suenen las campanas. Una sola salida al sur.', controls: 'Flechas / WASD • Shift Turbo.' }
+    en: { title: 'Church — Tithe Collection Before Mass Bells', goal: 'Fill the 3 altar urns in order: Large Urn (Vatican), Medium Urn (Archdiocese), and Small Urn (Parish — where tithes become scarce!) before the bells ring. One south exit door.', controls: 'Arrows / WASD • Shift for Turbo.' },
+    fr: { title: 'Église — Quête Avant les Cloches', goal: 'Remplissez les 3 urnes de l’autel : Grande (Vatican), Moyenne (Archidiocèse) et Petite (Paroisse, où les dons se font rares !) avant les cloches. Une seule sortie au sud.', controls: 'Flèches / WASD • Shift pour Turbo.' },
+    pl: { title: 'Kościół — Zbiórka Przed Dzwonami', goal: 'Wypełnij po kolei 3 urny (Watykan, Archidiecezja, Parafia — gdzie datki stają się rzadsze!), zanim zadzwonią dzwony! Jedno wyjście na południu.', controls: 'Strzałki / WASD • Shift: Turbo.' },
+    fi: { title: 'Kirkko — Keräys Ennen Kelloja', goal: 'Täytä 3 uurnaa järjestyksessä (Vatikaani, Arkkihiippakunta, Seurakunta) ennen kuin kellot soivat! Yksi uloskäynti etelässä.', controls: 'Nuolet / WASD • Shift: Turbo.' },
+    el: { title: 'Εκκλησία — Συλλογή Πριν τις Καμπάνες', goal: 'Γέμισε τις 3 κάλπες με τη σειρά (Βατικανό, Αρχιεπισκοπή, Ενορία) πριν χτυπήσουν οι καμπάνες! Μία μόνο έξοδος νότια.', controls: 'Βελάκια / WASD • Shift: Τούρμπο.' },
+    ar: { title: 'الكنيسة — جمع التبرعات قبل قرع الأجراس', goal: 'املأ الصناديق/الجرار الثلاث بالترتيب (الفاتيكان، الأبرشية، الرعية) قبل أن تقرع الأجراس! مخرج واحد فقط في الجنوب.', controls: 'الأسهم / WASD • Shift للتوربو.' },
+    emp: { title: 'Iglesia — Diezmos Antes de Campanas', goal: 'Llena las 3 urnas en orden (Vaticano, Arquidiócesis y Parroquia) antes de que suenen las campanas. Una sola salida al sur.', controls: 'Flechas / WASD • Shift Turbo.' }
   },
   museum: {
     en: { title: 'Museo Rayo — Curate 10 Artworks', goal: 'Classify 10 artworks by style: Intaglio (geometric folds), Pointillism (landscape/animal in dots), Maderismo (wood-grain portraits), and Impressionism (light brushwork).', controls: 'Click or tap the matching artistic style.' },
@@ -1616,13 +1713,13 @@ const MINIGAME_I18N = {
     emp: { title: 'Ferretería — Carga del Camión', goal: 'Lleva tejas largas y varillas al camión esquivando obstáculos y personas antes de que suban los precios y se acabe el presupuesto (> 50%).', controls: 'Flechas / WASD • E / Espacio para cargar.' }
   },
   hostelhome: {
-    en: { title: 'Hostel Home — 2-Floor International Hospitality Arcade', goal: 'Run across both floors of Hostel Home serving 8 international paragliders based on their nationality & style: healthy bowls (🥗), Valley coffee (☕), regional tours (🗺️), bilingual guides (📘), and quieting loud music (🤫) for resting competitors!', controls: 'Arrows / WASD / Joystick (use center stairs) • Shift Turbo • E / Space to grab items or quiet speaker.' },
-    fr: { title: 'Hostel Home — Arcade d’Hospitalité (2 Étages)', goal: 'Parcourez les 2 étages d’Hostel Home pour servir 8 pilotes internationaux selon leurs goûts : repas sain (🥗), café (☕), tour régional (🗺️), guide bilingue (📘) et silence (🤫) !', controls: 'Flèches / WASD • Shift Turbo • E / Espace pour prendre ou baisser la musique.' },
-    pl: { title: 'Hostel Home — 2-Piętrowa Obsługa Pilotów', goal: 'Obsłuż 8 międzynarodowych pilotów na 2 piętrach zgodnie z ich stylem: zdrowe jedzenie (🥗), kawa (☕), wycieczki (🗺️), przewodnik (📘) i cisza (🤫) dla zawodników!', controls: 'Strzałki / WASD • Shift Turbo • E / Spacja: weź przedmiot / ścisz głośnik.' },
-    fi: { title: 'Hostel Home — 2-kerroksinen Lentäjäpalvelu', goal: 'Palvele 8 kansainvälistä lentäjää 2 kerroksessa: terveellinen ruoka (🥗), kahvi (☕), retket (🗺️), kaksikielinen opas (📘) ja hiljaisuus (🤫)!', controls: 'Nuolet / WASD • Shift Turbo • E / Välilyönti: poimi / hiljennä.' },
-    el: { title: 'Hostel Home — Φιλοξενία 2 Ορόφων', goal: 'Εξυπηρέτησε 8 διεθνείς πιλότους σε 2 ορόφους: υγιεινό φαγητό (🥗), καφές (☕), περιηγήσεις (🗺️), δίγλωσσος οδηγός (📘) και ησυχία (🤫)!', controls: 'Βελάκια / WASD • Shift Τούρμπο • E / Space: λήψη / σίγαση.' },
-    ar: { title: 'هوستل هوم — أركيد الضيافة الدولية (طابقان)', goal: 'تنقّل بين الطابقين لخدمة 8 طيارين دوليين حسب أذواقهم: طعام صحي (🥗)، قهوة (☕)، جولات سياحية (🗺️)، دليل ثنائي اللغة (📘) وهدوء للراحة (🤫)!', controls: 'الأسهم / WASD • Shift توربو • E / المسافة للحمل أو خفض الصوت.' },
-    emp: { title: 'Hostel Home — Arcade Internacional 2 Pisos', goal: 'Atiende a 8 pilotos internacionales en los 2 pisos según su estilo: comida saludable, café, tours, guía bilingüe y silencio.', controls: 'Flechas / WASD • E / Espacio.' }
+    en: { title: 'Hostel Home — 2-Floor International Hospitality Arcade', goal: 'Serve 12 international pilots across 3 progressive shifts on both floors: grab highlighted orders downstairs (🥗 Healthy, ☕ Coffee, 🗺️ Tour, 📘 Guide in their language, or 🗣️ Spanish Translator — only for non-Spanish speakers), deliver to the glowing guest, and quiet the 2nd-floor speaker (🤫) when needed!', controls: 'Arrows / WASD / Joystick (center stairs) • Shift Turbo • E / Space or pause briefly at a station to grab.' },
+    fr: { title: 'Hostel Home — Arcade d’Hospitalité (3 Services)', goal: 'Servez 12 pilotes internationaux sur 3 services aux 2 étages : prenez les commandes éclairées en bas (🥗☕🗺️📘 Guide dans leur langue ou 🗣️ Traducteur vers l’espagnol — uniquement pour non-hispanophones), livrez au bon hôte et baissez le haut-parleur (🤫) !', controls: 'Flèches / WASD • Shift Turbo • E / Espace ou stationner brièvement pour prendre.' },
+    pl: { title: 'Hostel Home — 2-Piętrowa Obsługa (3 Zmiany)', goal: 'Obsłuż 12 pilotów w 3 zmianach na 2 piętrach: weź zamówienia na dole (🥗☕🗺️📘 Przewodnik w ich języku lub 🗣️ Tłumacz na hiszpański — tylko dla niehiszpańskojęzycznych), dostarcz do gościa i ścisz głośnik (🤫)!', controls: 'Strzałki / WASD • Shift Turbo • E / Spacja lub krótki postój na stacji.' },
+    fi: { title: 'Hostel Home — 2-kerroksinen Palvelu (3 Vuoroa)', goal: 'Palvele 12 lentäjää 3 vuorossa 2 kerroksessa: poimi tilaus alhaalta (🥗☕🗺️📘 Opas omalla kielellä tai 🗣️ Kääntäjä espanjaan — vain muille kuin espanjankielisille), vie vieraalle ja hiljennä kaiutin (🤫)!', controls: 'Nuolet / WASD • Shift Turbo • E / Välilyönti.' },
+    el: { title: 'Hostel Home — Φιλοξενία 2 Ορόφων (3 Βάρδιες)', goal: 'Εξυπηρέτησε 12 διεθνείς πιλότους σε 3 βάρδιες: πάρε παραγγελίες κάτω (🥗☕🗺️📘 Οδηγός στη γλώσσα τους ή 🗣️ Μεταφραστής στα Ισπανικά — μόνο για μη ισπανόφωνους), παράδωσε στον επισκέπτη και χαμήλωσε το ηχείο (🤫)!', controls: 'Βελάκια / WASD • Shift Τούρμπο • E / Space.' },
+    ar: { title: 'هوستل هوم — أركيد الضيافة (3 ورديات)', goal: 'اخدم 12 طياراً دولياً خلال 3 ورديات في الطابقين: التقط الطلب المضيء بالأسفل (🥗☕🗺️📘 دليل بلغتهم أو 🗣️ مترجم إلى الإسبانية لغير الناطقين بها) وسلّمه للضيف، واخفض صوت السماعة (🤫)!', controls: 'الأسهم / WASD • Shift توربو • E / المسافة.' },
+    emp: { title: 'Hostel Home — 3 Turnos en 2 Pisos', goal: 'Atiende a 12 pilotos internacionales en 3 turnos: recoge abajo (🥗☕🗺️📘 Guía en su idioma o 🗣️ Traductor a Español solo para extranjeros), entrégalo al huésped y baja el parlante (🤫) en el 2° piso.', controls: 'Flechas / WASD • E / Espacio.' }
   },
   restaurant: {
     en: { title: 'Restaurants — Menus & Tourist Guides by Pilot Nationality', goal: 'Deliver the matching menu or regional tourist guide to each international pilot according to their nationality (Halal AR, English Menu, Mediterranean IT/GR, Nordic/PL Guide, Valley Route BR/ES).', controls: 'Click the menu/guide on the bottom counter, then click the matching pilot’s table.' },
@@ -1641,6 +1738,15 @@ const MINIGAME_I18N = {
     el: { title: 'Φάρμα — Θρέψη Καλλιεργειών N-P-K', goal: 'ΚΑΡΠΟΦΟΡΑ: N → P → K → K (διπλό Κάλιο στο τέλος). ΣΙΤΗΡΑ (Καλαμπόκι): N → N → P → K (διπλό Άζωτο). Υπερβολικό N κιτρινίζει τα φύλλα (ήττα), υπερβολικό K μαυρίζει το φυτό (ήττα)!', controls: 'Κλικ στους σάκους N, P, K (ή 1, 2, 3).' },
     ar: { title: 'المزرعة — تغذية المحاصيل N-P-K', goal: 'محصول الثمار (طماطم): يحتاج بوتاسيوم مرتين في النهاية (N → P → K → K). محصول الحبوب (ذرة): يحتاج نيتروجين مضاعف (N → N → P → K). زيادة النيتروجين تصفر الأوراق وتخسر، وزيادة البوتاسيوم تسود المحصول وتخسر!', controls: 'اضغط على أكياس N أو P أو K (أو المفاتيح 1، 2، 3).' },
     emp: { title: 'Granja — Cultivos N-P-K', goal: 'Fruto: doble Potasio (K) al final; Gramínea: doble Nitrógeno (N). Exceso de N pone hojas amarillas y pierdes; exceso de K pone la planta negra y pierdes.', controls: 'Toca los sacos N, P o K.' }
+  },
+  agro_counter: {
+    en: { title: 'Agro-Supply Counter — Livestock & Agricultural Store', goal: 'Serve 5 farmers one by one at the counter: fulfill each 2–3 item order from Livestock (Hay, Concentrate, Vet Medicine) and Agriculture (15-15-15 Chemical Fertilizer, Solid Organic, Liquid Organic, Irrigation Hose), restock empty shelves, and give exact change at checkout!', controls: 'Tap shelf items to place on the counter, tap empty shelves to restock, then choose the exact change.' },
+    fr: { title: 'Comptoir Agro-Fournitures — Élevage & Agriculture', goal: 'Servez 5 producteurs un par un : préparez 2 à 3 articles (Élevage : Foin, Concentré, Médecine Vétérinaire ; Agriculture : Engrais 15-15-15, Organique Solide/Liquide, Tuyau d’arrosage), réapprovisionnez les rayons et rendez la monnaie exacte !', controls: 'Cliquez sur les produits en rayon, réapprovisionnez si vide, puis rendez la monnaie exacte.' },
+    pl: { title: 'Lada Sklepu Rolniczego — Hodowla i Uprawy', goal: 'Obsłuż kolejno 5 rolników: wydaj po 2–3 artykuły (Hodowla: Siano, Pasza, Lek weterynaryjny; Rolnictwo: Nawóz 15-15-15, Organiczny stały/płynny, Wąż nawadniający), uzupełniaj półki i wydaj dokładną resztę!', controls: 'Kliknij produkty na półkach, uzupełnij puste i wybierz właściwą resztę.' },
+    fi: { title: 'Maatalouskaupan Tiski — Karja ja Viljely', goal: 'Palvele 5 viljelijää yksi kerrallaan: kerää 2–3 tuotetta (Heinä, Rehu, Eläinlääke / 15-15-15-lannoite, Kiinteä & Nestemäinen luomulannoite, Kasteluletku), täydennä hyllyt ja anna oikea vaihtoraha!', controls: 'Napauta tuotteita hyllyistä, täydennä tyhjät ja valitse oikea vaihtoraha.' },
+    el: { title: 'Πάγκος Αγροτικών Εφοδίων — Κτηνοτροφία & Γεωργία', goal: 'Εξυπηρέτησε 5 παραγωγούς έναν-έναν με 2–3 είδη (Κτηνοτροφία & Γεωργία), ανεφοδίασε τα ράφια και δώσε τα σωστά ρέστα στο ταμείο!', controls: 'Κλικ στα προϊόντα, ανεφοδίασε αν αδειάσουν, και επίλεξε τα σωστά ρέστα.' },
+    ar: { title: 'متجر المستلزمات الزراعية والبيطرية', goal: 'اخدم 5 مزارعين واحداً تلو الآخر بتجهيز 2 إلى 3 منتجات من قسم الثروة الحيوانية والزراعة، أعد تعبئة الرفوف الفارغة وأعطِ الباقي الصحيح عند الدفع!', controls: 'اضغط على المنتجات، أعد التعبئة عند النفاد، واختر الباقي الصحيح.' },
+    emp: { title: 'Mostrador de Agroinsumos — Pecuario y Agrícola', goal: 'Atiende a 5 campesinos uno por uno despachando 2 o 3 artículos de Pecuario y Agrícola, reabastece estantes y entrega la devuelta exacta.', controls: 'Toca los artículos en las estanterías y selecciona la devuelta correcta.' }
   },
   cemetery: {
     en: { title: 'Municipal Cemetery — Fresh Flowers & Mystery Bonus', goal: 'Replace wilted flowers (🥀) on all 6 graves with fresh blooms. BONUS: Finish in record time (< 10s) to collapse a secret wall and uncover a Mysterious Box to deliver to the Police!', controls: 'Click each wilted grave quickly, then grab the Mysterious Box if the wall falls.' },
@@ -1671,6 +1777,7 @@ export function translateMinigameIntro(cfg) {
   else if (titleLower.includes('hostel') || titleLower.includes('hostal') || titleLower.includes('hospitalidad')) key = 'hostelhome';
   else if (titleLower.includes('restaurante') || titleLower.includes('nacionalidad')) key = 'restaurant';
   else if (titleLower.includes('cultivo') || titleLower.includes('n-p-k')) key = 'crops';
+  else if (titleLower.includes('insumos') || titleLower.includes('agroinsumos') || titleLower.includes('pecuario')) key = 'agro_counter';
   else if (titleLower.includes('cementerio') || titleLower.includes('flores')) key = 'cemetery';
   else if (titleLower.includes('obra') || titleLower.includes('reparación')) key = 'arcade';
 

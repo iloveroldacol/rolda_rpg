@@ -1,9 +1,9 @@
 /**
  * ROLDA RPG2D — Minijuego Común de Iglesias (La Ermita, San Sebastián, La Trinidad)
- * Recoge los diezmos de los feligreses y llévalos a los 3 depósitos:
- *  1) Depósito Grande: Vaticano (abundante y fácil)
- *  2) Depósito Mediano: Arzobispo (fácil)
- *  3) Depósito Pequeño: Reconstruir la Iglesia (¡escasean los donantes! Corre antes de las campanas)
+ * Recoge los diezmos de los feligreses y llévalos a las 3 urnas:
+ *  1) Urna Grande: Vaticano (abundante y fácil)
+ *  2) Urna Mediana: Arquidiócesis (fácil)
+ *  3) Urna Pequeña: Parroquia (¡escasean los diezmos! Corre antes de las campanas)
  *
  * Incluye muros sólidos cerrados en los 4 costados y UNA SOLA PUERTA DE SALIDA visible al sur.
  */
@@ -19,11 +19,11 @@ const EXIT_DOOR = { x: 288, y: 344, w: 64, h: 24 };
 export function createChurchSession(building) {
   return {
     building,
-    stage: 0, // 0 = Vaticano, 1 = Arzobispo, 2 = Reconstrucción Iglesia
+    stage: 0, // 0 = Vaticano, 1 = Arquidiócesis, 2 = Parroquia
     chests: [
-      { id: 'vaticano', label: 'VATICANO', sub: 'Depósito Grande', x: 92, y: 54, w: 120, h: 46, current: 0, goal: 4, color: '#eab308' },
-      { id: 'arzobispo', label: 'ARZOBISPO', sub: 'Depósito Mediano', x: 266, y: 58, w: 96, h: 42, current: 0, goal: 4, color: '#a855f7' },
-      { id: 'iglesia', label: 'RECONSTRUIR', sub: 'Depósito Pequeño', x: 422, y: 64, w: 74, h: 36, current: 0, goal: 5, color: '#10b981' }
+      { id: 'vaticano', label: 'VATICANO', sub: 'Urna Grande', x: 76, y: 54, w: 126, h: 46, current: 0, goal: 4, color: '#eab308' },
+      { id: 'arquidiocesis', label: 'ARQUIDIÓCESIS', sub: 'Urna Mediana', x: 244, y: 58, w: 122, h: 42, current: 0, goal: 4, color: '#a855f7' },
+      { id: 'parroquia', label: 'PARROQUIA', sub: 'Urna Pequeña', x: 410, y: 64, w: 94, h: 36, current: 0, goal: 5, color: '#10b981' }
     ],
     pews: [
       { x: 65, y: 158, w: 195, h: 20 },
@@ -36,10 +36,10 @@ export function createChurchSession(building) {
     coins: [],
     spawnTimer: 0.2,
     carrying: 0,
-    massTimeLeft: 34, // Campana suena más rápido para que sea un verdadero reto completar los 3 depósitos
+    massTimeLeft: 34, // Campana suena más rápido para que sea un verdadero reto completar las 3 urnas
     bellShake: 0,
     graceTimer: 1.5, // Evita salida accidental al aparecer cerca de la entrada
-    statusText: '💰 Fase 1: Llena el depósito GRANDE (Vaticano) antes de que suenen las campanas',
+    statusText: '⚱️ Fase 1: Llena la URNA GRANDE (Vaticano) antes de que suenen las campanas',
     luci: { x: 320, y: 318, facing: 'up', walkPhase: 0, moving: false }
   };
 }
@@ -132,7 +132,7 @@ export function updateChurchSession(session, input, dt) {
     }
   }
 
-  // Entregar diezmos en el depósito activo en el altar
+  // Entregar diezmos en la urna activa en el altar
   const activeChest = chests[session.stage];
   if (activeChest && session.carrying > 0) {
     const cx = activeChest.x + activeChest.w / 2;
@@ -148,9 +148,9 @@ export function updateChurchSession(session, input, dt) {
         session.coins = [];
         session.carrying = 0;
         if (session.stage === 1) {
-          session.statusText = '💰 Fase 2: ¡Vaticano lleno! Ahora llena el depósito MEDIANO (Arzobispo)';
+          session.statusText = '⚱️ Fase 2: ¡Urna del Vaticano llena! Ahora llena la URNA MEDIANA (Arquidiócesis)';
         } else if (session.stage === 2) {
-          session.statusText = '🏃 ¡Fase 3! Escasean donantes para RECONSTRUIR LA IGLESIA: ¡usa Turbo antes de las campanas!';
+          session.statusText = '🏃 ¡Fase 3! Escasean los diezmos para la URNA PEQUEÑA (Parroquia): ¡corre antes de las campanas!';
         } else {
           return { won: true, exited: false };
         }
@@ -209,24 +209,46 @@ export function renderChurchSession(ctx, canvas, session) {
   ctx.textAlign = 'center';
   ctx.fillText('🚪 SALIDA', EXIT_DOOR.x + EXIT_DOOR.w / 2, EXIT_DOOR.y + 20);
 
-  // Los 3 Depósitos de Diezmos en el Altar
+  // Las 3 Urnas de Diezmos en el Altar (Grande Vaticano, Mediana Arquidiócesis, Pequeña Parroquia)
   session.chests.forEach((ch, idx) => {
     const isActive = idx === session.stage;
-    ctx.fillStyle = isActive ? ch.color : '#6c757d';
-    ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
-    ctx.strokeStyle = isActive ? '#ffffff' : '#343a40';
-    ctx.lineWidth = isActive ? 3 : 1.5;
-    ctx.strokeRect(ch.x, ch.y, ch.w, ch.h);
+    const isDone = idx < session.stage;
+    const fillRatio = Math.min(1, ch.current / Math.max(1, ch.goal));
 
-    ctx.fillStyle = '#111827';
+    // Base / Pedestal de la urna
+    ctx.fillStyle = isActive ? '#3f2e21' : '#2c2520';
+    ctx.fillRect(ch.x + 6, ch.y + ch.h - 4, ch.w - 12, 6);
+
+    // Cuerpo de la urna con bordes redondeados y ranura superior para monedas
+    ctx.fillStyle = isDone ? '#334155' : isActive ? ch.color : '#6c757d';
+    ctx.beginPath();
+    ctx.roundRect(ch.x, ch.y, ch.w, ch.h - 2, [8, 8, 4, 4]);
+    ctx.fill();
+    ctx.strokeStyle = isActive ? '#ffffff' : isDone ? '#4ade80' : '#343a40';
+    ctx.lineWidth = isActive ? 3 : 1.5;
+    ctx.stroke();
+
+    // Tapa y ranura de diezmos arriba
+    ctx.fillStyle = isActive ? '#fef08a' : '#94a3b8';
+    ctx.fillRect(ch.x - 3, ch.y - 3, ch.w + 6, 5);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(ch.x + ch.w / 2 - 14, ch.y - 2, 28, 3);
+
+    // Barra de progreso inferior dentro de la urna
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.fillRect(ch.x + 6, ch.y + ch.h - 10, ch.w - 12, 5);
+    ctx.fillStyle = isDone ? '#4ade80' : '#ffffff';
+    ctx.fillRect(ch.x + 6, ch.y + ch.h - 10, (ch.w - 12) * fillRatio, 5);
+
+    ctx.fillStyle = isDone ? '#cbd5e1' : '#111827';
     ctx.font = 'bold 9.5px monospace';
     ctx.textAlign = 'center';
     ctx.fillText(ch.label, ch.x + ch.w / 2, ch.y + 15);
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(`${ch.current}/${ch.goal}`, ch.x + ch.w / 2, ch.y + 30);
-    ctx.fillStyle = '#334155';
-    ctx.font = '8px monospace';
-    ctx.fillText(ch.sub, ch.x + ch.w / 2, ch.y - 4);
+    ctx.fillText(isDone ? '✓ LLENA' : `${ch.current}/${ch.goal}`, ch.x + ch.w / 2, ch.y + 29);
+    ctx.fillStyle = isActive ? '#1e293b' : '#475569';
+    ctx.font = 'bold 8.5px monospace';
+    ctx.fillText(ch.sub, ch.x + ch.w / 2, ch.y - 7);
   });
 
   // Campana superior con animación

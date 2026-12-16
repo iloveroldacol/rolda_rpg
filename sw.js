@@ -4,7 +4,7 @@
  * y jugarlo 100% sin conexión a internet.
  */
 
-const CACHE_NAME = 'rolda-rpg-beta-v1.0.0';
+const CACHE_NAME = 'rolda-rpg-beta-v1.1.0';
 
 const CORE_ASSETS = [
   './',
@@ -12,12 +12,46 @@ const CORE_ASSETS = [
   './styles.css',
   './manifest.json',
   './assets/intro_cover.jpg',
+  './assets/sprites/luci_sheet.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './data/worlds.json',
   './data/npcs.json',
   './data/credits.json',
-  './src/main.js'
+  './src/main.js',
+  './src/data/buildings.js',
+  './src/data/debris.js',
+  './src/data/mysteries.js',
+  './src/data/npcs.js',
+  './src/data/paragliders.js',
+  './src/data/sectors.js',
+  './src/data/urban.js',
+  './src/data/world.js',
+  './src/engine/characters.js',
+  './src/engine/dataLoader.js',
+  './src/engine/gamepad.js',
+  './src/engine/i18n.js',
+  './src/engine/kpis.js',
+  './src/engine/music.js',
+  './src/engine/narrative.js',
+  './src/engine/saveSystem.js',
+  './src/engine/traffic.js',
+  './src/engine/translator.js',
+  './src/modes/agroinsumos.js',
+  './src/modes/arcade.js',
+  './src/modes/church.js',
+  './src/modes/clarinet.js',
+  './src/modes/crops.js',
+  './src/modes/customMinigames.js',
+  './src/modes/explorer.js',
+  './src/modes/fj40drive.js',
+  './src/modes/hardware.js',
+  './src/modes/hospital.js',
+  './src/modes/hostelhome.js',
+  './src/modes/paraglider.js',
+  './src/modes/tejo.js',
+  './src/ui/intro.js',
+  './src/ui/phone.js'
 ];
 
 self.addEventListener('install', (event) => {

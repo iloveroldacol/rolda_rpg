@@ -140,33 +140,149 @@ export function drawLuciSprite(
   ctx.restore();
 }
 
+/**
+ * Comprueba si una posición (tx, ty) con radio dado colisiona con límites del mundo,
+ * edificios sólidos (excluyendo parques transitables) o escombros activos.
+ * Devuelve el primer edificio sólido impactado o { blocked: true, reason } / null si está libre.
+ */
+export function findBlockingStructure(tx, ty, radius, buildings = [], debrisList = []) {
+  if (tx < radius + 10 || tx > WORLD_WIDTH - radius - 10 || ty < radius + 10 || ty > WORLD_HEIGHT - radius - 10) {
+    return { kind: 'boundary', name: 'Límite del mapa' };
+  }
+  for (const b of buildings) {
+    if (!b || b.kind === 'park') continue;
+    if (tx + radius > b.x && tx - radius < b.x + b.w && ty + radius > b.y + 10 && ty - radius < b.y + b.h) {
+      return b;
+    }
+  }
+  if (debrisList && debrisList.length > 0) {
+    for (const d of debrisList) {
+      if (!d.cleared && tx + radius > d.x && tx - radius < d.x + d.w && ty + radius > d.y && ty - radius < d.y + d.h) {
+        return { kind: 'debris', name: d.label || 'Escombros en vía' };
+      }
+    }
+  }
+  return null;
+}
+
+export function isPositionBlocked(tx, ty, radius, buildings = [], debrisList = []) {
+  return findBlockingStructure(tx, ty, radius, buildings, debrisList) !== null;
+}
+
+/**
+ * Busca la posición libre más cercana en espiral (útil al cargar partida o ajustar bordes de acera).
+ */
+export function findSafeNearbyPosition(tx, ty, radius, buildings = [], debrisList = [], maxRadius = 220) {
+  const clampedX = Math.max(radius + 14, Math.min(WORLD_WIDTH - radius - 14, tx));
+  const clampedY = Math.max(radius + 14, Math.min(WORLD_HEIGHT - radius - 14, ty));
+  if (!isPositionBlocked(clampedX, clampedY, radius, buildings, debrisList)) {
+    return { x: clampedX, y: clampedY, adjusted: false };
+  }
+  for (let dist = 10; dist <= maxRadius; dist += 10) {
+    for (let step = 0; step < 16; step++) {
+      const ang = (step / 16) * Math.PI * 2;
+      const candX = Math.max(radius + 14, Math.min(WORLD_WIDTH - radius - 14, clampedX + Math.cos(ang) * dist));
+      const candY = Math.max(radius + 14, Math.min(WORLD_HEIGHT - radius - 14, clampedY + Math.sin(ang) * dist));
+      if (!isPositionBlocked(candX, candY, radius, buildings, debrisList)) {
+        return { x: candX, y: candY, adjusted: true };
+      }
+    }
+  }
+  return { x: 1465, y: 1625, adjusted: true };
+}
+
+/**
+ * Detecta el destino/plataforma de ejecución:
+ * - Meta tag `<meta name="rolda-target" content="android|ios|pc">` inyectado por cada instalador
+ * - Capacitor nativo (`android` / `ios`)
+ * - Detección automática por pantalla / táctil en navegador web
+ */
+export function detectDeviceTarget() {
+  if (typeof document !== 'undefined') {
+    const meta = document.querySelector('meta[name="rolda-target"]');
+    const forced = (meta?.getAttribute('content') || '').trim().toLowerCase();
+    if (forced === 'android' || forced === 'ios' || forced === 'pc') {
+      return forced;
+    }
+  }
+  try {
+    const capPlat = window.Capacitor?.getPlatform?.();
+    if (capPlat === 'android' || capPlat === 'ios') return capPlat;
+  } catch {}
+  if (typeof navigator !== 'undefined') {
+    const ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      return 'ios';
+    }
+  }
+  return 'pc';
+}
+
+/**
+ * Calcula métricas de cámara responsivas por plataforma (Android / iOS / Tablet / PC)
+ * preservando siempre la proporción 1:1 sin deformación en vertical ni horizontal:
+ * - Móviles (Android / iOS): mayor zoom (vista más cercana, sprites y textos más grandes y legibles).
+ * - PC: área visual amplia idéntica a la versión de escritorio.
+ */
+export function computeExplorerViewport(canvas) {
+  const dpr = canvas._effectiveDpr || Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = Math.max(320, canvas.width / dpr);
+  const cssH = Math.max(240, canvas.height / dpr);
+  const minDim = Math.min(cssW, cssH);
+  const maxDim = Math.max(cssW, cssH);
+  const isPortrait = cssH > cssW;
+  const target = detectDeviceTarget();
+  const isMobileTarget = target === 'android' || target === 'ios';
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+
+  let platform = 'pc';
+  let worldZoom = 0.92;
+
+  if (minDim <= 560 || (isMobileTarget && minDim <= 640)) {
+    // Celular (Android / iOS / navegador móvil): vista más cercana con mayor zoom para mejor lectura y control
+    platform = 'phone';
+    worldZoom = isPortrait ? (cssW < 370 ? 1.42 : 1.54) : 1.48;
+  } else if ((minDim <= 880 && maxDim <= 1280) && (isMobileTarget || isCoarsePointer)) {
+    // Tablet (iPad / Tablet Android): balance cercano intermedio
+    platform = 'tablet';
+    worldZoom = isPortrait ? 1.18 : 1.12;
+  } else if (minDim <= 880 && maxDim <= 1220 && target !== 'pc') {
+    platform = 'tablet';
+    worldZoom = isPortrait ? 1.12 : 1.06;
+  } else {
+    // PC / Escritorio: exactamente la misma área visual amplia de escritorio
+    platform = 'pc';
+    if (cssW >= 1800) worldZoom = 0.82;
+    else if (cssW >= 1400) worldZoom = 0.88;
+    else worldZoom = 0.94;
+  }
+
+  const viewWorldW = Math.min(WORLD_WIDTH, cssW / worldZoom);
+  const viewWorldH = Math.min(WORLD_HEIGHT, cssH / worldZoom);
+
+  return {
+    dpr,
+    cssW,
+    cssH,
+    isPortrait,
+    target,
+    platform,
+    worldZoom,
+    viewWorldW,
+    viewWorldH
+  };
+}
+
 export function resolveBuildingCollision(nx, ny, radius, buildings, curX, curY, vehicles = [], npcs = [], debrisList = []) {
   let x = nx;
   let y = ny;
 
   // Comprueba solo colisión contra estructuras estáticas (edificios, escombros, límites)
-  const collidesWithSolid = (tx, ty) => {
-    // Límites del mundo
-    if (tx < radius + 10 || tx > WORLD_WIDTH - radius - 10 || ty < radius + 10 || ty > WORLD_HEIGHT - radius - 10) {
-      return true;
-    }
-    // Edificios sólidos
-    for (const b of buildings) {
-      if (b.kind === 'park') continue;
-      if (tx + radius > b.x && tx - radius < b.x + b.w && ty + radius > b.y + 10 && ty - radius < b.y + b.h) {
-        return true;
-      }
-    }
-    // Escombros activos en calle
-    if (debrisList && debrisList.length > 0) {
-      for (const d of debrisList) {
-        if (!d.cleared && tx + radius > d.x && tx - radius < d.x + d.w && ty + radius > d.y && ty - radius < d.y + d.h) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
+  const collidesWithSolid = (tx, ty) => isPositionBlocked(tx, ty, radius, buildings, debrisList);
 
   // Resolución por componentes (deslizamiento en paredes de edificios)
   if (collidesWithSolid(x, curY)) x = curX;
@@ -398,7 +514,7 @@ function drawPineTree(ctx, tx, ty) {
   }
 }
 
-function drawBuilding25D(ctx, b, camX, camY) {
+function drawBuilding25D(ctx, b, camX, camY, time = 0) {
   const x = Math.round(b.x - camX);
   const y = Math.round(b.y - camY);
   const depth = b.status === 'destruido' ? 14 : 30;
@@ -1243,7 +1359,7 @@ function drawBuilding25D(ctx, b, camX, camY) {
     ctx.fillRect(x, y + b.h - 16, b.w, 2.5);
 
     // Baliza azul/roja de patrulla en la azotea
-    const blinkBlue = Math.floor(performance.now() / 240) % 2 === 0;
+    const blinkBlue = Math.floor(time / 240) % 2 === 0;
     ctx.fillStyle = blinkBlue ? '#2563eb' : '#dc2626';
     ctx.fillRect(x + b.w / 2 - 14, y - 20, 12, 6);
     ctx.fillStyle = blinkBlue ? '#dc2626' : '#2563eb';
@@ -1470,12 +1586,14 @@ function drawBuilding25D(ctx, b, camX, camY) {
   }
 
   if (!b.isHouseBlock && b.name) {
-    // Nombre en la parte superior de la fachada (entre el techo y la pared frontal)
+    // Nombre en la parte superior de la fachada (con ancho en caché para evitar measureText cada frame)
     const upperY = y + 8;
-    const displayName = (b.shortName || b.name).toUpperCase().slice(0, 32);
+    const displayName = b._displayName || (b._displayName = (b.shortName || b.name).toUpperCase().slice(0, 32));
     ctx.font = 'bold 10px monospace';
-    const textWidth = ctx.measureText(displayName).width;
-    const plaqueW = Math.max(textWidth + 16, 84);
+    if (!b._plaqueW) {
+      b._plaqueW = Math.max(ctx.measureText(displayName).width + 16, 84);
+    }
+    const plaqueW = b._plaqueW;
     const plaqueX = x + (b.w - plaqueW) / 2;
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
@@ -1551,37 +1669,63 @@ export function renderExplorer(ctx, canvas, state, time) {
   const { player, buildings, npcs, quakeOccurred, season, treasure, shakeTimer } = state;
   const currentWorld = state.currentWorld || 'rolda_centro';
   const worldMeta = (state.worldsMeta && state.worldsMeta[currentWorld]) || EXTERIOR_WORLDS[currentWorld] || EXTERIOR_WORLDS.rolda_centro;
-  const w = canvas.width;
-  const h = canvas.height;
+
+  const vp = computeExplorerViewport(canvas);
+  const { dpr, cssW, cssH, worldZoom, viewWorldW, viewWorldH, platform } = vp;
+  const w = viewWorldW;
+  const h = viewWorldH;
+  state.viewportMeta = vp;
 
   const shakeMag = state.shakeIntensity || 14;
   const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag : 0;
   const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * shakeMag : 0;
 
-  const camX = Math.max(0, Math.min(WORLD_WIDTH - w, player.x - w / 2)) + shakeX;
-  const camY = Math.max(0, Math.min(WORLD_HEIGHT - h, player.y - h / 2)) + shakeY;
+  const maxCamX = Math.max(0, WORLD_WIDTH - viewWorldW);
+  const maxCamY = Math.max(0, WORLD_HEIGHT - viewWorldH);
+  const camX = Math.max(0, Math.min(maxCamX, player.x - viewWorldW / 2)) + shakeX;
+  const camY = Math.max(0, Math.min(maxCamY, player.y - viewWorldH / 2)) + shakeY;
 
+  // Reportar posición vertical relativa del jugador para atenuar el HUD superior si se acerca
+  state.playerScreenRatioY = ((player.y - camY) * worldZoom) / Math.max(1, cssH);
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = quakeOccurred ? (worldMeta.bgQuake || '#556451') : (worldMeta.bgNormal || '#5e9456');
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Helper de vías horizontales y verticales
+  // Escalado uniforme 1:1 adaptado a la plataforma (Celular / Tablet / PC) sin distorsión
+  ctx.scale(dpr * worldZoom, dpr * worldZoom);
+
+  // Helper de vías horizontales y verticales (con recorte al área visible para máximo rendimiento)
   const drawRoadH = (ry, rh, main = false) => {
+    if (ry + rh + 16 < camY || ry - 16 > camY + h) return;
+    const visX0 = Math.max(0, camX - 20);
+    const visX1 = Math.min(WORLD_WIDTH, camX + w + 20);
+    const visW = visX1 - visX0;
+    if (visW <= 0) return;
     ctx.fillStyle = '#adb5bd';
-    ctx.fillRect(0 - camX, ry - 8 - camY, WORLD_WIDTH, rh + 16);
+    ctx.fillRect(visX0 - camX, ry - 8 - camY, visW, rh + 16);
     ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
-    ctx.fillRect(0 - camX, ry - camY, WORLD_WIDTH, rh);
+    ctx.fillRect(visX0 - camX, ry - camY, visW, rh);
     ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
-    for (let lx = 24; lx < WORLD_WIDTH; lx += 64) {
+    const startLx = Math.max(24, Math.floor((visX0 - 24) / 64) * 64 + 24);
+    for (let lx = startLx; lx < visX1; lx += 64) {
       ctx.fillRect(lx - camX, ry + rh / 2 - 2 - camY, 30, 4);
     }
   };
   const drawRoadV = (rx, rw, main = false) => {
+    if (rx + rw + 16 < camX || rx - 16 > camX + w) return;
+    const visY0 = Math.max(0, camY - 20);
+    const visY1 = Math.min(WORLD_HEIGHT, camY + h + 20);
+    const visH = visY1 - visY0;
+    if (visH <= 0) return;
     ctx.fillStyle = '#adb5bd';
-    ctx.fillRect(rx - 8 - camX, 0 - camY, rw + 16, WORLD_HEIGHT);
+    ctx.fillRect(rx - 8 - camX, visY0 - camY, rw + 16, visH);
     ctx.fillStyle = quakeOccurred ? '#495057' : '#595f66';
-    ctx.fillRect(rx - camX, 0 - camY, rw, WORLD_HEIGHT);
+    ctx.fillRect(rx - camX, visY0 - camY, rw, visH);
     ctx.fillStyle = main ? '#ffd166' : '#dee2e6';
-    for (let ly = 24; ly < WORLD_HEIGHT; ly += 64) {
+    const startLy = Math.max(24, Math.floor((visY0 - 24) / 64) * 64 + 24);
+    for (let ly = startLy; ly < visY1; ly += 64) {
       ctx.fillRect(rx + rw / 2 - 2 - camX, ly - camY, 4, 30);
     }
   };
@@ -1647,150 +1791,136 @@ export function renderExplorer(ctx, canvas, state, time) {
     ctx.fillRect(940 - camX, 1720 - camY, 420, 110);
   }
 
-  // Portales / Puertas de cambio de mundo
-  const worldPortals = (state.portals || []).filter((p) => p.fromWorld === currentWorld);
-  for (const p of worldPortals) {
+  // Portales / Puertas de cambio de mundo (con recorte a pantalla visible)
+  const portalsList = state.portals || [];
+  for (let i = 0; i < portalsList.length; i++) {
+    const p = portalsList[i];
+    if (p.fromWorld !== currentWorld) continue;
+    if (p.x + p.w < camX - 60 || p.x > camX + w + 60 || p.y + p.h < camY - 60 || p.y > camY + h + 60) continue;
     drawPortalGate(ctx, p, camX, camY, time);
   }
 
-  // --- ELEMENTOS URBANOS Y DECORACIÓN (Farolas Coloniales, Fuentes, Bancas, Samanes — SIN cables ni postes) ---
+  // --- ELEMENTOS URBANOS Y DECORACIÓN (en un solo recorrido con recorte al área visible) ---
   if (currentWorld === 'rolda_centro') {
-    const urbanDecor = state.urbanDecor || createUrbanDecorations();
+    const urbanDecor = state.urbanDecor || (state.urbanDecor = createUrbanDecorations());
+    const minX = camX - 64;
+    const maxX = camX + w + 64;
+    const minY = camY - 80;
+    const maxY = camY + h + 80;
 
-    // 1. Fuentes de piedra en parques y plazas
-    for (const f of urbanDecor.filter((d) => d.type === 'fountain')) {
-      const fx = f.x - camX;
-      const fy = f.y - camY;
-      const r = f.r || 24;
+    for (let i = 0; i < urbanDecor.length; i++) {
+      const d = urbanDecor[i];
+      if (d.x < minX || d.x > maxX || d.y < minY || d.y > maxY) continue;
 
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(fx, fy + 4, r + 4, r * 0.55 + 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (d.type === 'fountain') {
+        const fx = d.x - camX;
+        const fy = d.y - camY;
+        const r = d.r || 24;
 
-      // Brocal exterior de piedra de cantera
-      ctx.fillStyle = '#6c757d';
-      ctx.beginPath();
-      ctx.ellipse(fx, fy, r, r * 0.6, 0, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy + 4, r + 4, r * 0.55 + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Interior de agua turquesa cristalina con ondas animadas
-      ctx.fillStyle = '#00b4d8';
-      ctx.beginPath();
-      ctx.ellipse(fx, fy, r - 5, (r - 5) * 0.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const wave = Math.sin(time * 0.006) * 1.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(fx, fy, r - 10 + wave, (r - 10 + wave) * 0.6, 0, 0, Math.PI * 2);
-      ctx.stroke();
+        ctx.fillStyle = '#6c757d';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, r, r * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Columna central y surtidor de agua
-      ctx.fillStyle = '#495057';
-      ctx.fillRect(fx - 3, fy - 14, 6, 14);
-      ctx.fillStyle = '#caf0f8';
-      const spray = Math.sin(time * 0.012) * 2;
-      ctx.fillRect(fx - 1.5, fy - 22 + spray, 3, 8);
-    }
+        ctx.fillStyle = '#00b4d8';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, r - 5, (r - 5) * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const wave = Math.sin(time * 0.006) * 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, r - 10 + wave, (r - 10 + wave) * 0.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
 
-    // 2. Farolas ornamentales de hierro forjado (Iluminación colonial cálida, SIN cables)
-    for (const lantern of urbanDecor.filter((d) => d.type === 'colonial_lantern')) {
-      const lx = lantern.x - camX;
-      const ly = lantern.y - camY;
-      const lh = lantern.h || 42;
+        ctx.fillStyle = '#495057';
+        ctx.fillRect(fx - 3, fy - 14, 6, 14);
+        ctx.fillStyle = '#caf0f8';
+        const spray = Math.sin(time * 0.012) * 2;
+        ctx.fillRect(fx - 1.5, fy - 22 + spray, 3, 8);
+      } else if (d.type === 'colonial_lantern') {
+        const lx = d.x - camX;
+        const ly = d.y - camY;
+        const lh = d.h || 42;
 
-      // Sombra de la farola
-      ctx.fillStyle = 'rgba(0,0,0,0.2)';
-      ctx.beginPath();
-      ctx.ellipse(lx + 2, ly, 4, 2, 0, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath();
+        ctx.ellipse(lx + 2, ly, 4, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-      // Fuste de hierro fundido negro con molduras
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(lx - 2, ly - lh, 4, lh);
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(lx - 4, ly - 4, 8, 4); // base
-      ctx.fillRect(lx - 3, ly - lh * 0.5, 6, 2.5); // anillo decorativo
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(lx - 2, ly - lh, 4, lh);
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(lx - 4, ly - 4, 8, 4);
+        ctx.fillRect(lx - 3, ly - lh * 0.5, 6, 2.5);
 
-      // Brazo curvo ornamental y farol
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(lx - 7, ly - lh - 2, 14, 2);
-      ctx.fillRect(lx - 5, ly - lh - 12, 10, 10);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(lx - 7, ly - lh - 2, 14, 2);
+        ctx.fillRect(lx - 5, ly - lh - 12, 10, 10);
 
-      // Cristal y bombilla con luz cálida ámbar
-      ctx.fillStyle = '#ffd166';
-      ctx.fillRect(lx - 3.5, ly - lh - 10, 7, 7);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(lx - 1.5, ly - lh - 8, 3, 3);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(lx - 3.5, ly - lh - 10, 7, 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(lx - 1.5, ly - lh - 8, 3, 3);
 
-      // En diciembre: lazo navideño rojo en la farola
-      if (season === 'december') {
-        ctx.fillStyle = '#e63946';
-        ctx.fillRect(lx - 3, ly - lh + 2, 6, 4);
-        ctx.fillStyle = '#52b788';
-        ctx.fillRect(lx - 5, ly - lh + 6, 10, 3);
+        if (season === 'december') {
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(lx - 3, ly - lh + 2, 6, 4);
+          ctx.fillStyle = '#52b788';
+          ctx.fillRect(lx - 5, ly - lh + 6, 10, 3);
+        }
+      } else if (d.type === 'bench' || d.type === 'park_bench') {
+        const bx = d.x - camX;
+        const by = d.y - camY;
+        const bw = d.w || 34;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(bx - bw / 2, by + 4, bw, 4);
+
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(bx - bw / 2 + 2, by - 2, 3, 8);
+        ctx.fillRect(bx + bw / 2 - 5, by - 2, 3, 8);
+
+        ctx.fillStyle = '#8d5b4c';
+        ctx.fillRect(bx - bw / 2, by - 6, bw, 4);
+        ctx.fillStyle = '#a26754';
+        ctx.fillRect(bx - bw / 2, by - 12, bw, 4);
+        ctx.fillStyle = '#5c3d2e';
+        ctx.fillRect(bx - bw / 2 + 1, by - 2, bw - 2, 3);
+      } else if (d.type === 'flower_pot') {
+        const px = d.x - camX;
+        const py = d.y - camY;
+        const col = d.flowerColor || '#ff006e';
+
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath();
+        ctx.ellipse(px, py + 2, 7, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b5651d';
+        ctx.fillRect(px - 6, py - 6, 12, 8);
+        ctx.fillStyle = '#8a4b10';
+        ctx.fillRect(px - 7, py - 8, 14, 2.5);
+
+        ctx.fillStyle = '#2d6a4f';
+        ctx.beginPath();
+        ctx.arc(px, py - 9, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px - 3, py - 11, 3, 0, Math.PI * 2);
+        ctx.arc(px + 3, py - 11, 3, 0, Math.PI * 2);
+        ctx.arc(px, py - 13, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(px - 1, py - 12, 2, 2);
       }
-    }
-
-    // 3. Bancas de madera con apoyabrazos de hierro fundido
-    for (const b of urbanDecor.filter((d) => d.type === 'bench' || d.type === 'park_bench')) {
-      const bx = b.x - camX;
-      const by = b.y - camY;
-      const bw = b.w || 34;
-
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.fillRect(bx - bw / 2, by + 4, bw, 4);
-
-      // Patas de hierro fundido oscuro
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(bx - bw / 2 + 2, by - 2, 3, 8);
-      ctx.fillRect(bx + bw / 2 - 5, by - 2, 3, 8);
-
-      // Listones de madera barnizada
-      ctx.fillStyle = '#8d5b4c';
-      ctx.fillRect(bx - bw / 2, by - 6, bw, 4);
-      ctx.fillStyle = '#a26754';
-      ctx.fillRect(bx - bw / 2, by - 12, bw, 4);
-      ctx.fillStyle = '#5c3d2e';
-      ctx.fillRect(bx - bw / 2 + 1, by - 2, bw - 2, 3);
-    }
-
-    // 4. Maceteros de terracota con flores autóctonas
-    for (const pot of urbanDecor.filter((d) => d.type === 'flower_pot')) {
-      const px = pot.x - camX;
-      const py = pot.y - camY;
-      const col = pot.flowerColor || '#ff006e';
-
-      // Sombra
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.beginPath();
-      ctx.ellipse(px, py + 2, 7, 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Maceta de barro cocido
-      ctx.fillStyle = '#b5651d';
-      ctx.fillRect(px - 6, py - 6, 12, 8);
-      ctx.fillStyle = '#8a4b10';
-      ctx.fillRect(px - 7, py - 8, 14, 2.5);
-
-      // Hojas verdes y racimo de flores
-      ctx.fillStyle = '#2d6a4f';
-      ctx.beginPath();
-      ctx.arc(px, py - 9, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pétalos de color
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.arc(px - 3, py - 11, 3, 0, Math.PI * 2);
-      ctx.arc(px + 3, py - 11, 3, 0, Math.PI * 2);
-      ctx.arc(px, py - 13, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(px - 1, py - 12, 2, 2);
     }
   }
 
@@ -1887,27 +2017,62 @@ export function renderExplorer(ctx, canvas, state, time) {
   }
 
   const worldBuildings = buildings.filter((b) => (b.worldId || 'rolda_centro') === currentWorld);
-  for (const b of worldBuildings) {
-    drawBuilding25D(ctx, b, camX, camY);
+  for (let i = 0; i < worldBuildings.length; i++) {
+    const b = worldBuildings[i];
+    if (b.x + b.w < camX - 150 || b.x > camX + w + 150 || b.y + b.h < camY - 140 || b.y > camY + h + 140) {
+      continue;
+    }
+    drawBuilding25D(ctx, b, camX, camY, time);
   }
 
   if (currentWorld === 'rolda_centro' && !treasure.found) {
     const tx = treasure.x - camX;
     const ty = treasure.y - camY;
-    const pulse = 0.5 + 0.5 * Math.sin(time * 0.006);
-    ctx.fillStyle = `rgba(255, 209, 102, ${0.45 + pulse * 0.5})`;
-    ctx.fillRect(tx - 9, ty - 9, 18, 18);
-  }
-
-  if (currentWorld === 'rolda_centro') {
-    for (const v of state.vehicles || []) {
-      drawVehiclePixel(ctx, v, camX, camY, time);
+    if (tx >= -30 && tx <= w + 30 && ty >= -30 && ty <= h + 30) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 0.006);
+      ctx.fillStyle = `rgba(255, 209, 102, ${0.45 + pulse * 0.5})`;
+      ctx.fillRect(tx - 9, ty - 9, 18, 18);
     }
   }
 
-  // --- NPCS, BRIGADA JUVENIL Y ANIMALES AUTÓCTONOS ---
-  const worldNpcs = npcs.filter((n) => (n.worldId || 'rolda_centro') === currentWorld);
-  for (const entity of worldNpcs) {
+  if (currentWorld === 'rolda_centro') {
+    const vehiclesList = state.vehicles || [];
+    for (let i = 0; i < vehiclesList.length; i++) {
+      const v = vehiclesList[i];
+      if (v.x < camX - 120 || v.x > camX + w + 120 || v.y < camY - 120 || v.y > camY + h + 120) continue;
+      drawVehiclePixel(ctx, v, camX, camY, time);
+      if (v.isInfractor) {
+        const vx = v.x - camX;
+        const vy = v.y - camY;
+        const distP = Math.hypot(player.x - v.x, player.y - v.y);
+        if (distP < 175 || (!v.reformed && v.wheelieActive)) {
+          const badgeTxt = v.reformed
+            ? `✅ ${v.riderName.split(' ')[0]} (Conduce seguro)`
+            : distP < 110
+            ? `🏍️ ${v.riderName.split(' ')[0]} • [E] Detener`
+            : v.wheelieActive
+            ? '⚠️ ¡SIN CASCO / CANGURO!'
+            : `⚠️ ${v.riderName.split(' ')[0]} (Sin casco)`;
+          ctx.font = 'bold 9.5px monospace';
+          const tw = ctx.measureText(badgeTxt).width + 12;
+          ctx.fillStyle = v.reformed ? 'rgba(20, 83, 45, 0.9)' : 'rgba(127, 29, 29, 0.9)';
+          ctx.fillRect(vx - tw / 2, vy - 56, tw, 17);
+          ctx.strokeStyle = v.reformed ? '#4ade80' : '#facc15';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(vx - tw / 2, vy - 56, tw, 17);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(badgeTxt, vx, vy - 44);
+        }
+      }
+    }
+  }
+
+  // --- NPCS, BRIGADA JUVENIL Y ANIMALES AUTÓCTONOS (con recorte al área visible) ---
+  for (let i = 0; i < npcs.length; i++) {
+    const entity = npcs[i];
+    if ((entity.worldId || 'rolda_centro') !== currentWorld) continue;
+    if (entity.x < camX - 90 || entity.x > camX + w + 90 || entity.y < camY - 90 || entity.y > camY + h + 90) continue;
     const sx = entity.x - camX;
     const sy = entity.y - camY;
     const walk = time * 0.005 + (entity.x % 10);
@@ -2073,6 +2238,166 @@ export function renderExplorer(ctx, canvas, state, time) {
     }
   }
 
+  // --- TEMPORADA DE AGOSTO (MES DE LAS COMETAS): 5 COMETAS (3 ROMBOS DE COLORES + 2 TIPO PÁJARO) ---
+  if (season === 'august' && currentWorld === 'rolda_centro') {
+    const augustKites = [
+      // 3 cometas en forma de rombo de colores
+      { kind: 'diamond', x: 1455, y: 1430, colors: ['#ffbe0b', '#3a86ff', '#ff006e', '#fb5607'], tailColor: '#ffd166', phase: 0.2 },
+      { kind: 'diamond', x: 1445, y: 2705, colors: ['#06d6a0', '#ef476f', '#ffd166', '#118ab2'], tailColor: '#ff758f', phase: 1.9 },
+      { kind: 'diamond', x: 1440, y: 655, colors: ['#8338ec', '#ffbe0b', '#00f5d4', '#ff006e'], tailColor: '#38bdf8', phase: 3.4 },
+      // 2 cometas tipo pájaro
+      { kind: 'bird', x: 1580, y: 1545, primary: '#e63946', secondary: '#ffd166', accent: '#0077b6', phase: 1.1 },
+      { kind: 'bird', x: 1530, y: 2410, primary: '#00b4d8', secondary: '#80ed99', accent: '#ff9f1c', phase: 2.7 }
+    ];
+
+    for (const k of augustKites) {
+      const swayX = Math.sin(time * 0.0017 + k.phase) * 34;
+      const swayY = Math.cos(time * 0.0023 + k.phase) * 18;
+      const kx = k.x + swayX - camX;
+      const ky = k.y - 68 + swayY - camY;
+      const anchorX = k.x - camX;
+      const anchorY = k.y + 34 - camY;
+
+      if (kx < -120 || kx > w + 120 || ky < -120 || ky > h + 120) continue;
+
+      // Sombra ligera en el suelo/parque
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(kx + 12, anchorY + 6, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cuerda tensa ligeramente curvada por el viento de agosto
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      ctx.quadraticCurveTo((anchorX + kx) / 2 - 14, (anchorY + ky) / 2 + 12, kx, ky + 6);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(kx, ky);
+      ctx.rotate(Math.sin(time * 0.002 + k.phase) * 0.18);
+
+      if (k.kind === 'diamond') {
+        // Cola larga ondulante con moños de colores
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 22);
+        for (let seg = 1; seg <= 6; seg++) {
+          const tx = Math.sin(time * 0.007 + k.phase + seg * 0.9) * (6 + seg * 1.4);
+          const ty = 22 + seg * 9;
+          ctx.lineTo(tx, ty);
+        }
+        ctx.stroke();
+        for (let bow = 1; bow <= 4; bow++) {
+          const bx = Math.sin(time * 0.007 + k.phase + bow * 1.1) * (5 + bow * 1.4);
+          const by = 24 + bow * 12;
+          ctx.fillStyle = k.colors[bow % k.colors.length];
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, by - 3);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx - 5, by + 3);
+          ctx.moveTo(bx + 5, by - 3);
+          ctx.lineTo(bx, by);
+          ctx.lineTo(bx + 5, by + 3);
+          ctx.fill();
+        }
+
+        // 4 cuadrantes coloridos del rombo
+        const rw = 19;
+        const rt = -22;
+        const rb = 24;
+        // Superior izquierdo
+        ctx.fillStyle = k.colors[0];
+        ctx.beginPath(); ctx.moveTo(0, rt); ctx.lineTo(-rw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        // Superior derecho
+        ctx.fillStyle = k.colors[1];
+        ctx.beginPath(); ctx.moveTo(0, rt); ctx.lineTo(rw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        // Inferior izquierdo
+        ctx.fillStyle = k.colors[2];
+        ctx.beginPath(); ctx.moveTo(0, rb); ctx.lineTo(-rw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+        // Inferior derecho
+        ctx.fillStyle = k.colors[3];
+        ctx.beginPath(); ctx.moveTo(0, rb); ctx.lineTo(rw, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+
+        // Varillas de madera y borde blanco del papalote
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, rt); ctx.lineTo(rw, 0); ctx.lineTo(0, rb); ctx.lineTo(-rw, 0); ctx.closePath();
+        ctx.stroke();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, rt); ctx.lineTo(0, rb);
+        ctx.moveTo(-rw, 0); ctx.lineTo(rw, 0);
+        ctx.stroke();
+      } else {
+        // Cometa tipo PÁJARO con aleteo suave y cintas de cola
+        const flap = Math.sin(time * 0.008 + k.phase) * 5;
+
+        // Cintas fluidas de cola del pájaro
+        for (const [offX, col] of [[-5, k.secondary], [0, k.primary], [5, k.accent]]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(offX, 12);
+          ctx.quadraticCurveTo(
+            offX + Math.sin(time * 0.008 + k.phase) * 8,
+            26,
+            offX + Math.cos(time * 0.007 + k.phase) * 10,
+            40
+          );
+          ctx.stroke();
+        }
+
+        // Alas desplegadas coloridas (izquierda y derecha)
+        ctx.fillStyle = k.primary;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.quadraticCurveTo(-18, -16 - flap, -34, -2 - flap);
+        ctx.quadraticCurveTo(-20, 8 - flap * 0.5, -6, 8);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(6, 8);
+        ctx.quadraticCurveTo(20, 8 - flap * 0.5, 34, -2 - flap);
+        ctx.quadraticCurveTo(18, -16 - flap, 0, -10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Franja de plumas secundarias
+        ctx.fillStyle = k.secondary;
+        ctx.beginPath();
+        ctx.moveTo(0, -5);
+        ctx.quadraticCurveTo(-14, -8 - flap * 0.7, -25, -1 - flap * 0.8);
+        ctx.quadraticCurveTo(-14, 4, 0, 6);
+        ctx.quadraticCurveTo(14, 4, 25, -1 - flap * 0.8);
+        ctx.quadraticCurveTo(14, -8 - flap * 0.7, 0, -5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cuerpo y cabeza del pájaro + pico dorado
+        ctx.fillStyle = k.accent;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 5.5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.moveTo(-3, -10);
+        ctx.lineTo(0, -18);
+        ctx.lineTo(3, -10);
+        ctx.closePath();
+        ctx.fill();
+        // Ojos blancos del ave
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-3.2, -9, 2, 2);
+        ctx.fillRect(1.2, -9, 2, 2);
+      }
+
+      ctx.restore();
+    }
+  }
+
   // Parapentes en el cielo anclados en COORDENADAS DEL MUNDO (grandes, proporcionados y detallados)
   const skyCount = season === 'paragliding' ? 20 : season === 'august' ? 3 : 1;
   const canopyPalettes = [
@@ -2171,20 +2496,43 @@ export function renderExplorer(ctx, canvas, state, time) {
     ctx.restore();
   }
 
-  // Etiqueta del mundo actual, Día simulado y Coordenadas Sectoriales GPS
+  ctx.restore();
+
+  // Etiqueta responsiva del mundo actual, Día simulado y Sector GPS en coordenadas de pantalla (nítida y sin tapar el HUD)
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const sectorInfo = getSectorAt(currentWorld, player.x, player.y);
   const simDay = state.simDay || 1;
-  ctx.fillStyle = 'rgba(13, 27, 42, 0.88)';
-  ctx.fillRect(14, 58, 460, 26);
-  ctx.strokeStyle = '#ffd166';
+  const hudTop = Math.max(40, (state.hudTopOffset || 44) + 6);
+  const secBadge = sectorInfo ? `[${sectorInfo.coord}] ${sectorInfo.name}` : worldMeta.name;
+  const playerName = state.playerProfile?.name || 'Luci';
+  const labelText =
+    platform === 'phone'
+      ? `📅 D${simDay} • ${playerName} • 📍 ${secBadge}`
+      : `📅 Día ${simDay} • 👤 ${playerName} • 📍 ${secBadge}`;
+
+  const fontSize = platform === 'phone' ? 11 : 12;
+  ctx.font = `bold ${fontSize}px monospace`;
+  const maxBoxW = Math.max(180, cssW - (platform === 'phone' ? 118 : 172));
+  let shownText = labelText;
+  while (ctx.measureText(shownText).width + 18 > maxBoxW && shownText.length > 18) {
+    shownText = shownText.slice(0, -2) + '…';
+  }
+  const boxW = Math.min(maxBoxW, ctx.measureText(shownText).width + 18);
+  const boxH = platform === 'phone' ? 22 : 25;
+
+  ctx.fillStyle = 'rgba(13, 27, 42, 0.82)';
+  ctx.beginPath();
+  ctx.roundRect(10, hudTop, boxW, boxH, 7);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.8)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(14, 58, 460, 26);
+  ctx.stroke();
 
   ctx.fillStyle = '#ffd166';
-  ctx.font = 'bold 11px monospace';
   ctx.textAlign = 'left';
-  const secBadge = sectorInfo ? `[${sectorInfo.coord}] ${sectorInfo.name}` : worldMeta.name;
-  ctx.fillText(`📅 Día ${simDay} • 📍 ${secBadge}`, 22, 75);
+  ctx.fillText(shownText, 19, hudTop + (platform === 'phone' ? 15 : 17));
+  ctx.restore();
 }
 
 export function renderMinimap(miniCanvas, state) {

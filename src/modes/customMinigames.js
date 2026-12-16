@@ -20,6 +20,8 @@
 
 import { t } from '../engine/i18n.js';
 import { translateMinigameIntro } from '../engine/translator.js';
+import { drawLuciCharacter } from '../engine/characters.js';
+import { musicEngine } from '../engine/music.js';
 
 export function showMinigameInstructions(modalEl, rawCfg, onStart, onCancel) {
   const { title, icon = '🎮', goal, controls, tip } = translateMinigameIntro(rawCfg);
@@ -530,6 +532,7 @@ function runEngineeringGame(modalEl, building, onComplete) {
 
   let last = performance.now();
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     let sway = 0;
@@ -818,6 +821,7 @@ function runMarketSorterGame(modalEl, building, onComplete) {
   let lastT = performance.now();
 
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     cx.fillStyle = '#78350f'; cx.fillRect(0, 0, 380, 175);
@@ -1083,6 +1087,7 @@ function runCivicCoeMapGame(modalEl, building, onComplete) {
 
   let lastT = performance.now();
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     if (flashRed > 0) flashRed = Math.max(0, flashRed - dt);
@@ -1470,6 +1475,429 @@ function runHospitalityGame(modalEl, building, onComplete) {
 }
 
 // ============================================================================
+// ============================================================================
+// 8A. MOSTRADOR DE AGROINSUMOS (COMERCIOS VARIOS) — PECUARIO & AGRÍCOLA
+// ============================================================================
+function runAgroCounterGame(modalEl, building, onComplete) {
+  const CATALOG = [
+    // Categoría Pecuario
+    { id: 'heno', cat: 'pecuario', icon: '🌾', name: 'Heno', price: 18000, maxStock: 3, stock: 3 },
+    { id: 'concentrado', cat: 'pecuario', icon: '🥣', name: 'Concentrado', price: 32000, maxStock: 3, stock: 3 },
+    { id: 'med_vet', cat: 'pecuario', icon: '💉', name: 'Medicina Veterinaria', price: 45000, maxStock: 2, stock: 2 },
+    // Categoría Agrícola
+    { id: 'abono_15', cat: 'agricola', icon: '🧪', name: 'Abono Químico 15-15-15', price: 42000, maxStock: 3, stock: 3 },
+    { id: 'abono_org_sol', cat: 'agricola', icon: '🪴', name: 'Abono Orgánico Sólido', price: 26000, maxStock: 3, stock: 3 },
+    { id: 'fert_org_liq', cat: 'agricola', icon: '🧴', name: 'Fertilizante Orgánico Líquido', price: 34000, maxStock: 2, stock: 2 },
+    { id: 'manguera', cat: 'agricola', icon: '➰', name: 'Manguera de Riego', price: 28000, maxStock: 3, stock: 3 }
+  ];
+
+  const CUSTOMERS_POOL = [
+    {
+      name: 'Don Hernán',
+      avatar: '🤠',
+      origin: 'Vereda La Pradera (Ganadería)',
+      story: 'El verano secó los potreros y una novilla amaneció decaída con fiebre.',
+      items: ['heno', 'concentrado', 'med_vet']
+    },
+    {
+      name: 'Doña Lucía',
+      avatar: '👩‍🌾',
+      origin: 'Vereda El Higuerón (Huerta Orgánica)',
+      story: 'Mi tomate es 100% ecológico (cero químicos) y se reventó una línea de goteo.',
+      items: ['abono_org_sol', 'fert_org_liq', 'manguera']
+    },
+    {
+      name: 'Jairo',
+      avatar: '🧑‍🌾',
+      origin: 'Lote La Tulia (Maíz)',
+      story: 'Necesito arranque rápido mineral para el maíz y llevar agua al lote alto.',
+      items: ['abono_15', 'manguera']
+    },
+    {
+      name: 'Doña Marleny',
+      avatar: '👩',
+      origin: 'Establo El Samán (Lechería)',
+      story: 'Busco reforzar la producción diaria de leche y asegurar fibra seca en el establo.',
+      items: ['concentrado', 'heno']
+    },
+    {
+      name: 'Carlos',
+      avatar: '👨',
+      origin: 'Finca Papayuela Sostenible',
+      story: 'Quiero recuperar la microbiota del suelo y aplicar refuerzo foliar natural sin químicos.',
+      items: ['abono_org_sol', 'fert_org_liq']
+    },
+    {
+      name: 'Sofía',
+      avatar: '👧',
+      origin: 'Granja Mixta Roldanillo',
+      story: 'Traigo encargo completo: vacuna para terneros, abono orgánico al suelo y riego nuevo.',
+      items: ['med_vet', 'abono_org_sol', 'manguera']
+    },
+    {
+      name: 'Don Guillermo',
+      avatar: '👴',
+      origin: 'Hacienda Valle Verde',
+      story: 'Voy a fertilizar fuerte el pasto de corte con triple 15 y suplementar el hato.',
+      items: ['abono_15', 'heno', 'concentrado']
+    },
+    {
+      name: 'Elena',
+      avatar: '👩‍🦰',
+      origin: 'Vivero Frutal del Norte',
+      story: 'Mis plántulas orgánicas necesitan nutrición líquida y manguera para aspersión.',
+      items: ['fert_org_liq', 'manguera']
+    }
+  ];
+
+  const shuffleArr = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  const formatCOP = (n) => `$${Number(n).toLocaleString('es-CO')}`;
+
+  const TARGET_SALES = 5;
+  const MAX_LOST = 2;
+  let queue = shuffleArr(CUSTOMERS_POOL).slice(0, TARGET_SALES + MAX_LOST);
+  let served = 0;
+  let lost = 0;
+  let combo = 0;
+  let totalRevenue = 0;
+  let current = null;
+  let phase = 'pick'; // 'pick' | 'checkout' | 'ended'
+  let won = false;
+  let pickedIds = [];
+  let patience = 38;
+  let maxPatience = 38;
+  let cashTendered = 0;
+  let changeOptions = [];
+  let feedback = '📦 Selecciona los artículos del pedido en las estanterías Pecuario y Agrícola.';
+  let feedbackColor = '#fef08a';
+  let timerId = null;
+
+  const stopTimer = () => {
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+  };
+
+  const loadNextCustomer = () => {
+    if (served >= TARGET_SALES) {
+      phase = 'ended';
+      won = true;
+      stopTimer();
+      render();
+      return;
+    }
+    if (lost >= MAX_LOST || queue.length === 0) {
+      phase = 'ended';
+      won = served >= TARGET_SALES;
+      stopTimer();
+      render();
+      return;
+    }
+    current = queue.shift();
+    pickedIds = [];
+    phase = 'pick';
+    maxPatience = Math.max(28, 40 - served * 2);
+    patience = maxPatience;
+    feedback = `👋 Llegó ${current.name} (${current.origin}). Revisa su necesidad y despacha ${current.items.length} artículos.`;
+    feedbackColor = '#fef08a';
+    render();
+  };
+
+  const prepareCheckout = () => {
+    const total = current.items.reduce((acc, id) => {
+      const it = CATALOG.find((c) => c.id === id);
+      return acc + (it ? it.price : 0);
+    }, 0);
+    // Elegir un pago realista en billetes colombianos superior al total
+    const step = total > 85000 ? 20000 : 10000;
+    const baseBill = Math.ceil((total + 4000) / step) * step;
+    cashTendered = Math.max(baseBill, total + 4000);
+    const exactChange = cashTendered - total;
+
+    const distractors = new Set([exactChange]);
+    const offsets = [-10000, -4000, -2000, 2000, 4000, 6000, 10000];
+    for (const off of shuffleArr(offsets)) {
+      if (distractors.size >= 3) break;
+      const cand = exactChange + off;
+      if (cand >= 0 && cand !== exactChange) distractors.add(cand);
+    }
+    changeOptions = shuffleArr([...distractors]);
+    phase = 'checkout';
+    feedback = `💵 Pedido listo en mostrador. Total ${formatCOP(total)} • Paga con ${formatCOP(cashTendered)}. ¡Entrega la devuelta exacta!`;
+    feedbackColor = '#38bdf8';
+    render();
+  };
+
+  const handlePickItem = (itemId) => {
+    if (phase !== 'pick' || !current) return;
+    const item = CATALOG.find((c) => c.id === itemId);
+    if (!item) return;
+
+    if (item.stock <= 0) {
+      item.stock = item.maxStock;
+      patience = Math.max(1, patience - 1.2);
+      feedback = `📦 ¡Estante reabastecido! Ahora tienes ${item.stock} de ${item.name}. Tócalo de nuevo para despachar.`;
+      feedbackColor = '#60a5fa';
+      render();
+      return;
+    }
+
+    if (pickedIds.includes(itemId)) {
+      feedback = `ℹ️ Ya pusiste ${item.name} en el mostrador.`;
+      feedbackColor = '#cbd5e1';
+      render();
+      return;
+    }
+
+    if (current.items.includes(itemId)) {
+      item.stock = Math.max(0, item.stock - 1);
+      pickedIds.push(itemId);
+      feedback = `✅ Despachado: ${item.icon} ${item.name} (${pickedIds.length}/${current.items.length}).`;
+      feedbackColor = '#4ade80';
+      if (pickedIds.length >= current.items.length) {
+        prepareCheckout();
+        return;
+      }
+      render();
+    } else {
+      patience = Math.max(1, patience - 4);
+      combo = 0;
+      const organicHint =
+        itemId === 'abono_15' && current.items.some((id) => id === 'abono_org_sol' || id === 'fert_org_liq')
+          ? ' ¡Ojo! Este cultivo es ORGÁNICO, no pidió abono químico 15-15-15.'
+          : '';
+      feedback = `❌ ${current.name} no solicitó ${item.name}.${organicHint} (-4s paciencia)`;
+      feedbackColor = '#f87171';
+      render();
+    }
+  };
+
+  const handleCheckoutChoice = (chosenChange) => {
+    if (phase !== 'checkout' || !current) return;
+    const total = current.items.reduce((acc, id) => acc + (CATALOG.find((c) => c.id === id)?.price || 0), 0);
+    const exactChange = cashTendered - total;
+
+    if (chosenChange === exactChange) {
+      served += 1;
+      combo += 1;
+      totalRevenue += total;
+      feedback = `🧾 ¡Venta cerrada con ${current.name}! +${formatCOP(total)} (Racha x${combo})`;
+      feedbackColor = '#4ade80';
+      loadNextCustomer();
+    } else {
+      patience = Math.max(1, patience - 3.5);
+      combo = 0;
+      feedback = `⚠️ Devuelta incorrecta (${formatCOP(chosenChange)}). Calcula: ${formatCOP(cashTendered)} − ${formatCOP(total)}.`;
+      feedbackColor = '#f87171';
+      render();
+    }
+  };
+
+  const renderShelfGroup = (catKey, title, accent) => {
+    const items = CATALOG.filter((c) => c.cat === catKey);
+    return `
+      <div style="background:rgba(15,23,42,0.75);border:1.5px solid ${accent};border-radius:10px;padding:7px;">
+        <div style="font-size:11px;font-weight:800;color:${accent};margin-bottom:6px;text-align:left;">${title}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:5px;">
+          ${items
+            .map((it) => {
+              const alreadyPicked = pickedIds.includes(it.id);
+              const outOfStock = it.stock <= 0;
+              return `
+                <button
+                  class="agro-item-btn"
+                  data-item="${it.id}"
+                  ${phase !== 'pick' ? 'disabled' : ''}
+                  style="
+                    text-align:left;padding:6px;border-radius:8px;
+                    background:${alreadyPicked ? '#14532d' : outOfStock ? '#3f1d2b' : '#1e293b'};
+                    border:1.5px solid ${alreadyPicked ? '#4ade80' : outOfStock ? '#f59e0b' : '#475569'};
+                    color:#f8fafc;opacity:${phase !== 'pick' ? '0.55' : '1'};
+                  "
+                >
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                    <span>${it.icon}</span>
+                    <span style="font-size:10px;color:${outOfStock ? '#fbbf24' : '#94a3b8'};font-weight:700;">
+                      ${outOfStock ? '📦 Reponer' : `Stock: ${it.stock}`}
+                    </span>
+                  </div>
+                  <div style="font-size:11px;font-weight:800;margin-top:2px;line-height:1.15;">${it.name}</div>
+                  <div style="font-size:10px;color:#ffd166;margin-top:2px;">${formatCOP(it.price)}</div>
+                </button>`;
+            })
+            .join('')}
+        </div>
+      </div>`;
+  };
+
+  const render = () => {
+    modalEl.classList.remove('hidden');
+
+    if (phase === 'ended') {
+      modalEl.innerHTML = `
+        <div class="dlg-box" style="max-width:500px;width:96vw;text-align:center;">
+          <div class="dlg-head">
+            <strong>🌾 ${building.name} — Agroinsumos Rolda</strong>
+            <span class="badge">${won ? '🏆 Jornada Exitosa' : '❌ Turno Incompleto'}</span>
+          </div>
+          <p style="font-size:15px;font-weight:800;color:${won ? '#4ade80' : '#f87171'};margin:10px 0 6px;">
+            ${won ? '¡Excelente atención en el mostrador agropecuario!' : 'Se marcharon demasiados clientes sin atender.'}
+          </p>
+          <p class="muted" style="font-size:13px;">
+            Clientes atendidos: <strong>${served}/${TARGET_SALES}</strong> • Ventas totales: <strong style="color:#ffd166;">${formatCOP(totalRevenue)}</strong>
+          </p>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            ${
+              won
+                ? `<button id="agro-finish" class="btn" style="flex:1;background:#10b981;color:#0f172a;font-weight:900;padding:10px;">🏆 Reclamar Avance (+⅓)</button>`
+                : `<button id="agro-retry" class="btn" style="flex:1;background:#f59e0b;color:#0f172a;font-weight:900;padding:10px;">🔄 Reintentar Jornada</button>`
+            }
+            <button id="mg-exit" class="btn-small">Salir</button>
+          </div>
+        </div>`;
+
+      const finBtn = modalEl.querySelector('#agro-finish');
+      if (finBtn) {
+        finBtn.onclick = () => {
+          stopTimer();
+          modalEl.classList.add('hidden');
+          onComplete({ won: true, score: totalRevenue });
+        };
+      }
+      const retryBtn = modalEl.querySelector('#agro-retry');
+      if (retryBtn) {
+        retryBtn.onclick = () => {
+          stopTimer();
+          runAgroCounterGame(modalEl, building, onComplete);
+        };
+      }
+      modalEl.querySelector('#mg-exit').onclick = () => {
+        stopTimer();
+        modalEl.classList.add('hidden');
+        onComplete({ won: false, exited: true });
+      };
+      return;
+    }
+
+    const total = current.items.reduce((acc, id) => acc + (CATALOG.find((c) => c.id === id)?.price || 0), 0);
+    const pct = Math.max(0, Math.min(100, Math.round((patience / maxPatience) * 100)));
+    const hearts = '❤️'.repeat(Math.max(0, MAX_LOST - lost)) + '🖤'.repeat(lost);
+
+    const orderChips = current.items
+      .map((id) => {
+        const it = CATALOG.find((c) => c.id === id);
+        const ok = pickedIds.includes(id);
+        return `<span style="
+          display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;font-size:11px;font-weight:700;
+          background:${ok ? '#15803d' : '#1e293b'};border:1px solid ${ok ? '#86efac' : '#64748b'};color:#fff;
+        ">${ok ? '✅' : it.icon} ${it.name}</span>`;
+      })
+      .join('');
+
+    const checkoutBox =
+      phase === 'checkout'
+        ? `
+        <div style="background:rgba(2,132,199,0.2);border:2px solid #38bdf8;border-radius:10px;padding:9px;margin:8px 0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;">
+            <span>🧾 Total Factura: <strong style="color:#ffd166;">${formatCOP(total)}</strong></span>
+            <span>💵 Paga con: <strong style="color:#4ade80;">${formatCOP(cashTendered)}</strong></span>
+          </div>
+          <div style="font-size:11px;color:#e2e8f0;margin-bottom:6px;">Selecciona la devuelta exacta para cerrar la venta:</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+            ${changeOptions
+              .map(
+                (chg) =>
+                  `<button class="agro-chg-btn" data-chg="${chg}" style="padding:8px 4px;background:#0284c7;color:#fff;font-weight:900;font-size:12.5px;border-radius:8px;border:1.5px solid #bae6fd;">${formatCOP(chg)}</button>`
+              )
+              .join('')}
+          </div>
+        </div>`
+        : '';
+
+    modalEl.innerHTML = `
+      <div class="dlg-box" style="max-width:580px;width:96vw;text-align:left;padding:12px;">
+        <div class="dlg-head" style="margin-bottom:6px;">
+          <strong>🌾 Agroinsumos Rolda — Mostrador</strong>
+          <span class="badge">Clientes: ${served}/${TARGET_SALES} • ${hearts} • ${formatCOP(totalRevenue)}</span>
+        </div>
+
+        <!-- Cliente en Mostrador -->
+        <div style="background:#0f172a;border:1.5px solid #475569;border-radius:10px;padding:8px 10px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:13px;font-weight:800;color:#ffd166;">${current.avatar} ${current.name} <span style="font-size:10.5px;color:#94a3b8;font-weight:600;">• ${current.origin}</span></div>
+            <span style="font-size:11px;font-weight:800;color:${pct > 40 ? '#4ade80' : '#f87171'};">⏱️ ${Math.ceil(patience)}s</span>
+          </div>
+          <p style="margin:4px 0 6px;font-size:12px;color:#e2e8f0;font-style:italic;">"${current.story}"</p>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">${orderChips}</div>
+          <div style="width:100%;height:6px;background:#1e293b;border-radius:4px;overflow:hidden;">
+            <div id="agro-pat-fill" style="width:${pct}%;height:100%;background:${pct > 45 ? '#22c55e' : pct > 22 ? '#f59e0b' : '#ef4444'};transition:width 0.2s;"></div>
+          </div>
+        </div>
+
+        ${checkoutBox}
+
+        <!-- Estanterías Pecuario y Agrícola -->
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${renderShelfGroup('pecuario', '🐄 SECCIÓN PECUARIO (Heno, Concentrado, Medicina Veterinaria)', '#f59e0b')}
+          ${renderShelfGroup('agricola', '🌱 SECCIÓN AGRÍCOLA (15-15-15, Orgánicos Sólido/Líquido, Manguera)', '#22c55e')}
+        </div>
+
+        <p style="margin:8px 0 6px;font-size:11.5px;font-weight:700;color:${feedbackColor};min-height:16px;">${feedback}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="muted" style="font-size:10.5px;">Racha: x${combo} • Toca un estante en 0 para reabastecer</span>
+          <button id="mg-exit" class="btn-small">Salir</button>
+        </div>
+      </div>`;
+
+    modalEl.querySelectorAll('.agro-item-btn').forEach((btn) => {
+      btn.onclick = () => handlePickItem(btn.dataset.item);
+    });
+    modalEl.querySelectorAll('.agro-chg-btn').forEach((btn) => {
+      btn.onclick = () => handleCheckoutChoice(Number(btn.dataset.chg));
+    });
+    modalEl.querySelector('#mg-exit').onclick = () => {
+      stopTimer();
+      modalEl.classList.add('hidden');
+      onComplete({ won: false, exited: true });
+    };
+  };
+
+  // Reloj suave de paciencia del cliente en turno
+  timerId = setInterval(() => {
+    if (modalEl.classList.contains('hidden') || !modalEl.querySelector('#agro-pat-fill')) {
+      stopTimer();
+      return;
+    }
+    if (phase === 'ended' || !current) return;
+    patience = Math.max(0, patience - 0.25);
+    const fill = modalEl.querySelector('#agro-pat-fill');
+    if (fill) {
+      const pct = Math.max(0, Math.min(100, Math.round((patience / maxPatience) * 100)));
+      fill.style.width = `${pct}%`;
+      fill.style.background = pct > 45 ? '#22c55e' : pct > 22 ? '#f59e0b' : '#ef4444';
+    }
+    if (patience <= 0) {
+      lost += 1;
+      combo = 0;
+      feedback = `😞 ${current.name} esperó demasiado y se fue a otro almacén.`;
+      feedbackColor = '#f87171';
+      loadNextCustomer();
+    }
+  }, 250);
+
+  loadNextCustomer();
+}
+
+// ============================================================================
 // 8. RED SOLAR, ESTADIO PENALES, VÁLVULAS, CEMENTERIO Y RÍO (Gráficos)
 // ============================================================================
 function runSolarGridGame(modalEl, building, onComplete) {
@@ -1513,21 +1941,124 @@ function runSolarGridGame(modalEl, building, onComplete) {
   render();
 }
 
+function playPenaltySfx(type) {
+  if (musicEngine && musicEngine.muted) return;
+  try {
+    const ac = musicEngine.getContext();
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state !== 'running') return;
+    const now = ac.currentTime;
+    const wire = (osc, gain) => {
+      osc.connect(gain).connect(ac.destination);
+      osc.onended = () => {
+        try { osc.disconnect(); gain.disconnect(); } catch {}
+      };
+    };
+
+    if (type === 'kick') {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      wire(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (type === 'goal') {
+      // Pitazo + celebración brillante
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now + i * 0.07);
+        gain.gain.setValueAtTime(0.09, now + i * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+        wire(osc, gain);
+        osc.start(now + i * 0.07);
+        osc.stop(now + i * 0.07 + 0.24);
+      });
+    } else if (type === 'save' || type === 'miss') {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(type === 'save' ? 220 : 180, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.24);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      wire(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    } else if (type === 'whistle') {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2400, now);
+      osc.frequency.setValueAtTime(2750, now + 0.06);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      wire(osc, gain);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+  } catch {
+    // ignore audio errors
+  }
+}
+
 function runStadiumPenalties(modalEl, building, onComplete) {
+  const GOAL_TARGET = 3;
+  const MAX_KICKS = 5;
+
   let goals = 0;
+  let kicksTaken = 0;
   let rafId = null;
-  let aim = 0;
-  let keeperX = 160;
+  let phase = 'aim'; // 'aim' | 'power' | 'flight' | 'result' | 'over'
+  let aimX = 210;
+  let lockedAimX = 210;
+  let powerVal = 0.5; // 0..1 (zona verde ideal: 0.42..0.82, >0.88 se va por encima)
+  let lockedPower = 0.65;
+
+  let keeperX = 210;
   let keeperDir = 1;
+  let keeperState = 'idle'; // 'idle' | 'dive_left' | 'dive_right' | 'save' | 'beaten'
+  let keeperTargetX = 210;
+  let kickerRun = 0; // 0..1 animación carrera del cobrador
+
+  let flightT = 0;
+  let shotOutcome = ''; // 'goal' | 'save' | 'over'
+  let netRipple = 0;
+  let crowdCheerTimer = 0;
+  let resultTimer = 0;
+  let particles = [];
+
+  // Público pixel-art estático/animado en las graderías de Roldanillo
+  const crowd = [];
+  const crowdColors = ['#ef4444', '#facc15', '#38bdf8', '#22c55e', '#f97316', '#a855f7', '#ffffff'];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 24; col++) {
+      crowd.push({
+        x: 24 + col * 16.5 + (row % 2) * 6,
+        y: 38 + row * 12,
+        shirt: crowdColors[(col * 3 + row * 5) % crowdColors.length],
+        phase: (col * 0.7 + row * 1.3)
+      });
+    }
+  }
 
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
-      <div class="dlg-head"><strong>⚽ ${building.name} — Penales Solidarios</strong><span class="badge" id="pen-score">Goles: 0/3</span></div>
-      <canvas id="pen-canvas" width="360" height="190" style="background:#15803d;border-radius:8px;border:2px solid #fff;margin:10px 0;"></canvas>
-      <p id="pen-fb" class="muted" style="margin:4px 0 10px;">Toca "¡PATEAR!" cuando la mira esquive al arquero</p>
+    <div class="dlg-box" style="max-width:520px;width:96vw;text-align:center;">
+      <div class="dlg-head">
+        <strong>⚽ ${building.name} — Penales Solidarios</strong>
+        <span class="badge" id="pen-score">Goles: 0/${GOAL_TARGET} • Tiros: 0/${MAX_KICKS}</span>
+      </div>
+      <canvas id="pen-canvas" width="420" height="252" style="width:100%;max-width:460px;height:auto;border-radius:10px;border:2px solid #ffd166;margin:8px auto;display:block;"></canvas>
+      <p id="pen-fb" class="muted" style="margin:4px 0 10px;min-height:18px;font-weight:600;color:#fef08a;">1️⃣ Toca FIJAR PUNTERÍA cuando la mira esquive al arquero</p>
       <div style="display:flex;gap:8px;">
-        <button id="pen-shoot" class="btn" style="flex:1;background:#10b981;color:#111;font-weight:800;">⚽ ¡PATEAR!</button>
+        <button id="pen-shoot" class="btn" style="flex:1;background:#10b981;color:#0f172a;font-weight:900;padding:10px;font-size:14px;">🎯 FIJAR PUNTERÍA</button>
         <button id="mg-exit" class="btn-small">Salir</button>
       </div>
     </div>`;
@@ -1536,39 +2067,371 @@ function runStadiumPenalties(modalEl, building, onComplete) {
   const cx = c.getContext('2d');
   const scoreEl = modalEl.querySelector('#pen-score');
   const fbEl = modalEl.querySelector('#pen-fb');
+  const shootBtn = modalEl.querySelector('#pen-shoot');
 
-  const tick = (t) => {
-    aim = 180 + Math.sin(t * 0.0045) * 115;
-    keeperX += keeperDir * 2.4;
-    if (keeperX < 95 || keeperX > 265) keeperDir *= -1;
+  const GOAL_L = 82;
+  const GOAL_R = 338;
+  const GOAL_T = 74;
+  const GOAL_B = 152;
+  const BALL_START_X = 210;
+  const BALL_START_Y = 222;
 
-    cx.fillStyle = '#15803d'; cx.fillRect(0, 0, 360, 190);
-    cx.strokeStyle = '#ffffff'; cx.lineWidth = 4; cx.strokeRect(55, 22, 250, 76);
-    cx.fillStyle = '#f59e0b'; cx.fillRect(keeperX - 18, 56, 36, 38);
-    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(keeperX, 48, 8, 0, Math.PI * 2); cx.fill();
-    cx.strokeStyle = '#fef08a'; cx.lineWidth = 3; cx.beginPath(); cx.arc(aim, 62, 11, 0, Math.PI * 2); cx.stroke();
-    cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(180, 165, 11, 0, Math.PI * 2); cx.fill();
+  function spawnParticles(x, y, count, palette, speed = 75) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 20 + Math.random() * speed;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 35,
+        color: palette[i % palette.length],
+        size: 2.5 + Math.random() * 2.5,
+        life: 0.45 + Math.random() * 0.45
+      });
+    }
+  }
+
+  function resetKick() {
+    phase = 'aim';
+    keeperState = 'idle';
+    kickerRun = 0;
+    flightT = 0;
+    shootBtn.textContent = '🎯 FIJAR PUNTERÍA';
+    shootBtn.style.background = '#10b981';
+    fbEl.textContent = '1️⃣ Toca FIJAR PUNTERÍA cuando la mira esquive al arquero';
+    playPenaltySfx('whistle');
+  }
+
+  function resetMatch() {
+    goals = 0;
+    kicksTaken = 0;
+    keeperX = 210;
+    particles = [];
+    scoreEl.textContent = `Goles: 0/${GOAL_TARGET} • Tiros: 0/${MAX_KICKS}`;
+    resetKick();
+  }
+
+  let lastTs = performance.now();
+  const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+
+    // 1. Lógica por fase
+    if (phase === 'aim') {
+      const aimSpeed = 0.0038 + goals * 0.00055;
+      aimX = 210 + Math.sin(now * aimSpeed) * 116;
+      const kSpd = 95 + goals * 24;
+      keeperX += keeperDir * kSpd * dt;
+      if (keeperX < GOAL_L + 36) { keeperX = GOAL_L + 36; keeperDir = 1; }
+      if (keeperX > GOAL_R - 36) { keeperX = GOAL_R - 36; keeperDir = -1; }
+    } else if (phase === 'power') {
+      powerVal = 0.5 + 0.5 * Math.sin(now * 0.0075);
+      const kSpd = 105 + goals * 24;
+      keeperX += keeperDir * kSpd * dt;
+      if (keeperX < GOAL_L + 36) { keeperX = GOAL_L + 36; keeperDir = 1; }
+      if (keeperX > GOAL_R - 36) { keeperX = GOAL_R - 36; keeperDir = -1; }
+    } else if (phase === 'flight') {
+      kickerRun = Math.min(1, kickerRun + dt * 5);
+      flightT = Math.min(1, flightT + dt * 1.9);
+      // El arquero se lanza hacia su objetivo
+      keeperX += (keeperTargetX - keeperX) * Math.min(1, dt * 7.5);
+      if (flightT >= 1) {
+        phase = 'result';
+        resultTimer = 1.35;
+        kicksTaken++;
+        if (shotOutcome === 'goal') {
+          goals++;
+          netRipple = 1;
+          crowdCheerTimer = 1.4;
+          keeperState = 'beaten';
+          playPenaltySfx('goal');
+          spawnParticles(lockedAimX, GOAL_T + 38, 22, ['#ffd166', '#22c55e', '#38bdf8', '#f43f5e', '#ffffff'], 110);
+          fbEl.textContent = `🥅 ¡GOLAZO EN ROLDANILLO! (${goals}/${GOAL_TARGET})`;
+        } else if (shotOutcome === 'over') {
+          playPenaltySfx('miss');
+          fbEl.textContent = '😬 ¡Demasiada potencia! Se fue por encima del travesaño.';
+        } else {
+          keeperState = 'save';
+          playPenaltySfx('save');
+          spawnParticles(keeperX, GOAL_T + 44, 12, ['#ffffff', '#ffd166', '#94a3b8'], 70);
+          fbEl.textContent = '🧤 ¡Atajadón del arquero! Busca el espacio libre.';
+        }
+        scoreEl.textContent = `Goles: ${goals}/${GOAL_TARGET} • Tiros: ${kicksTaken}/${MAX_KICKS}`;
+      }
+    } else if (phase === 'result') {
+      netRipple = Math.max(0, netRipple - dt * 1.4);
+      crowdCheerTimer = Math.max(0, crowdCheerTimer - dt);
+      resultTimer -= dt;
+      if (resultTimer <= 0) {
+        if (goals >= GOAL_TARGET) {
+          stop();
+          modalEl.classList.add('hidden');
+          onComplete({ won: true, score: goals });
+          return;
+        }
+        if (kicksTaken >= MAX_KICKS) {
+          phase = 'over';
+          fbEl.textContent = `⏱️ Serie terminada (${goals}/${GOAL_TARGET} goles). ¡Inténtalo de nuevo!`;
+          shootBtn.textContent = '🔄 REINTENTAR TANDA';
+          shootBtn.style.background = '#f59e0b';
+        } else {
+          resetKick();
+        }
+      }
+    }
+
+    // Partículas (césped, polvo, confeti)
+    for (const p of particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 180 * dt;
+      p.life -= dt;
+    }
+    particles = particles.filter((p) => p.life > 0);
+
+    // 2. Renderizar Estadio Municipal de Roldanillo
+    // Cielo del Valle y montañas al fondo
+    const sky = cx.createLinearGradient(0, 0, 0, 74);
+    sky.addColorStop(0, '#0284c7');
+    sky.addColorStop(1, '#7dd3fc');
+    cx.fillStyle = sky;
+    cx.fillRect(0, 0, 420, 76);
+
+    cx.fillStyle = '#15803d';
+    cx.beginPath();
+    cx.moveTo(0, 52); cx.lineTo(75, 22); cx.lineTo(160, 40); cx.lineTo(255, 18); cx.lineTo(345, 36); cx.lineTo(420, 24); cx.lineTo(420, 76); cx.lineTo(0, 76);
+    cx.closePath();
+    cx.fill();
+
+    // Torres de iluminación del estadio
+    for (const lx of [28, 392]) {
+      cx.fillStyle = '#475569';
+      cx.fillRect(lx - 2, 10, 4, 48);
+      cx.fillStyle = '#fef08a';
+      cx.fillRect(lx - 10, 8, 20, 8);
+    }
+
+    // Graderías con público pixel-art animado
+    cx.fillStyle = '#334155';
+    cx.fillRect(10, 32, 400, 46);
+    cx.fillStyle = '#475569';
+    cx.fillRect(10, 44, 400, 3);
+    cx.fillRect(10, 57, 400, 3);
+    for (const sp of crowd) {
+      const jump = crowdCheerTimer > 0
+        ? Math.abs(Math.sin(now * 0.02 + sp.phase)) * 6
+        : Math.sin(now * 0.004 + sp.phase) > 0.7 ? 1.5 : 0;
+      cx.fillStyle = sp.shirt;
+      cx.fillRect(sp.x - 3, sp.y - jump, 6, 6);
+      cx.fillStyle = '#e6b48a';
+      cx.fillRect(sp.x - 2, sp.y - 4 - jump, 4, 4);
+    }
+    // Valla publicitaria "ROLDANILLO — PUEBLO MÁGICO"
+    cx.fillStyle = '#0f172a';
+    cx.fillRect(10, 72, 400, 14);
+    cx.fillStyle = '#ffd166';
+    cx.font = 'bold 8px monospace';
+    cx.textAlign = 'center';
+    cx.fillText('★ ESTADIO MUNICIPAL DE ROLDANILLO • I LOVE ROLDA ★', 210, 82);
+
+    // Césped con franjas de corte profesional
+    for (let i = 0; i < 6; i++) {
+      cx.fillStyle = i % 2 === 0 ? '#16a34a' : '#15803d';
+      cx.fillRect(0, 86 + i * 28, 420, 28);
+    }
+    // Líneas del área penal y punto penal
+    cx.strokeStyle = 'rgba(255,255,255,0.85)';
+    cx.lineWidth = 2;
+    cx.strokeRect(42, 148, 336, 94);
+    cx.beginPath();
+    cx.arc(210, 222, 4, 0, Math.PI * 2);
+    cx.fillStyle = '#ffffff';
+    cx.fill();
+
+    // Arco con malla (y efecto onda si hay gol)
+    const rip = netRipple > 0 ? Math.sin(now * 0.05) * 5 * netRipple : 0;
+    cx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+    cx.fillRect(GOAL_L + 4, GOAL_T + 4, GOAL_R - GOAL_L - 8, GOAL_B - GOAL_T - 4);
+    cx.strokeStyle = 'rgba(255,255,255,0.45)';
+    cx.lineWidth = 1;
+    for (let nx = GOAL_L + 12; nx < GOAL_R; nx += 14) {
+      cx.beginPath();
+      cx.moveTo(nx, GOAL_T);
+      cx.quadraticCurveTo(nx + rip, (GOAL_T + GOAL_B) / 2, nx, GOAL_B);
+      cx.stroke();
+    }
+    for (let ny = GOAL_T + 12; ny < GOAL_B; ny += 12) {
+      cx.beginPath();
+      cx.moveTo(GOAL_L, ny);
+      cx.quadraticCurveTo(210, ny + rip, GOAL_R, ny);
+      cx.stroke();
+    }
+    // Postes y travesaño blancos
+    cx.strokeStyle = '#ffffff';
+    cx.lineWidth = 5;
+    cx.beginPath();
+    cx.moveTo(GOAL_L, GOAL_B);
+    cx.lineTo(GOAL_L, GOAL_T);
+    cx.lineTo(GOAL_R, GOAL_T);
+    cx.lineTo(GOAL_R, GOAL_B);
+    cx.stroke();
+
+    // Arquero animado (salto/atajada/derrota)
+    cx.save();
+    const kBounce = keeperState === 'idle' ? Math.abs(Math.sin(now * 0.01)) * 3 : 0;
+    cx.translate(keeperX, GOAL_B - 20 - kBounce);
+    if (keeperState === 'dive_left') cx.rotate(-0.65);
+    else if (keeperState === 'dive_right') cx.rotate(0.65);
+    else if (keeperState === 'beaten') cx.translate(0, 8);
+    // Sombra
+    cx.fillStyle = 'rgba(0,0,0,0.3)';
+    cx.beginPath(); cx.ellipse(0, 22, 16, 4, 0, 0, Math.PI * 2); cx.fill();
+    // Piernas y shorts
+    cx.fillStyle = '#0f172a';
+    cx.fillRect(-9, 6, 7, 14);
+    cx.fillRect(2, 6, 7, 14);
+    // Camiseta naranja/dorada del arquero
+    cx.fillStyle = '#f59e0b';
+    cx.fillRect(-13, -14, 26, 22);
+    // Brazos extendidos con guantes verdes
+    cx.fillStyle = '#f59e0b';
+    cx.fillRect(-23, -12, 10, 7);
+    cx.fillRect(13, -12, 10, 7);
+    cx.fillStyle = '#4ade80';
+    cx.fillRect(-27, -13, 6, 9);
+    cx.fillRect(21, -13, 6, 9);
+    // Cabeza
+    cx.fillStyle = '#d4955a';
+    cx.beginPath(); cx.arc(0, -21, 8, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#1e293b';
+    cx.fillRect(-7, -29, 14, 5);
+    cx.restore();
+
+    // Mira de puntería (visible en fases aim y power)
+    if (phase === 'aim' || phase === 'power') {
+      const drawAimX = phase === 'aim' ? aimX : lockedAimX;
+      const drawAimY = phase === 'power' ? GOAL_B - 12 - powerVal * 78 : GOAL_T + 38;
+      cx.strokeStyle = phase === 'aim' ? '#fef08a' : '#4ade80';
+      cx.lineWidth = 2.5;
+      cx.beginPath(); cx.arc(drawAimX, drawAimY, 12, 0, Math.PI * 2); cx.stroke();
+      cx.beginPath();
+      cx.moveTo(drawAimX - 16, drawAimY); cx.lineTo(drawAimX + 16, drawAimY);
+      cx.moveTo(drawAimX, drawAimY - 16); cx.lineTo(drawAimX, drawAimY + 16);
+      cx.stroke();
+    }
+
+    // Cobrador personalizado (jugador) detrás del balón
+    drawLuciCharacter(cx, 178 + kickerRun * 20, 232 - kickerRun * 6, {
+      walkPhase: kickerRun * 8,
+      facing: 'up',
+      moving: kickerRun > 0 && kickerRun < 1,
+      scale: 0.92
+    });
+
+    // Balón con curva parabólica, giro y sombra
+    let bx = BALL_START_X;
+    let by = BALL_START_Y;
+    let bScale = 1;
+    let bShadowY = BALL_START_Y + 8;
+    if (phase === 'flight' || phase === 'result') {
+      const t = flightT;
+      const endX = lockedAimX;
+      const endY = shotOutcome === 'over' ? GOAL_T - 26 : GOAL_B - 14 - lockedPower * 62;
+      bx = BALL_START_X + (endX - BALL_START_X) * t;
+      const arc = Math.sin(t * Math.PI) * (24 + lockedPower * 32);
+      by = BALL_START_Y + (endY - BALL_START_Y) * t - arc;
+      bShadowY = BALL_START_Y + (Math.min(GOAL_B, endY + 12) - BALL_START_Y) * t + 6;
+      bScale = 1 - t * 0.42;
+    }
+    cx.fillStyle = 'rgba(0,0,0,0.32)';
+    cx.beginPath(); cx.ellipse(bx, bShadowY, 10 * bScale, 3.5 * bScale, 0, 0, Math.PI * 2); cx.fill();
+    cx.save();
+    cx.translate(bx, by);
+    cx.rotate(flightT * 9);
+    cx.fillStyle = '#ffffff';
+    cx.beginPath(); cx.arc(0, 0, 10 * bScale, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#0f172a';
+    cx.lineWidth = 1.4;
+    cx.stroke();
+    cx.fillStyle = '#0f172a';
+    cx.beginPath(); cx.arc(0, 0, 3.5 * bScale, 0, Math.PI * 2); cx.fill();
+    cx.restore();
+
+    // Barra de potencia (en fase 'power')
+    if (phase === 'power') {
+      const barX = 368;
+      const barY = 96;
+      const barH = 128;
+      cx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      cx.beginPath(); cx.roundRect(barX - 4, barY - 18, 36, barH + 26, 6); cx.fill();
+      cx.fillStyle = '#ffffff';
+      cx.font = 'bold 8px monospace';
+      cx.textAlign = 'center';
+      cx.fillText('POT', barX + 14, barY - 6);
+
+      // Zonas: Rojo arriba (muy alto), Verde ideal en medio, Amarillo abajo (suave)
+      cx.fillStyle = '#ef4444'; cx.fillRect(barX + 4, barY, 20, barH * 0.14);
+      cx.fillStyle = '#22c55e'; cx.fillRect(barX + 4, barY + barH * 0.14, 20, barH * 0.56);
+      cx.fillStyle = '#facc15'; cx.fillRect(barX + 4, barY + barH * 0.70, 20, barH * 0.30);
+
+      // Indicador móvil
+      const markerY = barY + barH * (1 - powerVal);
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(barX, markerY - 2.5, 28, 5);
+    }
+
+    // Partículas
+    for (const p of particles) {
+      cx.fillStyle = p.color;
+      cx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
 
     rafId = requestAnimationFrame(tick);
   };
   rafId = requestAnimationFrame(tick);
+  playPenaltySfx('whistle');
 
   const stop = () => { if (rafId) cancelAnimationFrame(rafId); };
-  modalEl.querySelector('#pen-shoot').onclick = () => {
-    if (Math.abs(aim - keeperX) > 28) {
-      goals++;
-      fbEl.textContent = `🥅 ¡GOLAZO! (${goals}/3)`;
-    } else {
-      fbEl.textContent = '🧤 ¡Atajó el arquero! Intenta de nuevo.';
-    }
-    scoreEl.textContent = `Goles: ${goals}/3`;
-    if (goals >= 3) {
-      stop();
-      modalEl.classList.add('hidden');
-      onComplete({ won: true, score: goals });
+
+  shootBtn.onclick = () => {
+    if (phase === 'aim') {
+      lockedAimX = aimX;
+      phase = 'power';
+      shootBtn.textContent = '⚽ ¡PATEAR AHORA!';
+      shootBtn.style.background = '#facc15';
+      fbEl.textContent = '2️⃣ ¡Detén la barra de potencia en la zona VERDE para disparar!';
+    } else if (phase === 'power') {
+      lockedPower = powerVal;
+      phase = 'flight';
+      flightT = 0;
+      kickerRun = 0.25;
+      playPenaltySfx('kick');
+      spawnParticles(BALL_START_X, BALL_START_Y + 4, 10, ['#22c55e', '#86efac', '#d4a373'], 65);
+
+      // Decidir salto del arquero y resultado justo según puntería y potencia
+      const reactionError = (Math.random() - 0.5) * 48;
+      keeperTargetX = Math.max(GOAL_L + 30, Math.min(GOAL_R - 30, keeperX + (lockedAimX - keeperX) * 0.45 + reactionError));
+      keeperState = keeperTargetX < keeperX - 10 ? 'dive_left' : keeperTargetX > keeperX + 10 ? 'dive_right' : 'idle';
+
+      if (lockedPower > 0.87) {
+        shotOutcome = 'over';
+      } else {
+        const reach = lockedPower < 0.32 ? 40 : 28;
+        shotOutcome = Math.abs(lockedAimX - keeperTargetX) > reach ? 'goal' : 'save';
+      }
+      shootBtn.textContent = '⚽ ¡En vuelo...!';
+    } else if (phase === 'over') {
+      resetMatch();
     }
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { stop(); modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+
+  modalEl.querySelector('#mg-exit').onclick = () => {
+    stop();
+    modalEl.classList.add('hidden');
+    onComplete({ won: false, exited: true });
+  };
 }
 
 // ============================================================================
@@ -1726,6 +2589,7 @@ function runCellTechRepairGame(modalEl, building, onComplete) {
   startStep();
 
   const tick = () => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     if (sparkTimer > 0) sparkTimer = Math.max(0, sparkTimer - 0.016);
     const cur = tasks[step] || tasks[0];
 
@@ -1994,6 +2858,7 @@ function runFuelBarrelsGame(modalEl, building, onComplete) {
 
   let lastT = performance.now();
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     if (!lost) {
@@ -2153,6 +3018,7 @@ function runCemeteryFlowersGame(modalEl, building, onComplete) {
   const fbEl = modalEl.querySelector('#cem-fb');
 
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
 
@@ -2312,6 +3178,7 @@ function runRiverEcoGame(modalEl, building, onComplete) {
   let lastT = performance.now();
 
   const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     cx.fillStyle = '#0284c7'; cx.fillRect(0, 0, 380, 175);
@@ -2403,6 +3270,13 @@ export function launchCustomMinigame(type, modalEl, building, onComplete) {
       controls: 'Toca la pieza dañada para retirarla • Selecciona repuesto a la derecha • Pulsa 🔄 Alinear • Toca el celular para instalar.',
       run: () => runCellTechRepairGame(modalEl, building, onComplete)
     },
+    agro_counter: {
+      title: `${building.name} — Mostrador de Insumos Agrícolas y Pecuarios`,
+      icon: '🌾',
+      goal: 'Atiende uno por uno a 5 productores del campo despachando sus 2 o 3 artículos de Pecuario (Heno, Concentrado, Medicina Veterinaria) y Agrícola (Abono 15-15-15, Orgánico Sólido, Fertilizante Orgánico Líquido, Manguera de Riego), reabastece estantes cuando se agoten y entrega la devuelta exacta en caja.',
+      controls: 'Toca los insumos en cada estantería para ponerlos en el mostrador, toca un estante vacío para reponer stock y elige la devuelta correcta para cerrar cada compra.',
+      run: () => runAgroCounterGame(modalEl, building, onComplete)
+    },
     solar_grid: {
       title: `${building.name} — Red Solar RoldaNet`,
       icon: '☀️',
@@ -2420,8 +3294,8 @@ export function launchCustomMinigame(type, modalEl, building, onComplete) {
     stadium: {
       title: 'Estadio Municipal — Penales Solidarios',
       icon: '⚽',
-      goal: 'Anota 3 goles de penal esquivando al arquero.',
-      controls: 'Toca ¡PATEAR! cuando la mira esté libre del arquero.',
+      goal: 'Anota 3 goles de penal en 5 cobros ante el público de Roldanillo: fija la puntería esquivando al arquero y controla la barra de potencia en la zona verde.',
+      controls: '1° toque: Fijar puntería • 2° toque: Disparar con la potencia adecuada (¡cuidado de no volarla!).',
       run: () => runStadiumPenalties(modalEl, building, onComplete)
     },
     fuel_barrels: {

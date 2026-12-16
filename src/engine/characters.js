@@ -1,3 +1,26 @@
+import { DEFAULT_PLAYER_PROFILE, normalizePlayerProfile } from './saveSystem.js';
+
+let activePlayerProfile = { ...DEFAULT_PLAYER_PROFILE };
+
+export function setActivePlayerProfile(profile) {
+  activePlayerProfile = normalizePlayerProfile(profile);
+}
+
+export function getActivePlayerProfile() {
+  return activePlayerProfile;
+}
+
+function shadeHex(hex, percent) {
+  const clean = (hex || '#888888').replace('#', '');
+  if (clean.length !== 6) return hex || '#888888';
+  const num = parseInt(clean, 16);
+  const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+  const r = clamp(((num >> 16) & 255) + (255 * percent) / 100);
+  const g = clamp(((num >> 8) & 255) + (255 * percent) / 100);
+  const b = clamp((num & 255) + (255 * percent) / 100);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
 function fillRoundHead(ctx, cx, cy, rx, ry, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -37,12 +60,14 @@ function drawNaturalSideEye(ctx, ex, ey) {
 }
 
 /**
- * Dibuja la cola de caballo natural de Luci de perfil (anclada a la nuca, curvada hacia atrás y abajo)
- * con su moña púrpura nítida en la base.
+ * Dibuja la cola de caballo natural del personaje femenino de perfil.
  */
-function drawSidePonytail(ctx, anchorX, anchorY, bounce = 0) {
-  // Mechón principal de cabello negro cayendo naturalmente hacia atrás y abajo
-  ctx.fillStyle = '#141414';
+function drawSidePonytail(ctx, anchorX, anchorY, bounce = 0, hairColor = '#141414', tieColor = '#7b2cbf') {
+  const hairHighlight = shadeHex(hairColor, 14);
+  const tieLight = shadeHex(tieColor, 22);
+
+  // Mechón principal cayendo naturalmente hacia atrás y abajo
+  ctx.fillStyle = hairColor;
   ctx.beginPath();
   ctx.moveTo(anchorX, anchorY - 1);
   ctx.quadraticCurveTo(anchorX - 7, anchorY - 2 + bounce * 0.4, anchorX - 9.5, anchorY + 5 + bounce);
@@ -52,21 +77,45 @@ function drawSidePonytail(ctx, anchorX, anchorY, bounce = 0) {
   ctx.fill();
 
   // Brillo sutil del cabello
-  ctx.fillStyle = '#2d2d34';
   ctx.beginPath();
   ctx.moveTo(anchorX - 2, anchorY + 0.5);
   ctx.quadraticCurveTo(anchorX - 6.5, anchorY + 1.5 + bounce * 0.4, anchorX - 7.5, anchorY + 7 + bounce * 0.8);
   ctx.lineWidth = 1.2;
-  ctx.strokeStyle = '#333642';
+  ctx.strokeStyle = hairHighlight;
   ctx.stroke();
 
-  // Moña / coletero púrpura anclado en la unión con la cabeza
-  ctx.fillStyle = '#7b2cbf';
+  // Moña / coletero anclado en la unión con la cabeza
+  ctx.fillStyle = tieColor;
   ctx.beginPath();
   ctx.ellipse(anchorX - 0.5, anchorY + 0.5, 2.4, 3.0, 0.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#c77dff';
+  ctx.fillStyle = tieLight;
   ctx.fillRect(anchorX - 1.5, anchorY - 1, 1.5, 1.5);
+}
+
+/**
+ * Dibuja peinado corto juvenil (niño) visto de perfil.
+ */
+function drawBoySideHair(ctx, headX, headY, hairColor = '#141414') {
+  const hairHighlight = shadeHex(hairColor, 12);
+  ctx.fillStyle = hairColor;
+  // Casquete superior con volumen y flequillo al frente
+  ctx.beginPath();
+  ctx.ellipse(headX - 0.5, headY - 5.2, 9.5, 5.0, -0.06, 0, Math.PI * 2);
+  ctx.fill();
+  // Nuca y patilla corta
+  ctx.fillRect(headX - 9.2, headY - 5.5, 5.6, 8.2);
+  ctx.fillRect(headX - 4.2, headY - 4.5, 2.6, 5.2);
+  // Mechón frontal estilizado
+  ctx.beginPath();
+  ctx.moveTo(headX + 2, headY - 9.5);
+  ctx.lineTo(headX + 10.2, headY - 6.8);
+  ctx.lineTo(headX + 6.5, headY - 4.2);
+  ctx.closePath();
+  ctx.fill();
+  // Brillo sutil
+  ctx.fillStyle = hairHighlight;
+  ctx.fillRect(headX - 3, headY - 8.5, 6, 1.6);
 }
 
 export function drawLuciCharacter(
@@ -83,9 +132,27 @@ export function drawLuciCharacter(
     inAir = false,
     vy = 0,
     turbo = false,
-    scale = 1.36
+    scale = 1.36,
+    profile = null
   } = {}
 ) {
+  const prof = profile ? normalizePlayerProfile(profile) : activePlayerProfile;
+  const isBoy = prof.gender === 'boy';
+  const skin = prof.skinColor || '#d4955a';
+  const skinDark = shadeHex(skin, -10);
+  const hair = prof.hairColor || '#141414';
+  const hairLight = shadeHex(hair, 14);
+  const jacket = prof.clothesColor || '#0d2b45';
+  const jacketLight = shadeHex(jacket, 11);
+  const jacketDark = shadeHex(jacket, -10);
+  const shirt = prof.accentColor || '#ff758f';
+  const pants = prof.pantsColor || '#2b4c7e';
+  const pantsDark = shadeHex(pants, -10);
+  const shoes = prof.shoesColor || '#6a1b9a';
+  const shoesDark = shadeHex(shoes, -12);
+  const packDark = isBoy ? shadeHex(jacket, -14) : '#5a189a';
+  const packLight = isBoy ? shadeHex(shirt, -4) : '#9d4edd';
+
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
   ctx.scale(scale, scale);
@@ -101,16 +168,16 @@ export function drawLuciCharacter(
   const stride = moving ? Math.sin(walkPhase * (turbo ? 1.25 : 1.0)) : 0;
   const bob = moving && !crouching && !inAir ? Math.abs(Math.sin(walkPhase)) * -1.8 : 0;
 
-  // --- MODO AGACHADA (Pose real en cuclillas, baja y proporcionada) ---
+  // --- MODO AGACHADO/A (Pose real en cuclillas, baja y proporcionada) ---
   if (crouching) {
     if (facing === 'left') ctx.scale(-1, 1);
 
-    // Piernas dobladas + tenis púrpura
-    ctx.fillStyle = '#2b4c7e';
+    // Piernas dobladas + tenis
+    ctx.fillStyle = pants;
     ctx.fillRect(-8, 6, 11, 5);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(2, 7, 5, 6);
-    ctx.fillStyle = '#6a1b9a';
+    ctx.fillStyle = shoes;
     ctx.fillRect(-7, 12, 8, 4);
     ctx.fillRect(2, 12, 8, 4);
     ctx.fillStyle = '#ffffff';
@@ -118,39 +185,45 @@ export function drawLuciCharacter(
     ctx.fillRect(2, 15, 8, 1.5);
 
     // Morral escolar inclinado atrás
-    ctx.fillStyle = '#5a189a';
+    ctx.fillStyle = packDark;
     ctx.fillRect(-15, -7, 8, 13);
-    ctx.fillStyle = '#9d4edd';
+    ctx.fillStyle = packLight;
     ctx.fillRect(-14, -5, 6, 6);
 
     // Torso agachado
-    ctx.fillStyle = '#0d2b45';
+    ctx.fillStyle = jacket;
     ctx.fillRect(-8, -5, 14, 11);
-    ctx.fillStyle = '#ff758f';
+    ctx.fillStyle = shirt;
     ctx.fillRect(1, -4, 5, 9);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(2, -1, 3, 2);
 
     // Brazo apoyado abajo
-    ctx.fillStyle = '#1b4965';
+    ctx.fillStyle = jacketLight;
     ctx.fillRect(0, 1, 4.5, 7);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(0.5, 8, 3.8, 3);
 
-    // Cola de caballo natural en cuclillas
-    drawSidePonytail(ctx, -4.5, -13, 0.5);
+    // Cabello trasero (cola si es niña)
+    if (!isBoy) {
+      drawSidePonytail(ctx, -4.5, -13, 0.5, hair, shoes);
+    }
 
     // Cabeza redondeada bien baja
-    fillRoundHead(ctx, 4, -12, 8.8, 8.8, '#d4955a');
-    ctx.fillStyle = '#141414';
-    ctx.beginPath();
-    ctx.ellipse(2.5, -17, 9.2, 4.8, -0.1, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(-5, -17, 4.5, 8);
+    fillRoundHead(ctx, 4, -12, 8.8, 8.8, skin);
+    if (isBoy) {
+      drawBoySideHair(ctx, 4, -12, hair);
+    } else {
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.ellipse(2.5, -17, 9.2, 4.8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-5, -17, 4.5, 8);
+    }
 
     // Ojo perfil natural y sonrisa
     drawNaturalSideEye(ctx, 8.2, -12.5);
-    ctx.fillStyle = '#e07a5f';
+    ctx.fillStyle = 'rgba(224, 122, 95, 0.6)';
     ctx.fillRect(6.5, -10, 2.2, 1.4);
     ctx.fillStyle = '#b54434';
     ctx.fillRect(7.5, -7.8, 3.5, 1.5);
@@ -166,59 +239,67 @@ export function drawLuciCharacter(
     const armL = onLadder ? -Math.sin(walkPhase) * 5.2 : -stride * 2.5;
     const armR = onLadder ? Math.sin(walkPhase) * 5.2 : stride * 2.5;
 
-    // Piernas + tenis púrpura
-    ctx.fillStyle = '#d4955a';
+    // Piernas + tenis
+    ctx.fillStyle = isBoy ? pants : skin;
     ctx.fillRect(-5.5, 4 + legL * 0.45, 3.8, 9);
     ctx.fillRect(1.7, 4 + legR * 0.45, 3.8, 9);
-    ctx.fillStyle = '#6a1b9a';
+    ctx.fillStyle = shoes;
     ctx.fillRect(-6.5, 11 + legL * 0.45, 5.5, 4.5);
     ctx.fillRect(1, 11 + legR * 0.45, 5.5, 4.5);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-6.5, 14 + legL * 0.45, 5.5, 1.8);
     ctx.fillRect(1, 14 + legR * 0.45, 5.5, 1.8);
 
-    // Shorts mezclilla
-    ctx.fillStyle = '#2b4c7e';
+    // Shorts / Pantalón
+    ctx.fillStyle = pants;
     ctx.fillRect(-7, -1 + bob, 14, 7);
 
     // Brazos a los lados
-    ctx.fillStyle = '#0d2b45';
+    ctx.fillStyle = jacket;
     ctx.fillRect(-10.5, -13 + bob + armL * 0.5, 3.8, 10.5);
     ctx.fillRect(6.7, -13 + bob + armR * 0.5, 3.8, 10.5);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(-10.5, -2.5 + bob + armL * 0.5, 3.8, 3);
     ctx.fillRect(6.7, -2.5 + bob + armR * 0.5, 3.8, 3);
 
-    // Chaqueta azul turquí
-    ctx.fillStyle = '#0d2b45';
+    // Chaqueta / Sudadera
+    ctx.fillStyle = jacket;
     ctx.fillRect(-7.5, -14 + bob, 15, 14);
 
-    // Morral escolar púrpura
-    ctx.fillStyle = '#5a189a';
+    // Morral escolar
+    ctx.fillStyle = packDark;
     ctx.fillRect(-6.5, -13 + bob, 13, 13.5);
-    ctx.fillStyle = '#9d4edd';
+    ctx.fillStyle = packLight;
     ctx.fillRect(-4.8, -9 + bob, 9.6, 6.5);
     ctx.fillStyle = '#ffd166';
     ctx.fillRect(-1, -10 + bob, 2, 2);
 
-    // Cabeza de espalda con cabello negro y cola natural cayendo por la espalda
-    fillRoundHead(ctx, 0, -24 + bob, 9.2, 9.2, '#141414');
-    // Cola cayendo suavemente hacia la espalda (no flotando arriba)
-    ctx.fillStyle = '#141414';
-    ctx.beginPath();
-    ctx.moveTo(-2.5, -24 + bob);
-    ctx.quadraticCurveTo(0, -17 + bob, -2 + stride * 1.4, -12 + bob);
-    ctx.lineTo(2 + stride * 1.4, -12 + bob);
-    ctx.quadraticCurveTo(3.5, -17 + bob, 2.5, -24 + bob);
-    ctx.closePath();
-    ctx.fill();
-    // Moña púrpura nítida en la nuca
-    ctx.fillStyle = '#7b2cbf';
-    ctx.beginPath();
-    ctx.ellipse(0, -24.5 + bob, 3.2, 2.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#c77dff';
-    ctx.fillRect(-1.2, -25.5 + bob, 2.4, 1.4);
+    // Cabeza de espalda
+    fillRoundHead(ctx, 0, -24 + bob, 9.2, 9.2, hair);
+    if (isBoy) {
+      // Nuca descubierta sutil y brillo de cabello corto
+      ctx.fillStyle = skin;
+      ctx.fillRect(-4.5, -17.5 + bob, 9, 2.8);
+      ctx.fillStyle = hairLight;
+      ctx.fillRect(-4.5, -30 + bob, 9, 2.2);
+    } else {
+      // Cola cayendo suavemente hacia la espalda
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.moveTo(-2.5, -24 + bob);
+      ctx.quadraticCurveTo(0, -17 + bob, -2 + stride * 1.4, -12 + bob);
+      ctx.lineTo(2 + stride * 1.4, -12 + bob);
+      ctx.quadraticCurveTo(3.5, -17 + bob, 2.5, -24 + bob);
+      ctx.closePath();
+      ctx.fill();
+      // Moña en la nuca
+      ctx.fillStyle = shoes;
+      ctx.beginPath();
+      ctx.ellipse(0, -24.5 + bob, 3.2, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = shadeHex(shoes, 25);
+      ctx.fillRect(-1.2, -25.5 + bob, 2.4, 1.4);
+    }
 
     ctx.restore();
     return;
@@ -230,33 +311,33 @@ export function drawLuciCharacter(
     const legR = -stride * 4.2;
     const armAngle = moving ? stride * 0.14 : 0;
 
-    // Piernas + tenis púrpura
-    ctx.fillStyle = '#d4955a';
+    // Piernas + tenis
+    ctx.fillStyle = isBoy ? pants : skin;
     ctx.fillRect(-5.5, 4 + legL * 0.4, 3.8, 9);
     ctx.fillRect(1.7, 4 + legR * 0.4, 3.8, 9);
-    ctx.fillStyle = '#6a1b9a';
+    ctx.fillStyle = shoes;
     ctx.fillRect(-6.5, 11 + legL * 0.4, 5.5, 4.5);
     ctx.fillRect(1, 11 + legR * 0.4, 5.5, 4.5);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-6.5, 14 + legL * 0.4, 5.5, 1.8);
     ctx.fillRect(1, 14 + legR * 0.4, 5.5, 1.8);
 
-    // Shorts mezclilla
-    ctx.fillStyle = '#2b4c7e';
+    // Shorts / Pantalón
+    ctx.fillStyle = pants;
     ctx.fillRect(-7, -1 + bob, 14, 7);
 
     // Correas morral
-    ctx.fillStyle = '#5a189a';
+    ctx.fillStyle = packDark;
     ctx.fillRect(-8.5, -13 + bob, 2, 12);
     ctx.fillRect(6.5, -13 + bob, 2, 12);
 
-    // Camiseta rosa con franja blanca + chaqueta azul turquí abierta
-    ctx.fillStyle = '#ff758f';
+    // Camiseta + chaqueta abierta
+    ctx.fillStyle = shirt;
     ctx.fillRect(-6, -14 + bob, 12, 13);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-6, -10 + bob, 12, 2.8);
     ctx.fillRect(-6, -5 + bob, 12, 1.8);
-    ctx.fillStyle = '#0d2b45';
+    ctx.fillStyle = jacket;
     ctx.fillRect(-7.8, -14 + bob, 3.8, 13);
     ctx.fillRect(4, -14 + bob, 3.8, 13);
 
@@ -264,42 +345,62 @@ export function drawLuciCharacter(
     ctx.save();
     ctx.translate(-8.5, -12.5 + bob);
     ctx.rotate(armAngle);
-    ctx.fillStyle = '#1b4965';
+    ctx.fillStyle = jacketLight;
     ctx.fillRect(-2, 0, 3.6, 9.5);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(-2, 9.5, 3.6, 2.8);
     ctx.restore();
 
     ctx.save();
     ctx.translate(8.5, -12.5 + bob);
     ctx.rotate(-armAngle);
-    ctx.fillStyle = '#1b4965';
+    ctx.fillStyle = jacketLight;
     ctx.fillRect(-1.6, 0, 3.6, 9.5);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(-1.6, 9.5, 3.6, 2.8);
     ctx.restore();
 
-    // Sutil asomo lateral de la cola cayendo detrás de la oreja derecha + moña discreta (sin bulto alto)
-    ctx.fillStyle = '#141414';
-    ctx.beginPath();
-    ctx.ellipse(9.5, -20 + bob, 2.6, 5.2, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#9d4edd';
-    ctx.fillRect(7.2, -25.5 + bob, 3, 2.6);
+    // Asomo lateral de cola solo para niña
+    if (!isBoy) {
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.ellipse(9.5, -20 + bob, 2.6, 5.2, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = shoes;
+      ctx.fillRect(7.2, -25.5 + bob, 3, 2.6);
+    }
 
     // Cabeza redondeada
-    fillRoundHead(ctx, 0, -24 + bob, 9.2, 9.2, '#d4955a');
-    // Cabello y flequillo suave pegado a la cabeza
-    ctx.fillStyle = '#141414';
-    ctx.beginPath();
-    ctx.ellipse(0, -29 + bob, 9.6, 4.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(-9.5, -29 + bob, 2.8, 8.5);
-    ctx.fillRect(6.7, -29 + bob, 2.8, 8.5);
+    fillRoundHead(ctx, 0, -24 + bob, 9.2, 9.2, skin);
 
-    // Ojos naturales (no saltones) + mejillas + sonrisa amable
+    // Cabello frontal (Niño corto con copete vs Niña con flequillo y mechones laterales)
+    ctx.fillStyle = hair;
+    if (isBoy) {
+      ctx.beginPath();
+      ctx.ellipse(0, -29.5 + bob, 9.8, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-9.2, -29 + bob, 2.4, 5.2);
+      ctx.fillRect(6.8, -29 + bob, 2.4, 5.2);
+      // Copete corto juvenil
+      ctx.beginPath();
+      ctx.moveTo(-4, -33.5 + bob);
+      ctx.lineTo(1, -35.5 + bob);
+      ctx.lineTo(5.5, -32.2 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = hairLight;
+      ctx.fillRect(-3.5, -31.5 + bob, 7, 1.5);
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(0, -29 + bob, 9.6, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-9.5, -29 + bob, 2.8, 8.5);
+      ctx.fillRect(6.7, -29 + bob, 2.8, 8.5);
+    }
+
+    // Ojos naturales + mejillas + sonrisa amable
     drawNaturalFrontEyes(ctx, -23.5 + bob, 3.6);
-    ctx.fillStyle = '#e07a5f';
+    ctx.fillStyle = 'rgba(224, 122, 95, 0.55)';
     ctx.fillRect(-6.5, -20 + bob, 2.4, 1.5);
     ctx.fillRect(4.1, -20 + bob, 2.4, 1.5);
     ctx.fillStyle = '#b54434';
@@ -310,7 +411,6 @@ export function drawLuciCharacter(
   }
 
   // --- PERFIL IZQUIERDA / DERECHA (Explorador y Arcade 2D) ---
-  // Pivote anatómico real en cadera (0, 1+bob) y hombro (0, -12+bob)
   if (facing === 'left') ctx.scale(-1, 1);
 
   const lean = turbo && moving ? 0.09 : moving ? 0.03 : 0;
@@ -328,90 +428,100 @@ export function drawLuciCharacter(
   ctx.save();
   ctx.translate(0, 1 + bob);
   ctx.rotate(-gaitAngle);
-  ctx.fillStyle = '#24416b';
-  ctx.fillRect(-2.8, 0, 5.6, 5);
-  ctx.fillStyle = '#c48349';
-  ctx.fillRect(-2.0, 4.5, 4.0, 6.8);
-  ctx.fillStyle = '#5a189a';
+  ctx.fillStyle = pantsDark;
+  ctx.fillRect(-2.8, 0, 5.6, isBoy ? 11 : 5);
+  if (!isBoy) {
+    ctx.fillStyle = skinDark;
+    ctx.fillRect(-2.0, 4.5, 4.0, 6.8);
+  }
+  ctx.fillStyle = shoesDark;
   ctx.fillRect(-2.2, 10.5, 7.2, 3.8);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(-2.2, 13.3, 7.2, 1.5);
   ctx.restore();
 
-  // 2. Brazo trasero (pivota desde el hombro: y = -12 + bob, en fase opuesta a la pierna trasera)
+  // 2. Brazo trasero
   if (!carrying) {
     ctx.save();
     ctx.translate(0, -12 + bob);
     ctx.rotate(gaitAngle * 0.85);
-    ctx.fillStyle = '#0b2239';
+    ctx.fillStyle = jacketDark;
     ctx.fillRect(-1.8, 0, 3.6, 9);
-    ctx.fillStyle = '#c48349';
+    ctx.fillStyle = skinDark;
     ctx.fillRect(-1.7, 8.8, 3.4, 2.8);
     ctx.restore();
   }
 
   // 3. Morral escolar atrás
-  ctx.fillStyle = '#5a189a';
+  ctx.fillStyle = packDark;
   ctx.fillRect(-11, -13.5 + bob, 6.5, 13.5);
-  ctx.fillStyle = '#9d4edd';
+  ctx.fillStyle = packLight;
   ctx.fillRect(-10, -10.5 + bob, 4.5, 6.8);
 
-  // 4. Torso perfil: chaqueta azul turquí + camiseta rosa/blanco
-  ctx.fillStyle = '#0d2b45';
+  // 4. Torso perfil
+  ctx.fillStyle = jacket;
   ctx.fillRect(-5.5, -14 + bob, 10.5, 14.5);
-  ctx.fillStyle = '#ff758f';
+  ctx.fillStyle = shirt;
   ctx.fillRect(1, -13 + bob, 3.8, 12);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(1.8, -9 + bob, 3, 2.6);
 
-  // 5. Pierna delantera (pivota exactamente desde la cadera: y = 1 + bob)
+  // 5. Pierna delantera
   ctx.save();
   ctx.translate(0, 1 + bob);
   ctx.rotate(gaitAngle);
-  ctx.fillStyle = '#2b4c7e';
-  ctx.fillRect(-2.8, 0, 5.6, 5);
-  ctx.fillStyle = '#d4955a';
-  ctx.fillRect(-2.0, 4.5, 4.0, 6.8);
-  ctx.fillStyle = '#6a1b9a';
+  ctx.fillStyle = pants;
+  ctx.fillRect(-2.8, 0, 5.6, isBoy ? 11 : 5);
+  if (!isBoy) {
+    ctx.fillStyle = skin;
+    ctx.fillRect(-2.0, 4.5, 4.0, 6.8);
+  }
+  ctx.fillStyle = shoes;
   ctx.fillRect(-2.2, 10.5, 7.8, 3.8);
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(-2.2, 13.3, 7.8, 1.5);
   ctx.restore();
 
-  // 6. Brazo delantero (pivota exactamente desde el hombro: y = -12 + bob)
+  // 6. Brazo delantero
   if (carrying) {
-    ctx.fillStyle = '#1b4965';
+    ctx.fillStyle = jacketLight;
     ctx.fillRect(0.5, -12.5 + bob, 12.5, 3.8);
     ctx.fillRect(1.5, -8.5 + bob, 11.5, 3.6);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(12.5, -12.5 + bob, 3.5, 3.8);
     ctx.fillRect(12.5, -8.5 + bob, 3.5, 3.6);
   } else {
     ctx.save();
     ctx.translate(0, -12 + bob);
     ctx.rotate(-gaitAngle * 0.85);
-    ctx.fillStyle = '#1b4965';
+    ctx.fillStyle = jacketLight;
     ctx.fillRect(-1.8, 0, 3.8, 9.2);
-    ctx.fillStyle = '#d4955a';
+    ctx.fillStyle = skin;
     ctx.fillRect(-1.7, 9.0, 3.5, 2.8);
     ctx.restore();
   }
 
-  // 7. Cola de caballo natural anclada en la nuca + moña púrpura visible
-  const hairBounce = inAir ? (vy < 0 ? 1.8 : -1.4) : moving ? Math.sin(walkPhase * 1.4) * 1.3 : 0;
-  drawSidePonytail(ctx, -6.5, -24 + bob, hairBounce);
+  // 7. Cabello trasero (cola si es niña)
+  if (!isBoy) {
+    const hairBounce = inAir ? (vy < 0 ? 1.8 : -1.4) : moving ? Math.sin(walkPhase * 1.4) * 1.3 : 0;
+    drawSidePonytail(ctx, -6.5, -24 + bob, hairBounce, hair, shoes);
+  }
 
   // 8. Cabeza perfil redondeada
-  fillRoundHead(ctx, 1, -24 + bob, 8.8, 9.2, '#d4955a');
-  ctx.fillStyle = '#141414';
-  ctx.beginPath();
-  ctx.ellipse(0, -29 + bob, 9.2, 4.6, -0.08, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(-7.5, -29 + bob, 4.8, 8.5);
+  fillRoundHead(ctx, 1, -24 + bob, 8.8, 9.2, skin);
+  if (isBoy) {
+    drawBoySideHair(ctx, 1, -24 + bob, hair);
+  } else {
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.ellipse(0, -29 + bob, 9.2, 4.6, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-7.5, -29 + bob, 4.8, 8.5);
+  }
 
   // 9. Ojo perfil natural + mejilla + sonrisa
   drawNaturalSideEye(ctx, 5.2, -24.2 + bob);
-  ctx.fillStyle = '#e07a5f';
+  ctx.fillStyle = 'rgba(224, 122, 95, 0.55)';
   ctx.fillRect(3.2, -21 + bob, 2.4, 1.5);
   ctx.fillStyle = '#b54434';
   ctx.fillRect(5.2, -18.5 + bob, 3.6, 1.5);
@@ -555,9 +665,10 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
   const bob = npc.roaming ? Math.abs(Math.sin(walkPhase)) * -1.3 : 0;
   const step = npc.roaming ? Math.sin(walkPhase) * 3.2 : 0;
   const isAlcalde = npc.id === 'alcalde';
+  const isDonLeo = npc.id === 'don_leo';
   const isCuadrilla = npc.isCuadrilla || npc.role === 'cuadrilla';
   const isFemale = npc.gender === 'F' || npc.id === 'maria' || npc.id === 'barrendera' || npc.id === 'granjera';
-  const torsoW = isAlcalde ? 22 : npc.isParaglider && !isFemale ? 17 : 15;
+  const torsoW = isDonLeo ? 24 : isAlcalde ? 22 : npc.isParaglider && !isFemale ? 17 : 15;
 
   // Escoltas del Alcalde
   if (isAlcalde) {
@@ -583,7 +694,7 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
   // Sombra
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, 16, isAlcalde ? 16 : 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 16, isDonLeo ? 17 : isAlcalde ? 16 : 13, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Mochila / arnés de parapente detrás de los pilotos
@@ -595,17 +706,65 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
     ctx.fillRect(torsoW / 2 - 2, -13 + bob, 3, 12);
   }
 
-  // Piernas + calzado
-  ctx.fillStyle = npc.id === 'doctor' ? '#e9ecef' : isCuadrilla ? '#1e3a8a' : '#2b2d42';
-  ctx.fillRect(-5.5, 3 + step * 0.4, 4.2, 10);
-  ctx.fillRect(1.3, 3 - step * 0.4, 4.2, 10);
-  ctx.fillStyle = '#141414';
-  ctx.fillRect(-6, 12 + step * 0.4, 5, 3.5);
-  ctx.fillRect(1, 12 - step * 0.4, 5, 3.5);
+  // Piernas + calzado (Don Leo: pantalones ajustados entubados en contraste con su torso robusto)
+  if (isDonLeo) {
+    ctx.fillStyle = '#1e3a5f'; // Jeans ajustados azul oscuro
+    // Pierna izquierda ajustada (entubada hacia el tobillo)
+    ctx.beginPath();
+    ctx.moveTo(-6.5, 2 + step * 0.4);
+    ctx.lineTo(-1.2, 2 + step * 0.4);
+    ctx.lineTo(-2.0, 13 + step * 0.4);
+    ctx.lineTo(-5.2, 13 + step * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    // Pierna derecha ajustada
+    ctx.beginPath();
+    ctx.moveTo(1.2, 2 - step * 0.4);
+    ctx.lineTo(6.5, 2 - step * 0.4);
+    ctx.lineTo(5.2, 13 - step * 0.4);
+    ctx.lineTo(2.0, 13 - step * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    // Zapatos de ferretero
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(-5.8, 12.2 + step * 0.4, 4.6, 3.2);
+    ctx.fillRect(1.4, 12.2 - step * 0.4, 4.6, 3.2);
+  } else {
+    ctx.fillStyle = npc.id === 'doctor' ? '#e9ecef' : isCuadrilla ? '#1e3a8a' : '#2b2d42';
+    ctx.fillRect(-5.5, 3 + step * 0.4, 4.2, 10);
+    ctx.fillRect(1.3, 3 - step * 0.4, 4.2, 10);
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(-6, 12 + step * 0.4, 5, 3.5);
+    ctx.fillRect(1, 12 - step * 0.4, 5, 3.5);
+  }
 
   // Torso / Vestimenta
-  ctx.fillStyle = isCuadrilla ? '#f97316' : (npc.shirt || '#3a86ff');
-  ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 16);
+  if (isDonLeo) {
+    // Cuerpo robusto/gordo con barriguita redondeada, camisa ferretera, correa y metro amarillo
+    ctx.fillStyle = npc.shirt || '#b91c1c';
+    ctx.beginPath();
+    ctx.ellipse(0, -4.5 + bob, 13.5, 10.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Pecho/hombros anchos
+    ctx.fillRect(-11.5, -13.5 + bob, 23, 8);
+    // Cuello polo abierto + línea de botones
+    ctx.fillStyle = '#fef2f2';
+    ctx.fillRect(-3.2, -13.5 + bob, 6.4, 3.5);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(-0.8, -10 + bob, 1.6, 11);
+    // Cinturón apretado bajo la barriga + hebilla + metro amarillo de ferretería
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-11.5, 1.8 + bob, 23, 2.4);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-2, 1.6 + bob, 4, 2.8);
+    ctx.fillStyle = '#facc15'; // Flexómetro / metro amarillo en la cintura
+    ctx.fillRect(6.5, 0.5 + bob, 4.2, 4.2);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(7.6, 1.8 + bob, 2, 1.6);
+  } else {
+    ctx.fillStyle = isCuadrilla ? '#f97316' : (npc.shirt || '#3a86ff');
+    ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 16);
+  }
 
   // Detalles de vestimenta según rol
   if (npc.isParaglider) {
@@ -673,10 +832,22 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
   ctx.fillRect(torsoW / 2, -2 + bob + step * 0.25, 3, 2.8);
 
   // Cabeza redondeada
-  fillRoundHead(ctx, 0, -23 + bob, isAlcalde ? 10.2 : 8.8, 9.2, '#d4955a');
+  fillRoundHead(ctx, 0, -23 + bob, isDonLeo ? 10.6 : isAlcalde ? 10.2 : 8.8, isDonLeo ? 9.5 : 9.2, '#d4955a');
 
   // Cabello / Sombrero / Casco / Diferenciación clara M vs F en Parapentistas
-  if (isCuadrilla) {
+  if (isDonLeo) {
+    // Cabello MUY corto tipo rapado pegado al cráneo
+    ctx.fillStyle = npc.hair || '#262626';
+    ctx.beginPath();
+    ctx.arc(0, -24.2 + bob, 10.2, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.closePath();
+    ctx.fill();
+    // Barba incipiente muy corta / papada simpática
+    ctx.fillStyle = 'rgba(40, 28, 22, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, -16 + bob, 5.2, 0, Math.PI);
+    ctx.fill();
+  } else if (isCuadrilla) {
     ctx.fillStyle = '#facc15';
     ctx.fillRect(-9, -34 + bob, 18, 7);
     ctx.fillRect(-11, -28 + bob, 22, 2.5);

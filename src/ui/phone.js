@@ -4,6 +4,15 @@ import { WORLD_WIDTH, WORLD_HEIGHT, EXTERIOR_WORLDS } from '../data/world.js';
 import { WORLD_SECTORS } from '../data/sectors.js';
 import { musicEngine } from '../engine/music.js';
 import { gamepadManager, GAMEPAD_ACTION_LABELS } from '../engine/gamepad.js';
+import { isPositionBlocked, findSafeNearbyPosition } from '../modes/explorer.js';
+import {
+  personalizeText,
+  isAutosaveEnabled,
+  setAutosaveEnabled,
+  saveGameState,
+  deleteSavedGame,
+  formatSavedTime
+} from '../engine/saveSystem.js';
 
 export function renderPhoneModal(container, state, onLanguageChanged, onClose, onAction) {
   const activeTab = state.phoneTab || 'home';
@@ -12,6 +21,8 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
   const milestones = evaluateMilestones(state.buildings, state.kpis);
   const currentWorld = state.currentWorld || 'rolda_centro';
   const worldMeta = EXTERIOR_WORLDS[currentWorld] || EXTERIOR_WORLDS.rolda_centro;
+  const playerProfile = state.playerProfile || { name: 'Luci', gender: 'girl' };
+  const playerName = playerProfile.name || 'Luci';
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -39,7 +50,7 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
       <!-- Cabecera de App Android -->
       <div class="android-app-bar">
         <div class="app-bar-info">
-          <strong>${activeTab === 'home' ? '📱 LuciDroid OS 15' : t('phone_title')}</strong>
+          <strong>${activeTab === 'home' ? `📱 ${playerName}Droid OS 15` : personalizeText(t('phone_title'), playerProfile)}</strong>
           <span class="phone-sub">🌍 ${worldMeta.name} • ${t('credibility')}: ${credibility}% (${totalPts}/800)</span>
         </div>
         <button id="close-phone-btn" class="android-close-pill" title="Guardar celular">✕</button>
@@ -56,6 +67,7 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
         <button data-tab="settings" class="${activeTab === 'settings' ? 'active' : ''}">⚙️ ${t('tab_settings')}</button>
         <button data-tab="credits" class="${activeTab === 'credits' ? 'active' : ''}">ℹ️ Acerca de / Donar</button>
         <button data-tab="lang" class="${activeTab === 'lang' ? 'active' : ''}">🌐 ${t('tab_lang')}</button>
+        <button data-tab="exit" class="${activeTab === 'exit' ? 'active' : ''}" style="${activeTab === 'exit' ? '' : 'background:#451a1a;color:#fecaca;'}">🚪 Salir</button>
       </div>
 
       <!-- Pantalla principal de contenido -->
@@ -138,8 +150,12 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
           <span class="app-label">Créditos / Donar</span>
         </button>
         <button class="android-app-icon" data-open="lang">
-          <span class="app-glyph" style="background:linear-gradient(135deg,#e63946,#9e2a2b)">🌐</span>
+          <span class="app-glyph" style="background:linear-gradient(135deg,#0284c7,#1d4ed8)">🌐</span>
           <span class="app-label">${t('tab_lang')}</span>
+        </button>
+        <button class="android-app-icon" data-open="exit">
+          <span class="app-glyph" style="background:linear-gradient(135deg,#dc2626,#7f1d1d)">🚪</span>
+          <span class="app-label">Salir del Juego</span>
         </button>
       </div>
 
@@ -205,83 +221,170 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
     `;
 
   // ==========================================
-  // TAB: MAPA GPS CON TELETRANSPORTE
+  // TAB: MAPA GPS CON TELETRANSPORTE SEGURO (SIN COLISIONES EN EDIFICIOS)
   // ==========================================
   } else if (activeTab === 'map') {
     body.innerHTML = `
       <div style="font-size:11px;color:#a8dadc;margin-bottom:4px;">
-        👆 <strong>Toca cualquier sector o edificio para teletransportarte allí:</strong>
+        👆 <strong>Toca una calle o parque libre para teletransportarte</strong> (los edificios con colisión están bloqueados):
       </div>
       <canvas id="full-map-canvas" width="320" height="240" class="full-map" style="cursor:crosshair;"></canvas>
       <div class="map-legend">
-        <span>🟩 Intacto</span>
+        <span>⬜ Calles</span>
+        <span>🟩 Parque / Intacto</span>
         <span>🟧 Averiado</span>
         <span>🟥 Destruido</span>
-        <span>⭐ Luci</span>
+        <span>⭐ ${playerName}</span>
       </div>
-      <div id="teleport-toast" style="font-size:11px;color:#ffd166;text-align:center;min-height:16px;margin-top:4px;"></div>
+      <div id="teleport-toast" style="font-size:11px;color:#ffd166;text-align:center;min-height:18px;margin-top:4px;font-weight:600;"></div>
     `;
 
     const mc = body.querySelector('#full-map-canvas');
     const mctx = mc.getContext('2d');
     const toast = body.querySelector('#teleport-toast');
-
-    mctx.fillStyle = '#1b263b';
-    mctx.fillRect(0, 0, mc.width, mc.height);
+    const worldBuildings = state.buildings.filter((item) => (item.worldId || 'rolda_centro') === currentWorld);
     const sx = mc.width / WORLD_WIDTH;
     const sy = mc.height / WORLD_HEIGHT;
 
-    // Cuadrícula sectorial A1..D4
-    if (currentWorld === 'rolda_centro') {
-      mctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      mctx.lineWidth = 1;
-      for (let c = 1; c < 4; c++) {
+    const drawGpsMap = (blockedMarker = null) => {
+      mctx.fillStyle = '#1b263b';
+      mctx.fillRect(0, 0, mc.width, mc.height);
+
+      // Dibujar calles transitables para distinguir claramente zonas libres de edificios
+      if (currentWorld === 'rolda_centro') {
+        mctx.fillStyle = '#334155';
+        const hRoads = [
+          [840, 92], [1260, 92], [1680, 92],
+          [2120, 78], [2560, 78], [2980, 78]
+        ];
+        const vRoads = [
+          [740, 78], [1220, 92], [1820, 92], [2320, 78]
+        ];
+        for (const [ry, rh] of hRoads) {
+          mctx.fillRect(0, ry * sy, mc.width, Math.max(4, rh * sy));
+        }
+        for (const [rx, rw] of vRoads) {
+          mctx.fillRect(rx * sx, 0, Math.max(4, rw * sx), mc.height);
+        }
+
+        // Cuadrícula sectorial A1..D4
+        mctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        mctx.lineWidth = 1;
+        for (let c = 1; c < 4; c++) {
+          mctx.beginPath();
+          mctx.moveTo(c * 800 * sx, 0);
+          mctx.lineTo(c * 800 * sx, mc.height);
+          mctx.stroke();
+        }
+        for (let r = 1; r < 4; r++) {
+          mctx.beginPath();
+          mctx.moveTo(0, r * 900 * sy);
+          mctx.lineTo(mc.width, r * 900 * sy);
+          mctx.stroke();
+        }
+      }
+
+      // Edificios y parques
+      for (const b of worldBuildings) {
+        mctx.fillStyle =
+          b.kind === 'park'
+            ? '#2d6a4f'
+            : b.isHouseBlock
+            ? '#6c757d'
+            : b.damageStatus === 'destruido' || b.status === 'destruido'
+            ? '#e63946'
+            : b.damageStatus === 'averiado' || b.status === 'averiado'
+            ? '#f4a261'
+            : '#52b788';
+        mctx.fillRect(b.x * sx, b.y * sy, Math.max(3, b.w * sx), Math.max(3, b.h * sy));
+        if (b.kind !== 'park') {
+          mctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+          mctx.lineWidth = 0.7;
+          mctx.strokeRect(b.x * sx, b.y * sy, Math.max(3, b.w * sx), Math.max(3, b.h * sy));
+        }
+      }
+
+      // Posición actual del jugador
+      mctx.fillStyle = '#ff758f';
+      mctx.beginPath();
+      mctx.arc(state.player.x * sx, state.player.y * sy, 4.5, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1.5;
+      mctx.stroke();
+
+      // Marca roja si intentó tocar sobre un edificio sólido
+      if (blockedMarker) {
+        const bx = blockedMarker.x * sx;
+        const by = blockedMarker.y * sy;
+        mctx.strokeStyle = '#ff4d6d';
+        mctx.lineWidth = 2.5;
         mctx.beginPath();
-        mctx.moveTo((c * 800) * sx, 0);
-        mctx.lineTo((c * 800) * sx, mc.height);
+        mctx.moveTo(bx - 6, by - 6);
+        mctx.lineTo(bx + 6, by + 6);
+        mctx.moveTo(bx + 6, by - 6);
+        mctx.lineTo(bx - 6, by + 6);
         mctx.stroke();
       }
-      for (let r = 1; r < 4; r++) {
-        mctx.beginPath();
-        mctx.moveTo(0, (r * 900) * sy);
-        mctx.lineTo(mc.width, (r * 900) * sy);
-        mctx.stroke();
-      }
-    }
+    };
 
-    // Edificios
-    for (const b of state.buildings.filter((item) => (item.worldId || 'rolda_centro') === currentWorld)) {
-      mctx.fillStyle = b.isHouseBlock
-        ? '#6c757d'
-        : b.damageStatus === 'destruido' || b.status === 'destruido'
-        ? '#e63946'
-        : b.damageStatus === 'averiado' || b.status === 'averiado'
-        ? '#f4a261'
-        : '#52b788';
-      mctx.fillRect(b.x * sx, b.y * sy, Math.max(3, b.w * sx), Math.max(3, b.h * sy));
-    }
+    drawGpsMap();
 
-    // Posición del jugador
-    mctx.fillStyle = '#ff758f';
-    mctx.beginPath();
-    mctx.arc(state.player.x * sx, state.player.y * sy, 4.5, 0, Math.PI * 2);
-    mctx.fill();
-
-    // Evento de Teletransporte al hacer clic
+    // Evento de Teletransporte seguro al hacer clic
     mc.onclick = (e) => {
       const rect = mc.getBoundingClientRect();
       const clickX = (e.clientX - rect.left) * (mc.width / rect.width);
       const clickY = (e.clientY - rect.top) * (mc.height / rect.height);
-      const targetWorldX = clickX / sx;
-      const targetWorldY = clickY / sy;
+      const targetWorldX = Math.max(40, Math.min(WORLD_WIDTH - 40, clickX / sx));
+      const targetWorldY = Math.max(40, Math.min(WORLD_HEIGHT - 40, clickY / sy));
 
-      state.player.x = Math.max(60, Math.min(WORLD_WIDTH - 60, targetWorldX));
-      state.player.y = Math.max(60, Math.min(WORLD_HEIGHT - 60, targetWorldY));
+      // 1. Verificar si tocó directamente dentro de un edificio con colisión
+      const hitBuilding = worldBuildings.find(
+        (b) =>
+          b.kind !== 'park' &&
+          targetWorldX >= b.x &&
+          targetWorldX <= b.x + b.w &&
+          targetWorldY >= b.y + 10 &&
+          targetWorldY <= b.y + b.h
+      );
 
-      toast.textContent = `⚡ Teletransportada con éxito a (${Math.round(state.player.x)}, ${Math.round(state.player.y)})`;
+      if (hitBuilding) {
+        drawGpsMap({ x: targetWorldX, y: targetWorldY });
+        toast.style.color = '#ff6b6b';
+        toast.textContent = `🚫 No puedes ubicarte dentro de "${hitBuilding.name}". Toca una calle o parque libre.`;
+        return;
+      }
+
+      // 2. Verificar radio de colisión (16px) para evitar quedar encajado en bordes o escombros
+      const activeDebris = currentWorld === 'rolda_centro' ? state.debrisList : [];
+      let finalX = targetWorldX;
+      let finalY = targetWorldY;
+      if (isPositionBlocked(finalX, finalY, 16, worldBuildings, activeDebris)) {
+        // Si tocó una acera muy pegada a una pared, ajustar suavemente <=22px a la calle libre contigua
+        const safe = findSafeNearbyPosition(finalX, finalY, 16, worldBuildings, activeDebris, 22);
+        if (isPositionBlocked(safe.x, safe.y, 16, worldBuildings, activeDebris) || Math.hypot(safe.x - finalX, safe.y - finalY) > 24) {
+          drawGpsMap({ x: targetWorldX, y: targetWorldY });
+          toast.style.color = '#ff6b6b';
+          toast.textContent = '🚫 Punto bloqueado por colisión o escombros. Elige una vía abierta.';
+          return;
+        }
+        finalX = safe.x;
+        finalY = safe.y;
+      }
+
+      state.player.x = finalX;
+      state.player.y = finalY;
+      if (onAction) onAction('save');
+
+      drawGpsMap();
+      toast.style.color = '#4ade80';
+      toast.textContent = personalizeText(
+        `⚡ Teletransportada con éxito a (${Math.round(state.player.x)}, ${Math.round(state.player.y)})`,
+        playerProfile
+      );
       setTimeout(() => {
         renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
-      }, 500);
+      }, 450);
     };
 
   // ==========================================
@@ -338,14 +441,44 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
         </div>
       </div>
 
+      <div class="feed-card" style="border-left:4px solid #38bdf8;">
+        <div class="feed-author">👤 Jugador Actual <span class="badge">${playerProfile.gender === 'boy' ? '👦 Niño' : '👧 Niña'}</span></div>
+        <div style="font-size:12px;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span><strong>${playerName}</strong></span>
+          <span style="display:inline-flex;gap:4px;align-items:center;">
+            <span title="Piel" style="width:14px;height:14px;border-radius:50%;background:${playerProfile.skinColor || '#d4955a'};border:1px solid #fff;display:inline-block;"></span>
+            <span title="Cabello" style="width:14px;height:14px;border-radius:50%;background:${playerProfile.hairColor || '#141414'};border:1px solid #fff;display:inline-block;"></span>
+            <span title="Ropa" style="width:14px;height:14px;border-radius:50%;background:${playerProfile.clothesColor || '#0d2b45'};border:1px solid #fff;display:inline-block;"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="feed-card" style="border-left:4px solid #22c55e;">
+        <div class="feed-author">💾 Autoguardado y Continuidad <span class="badge">${isAutosaveEnabled() ? 'Activo' : 'Manual'}</span></div>
+        <p class="muted" style="font-size:11.5px;margin:4px 0 8px;">
+          Último guardado: <strong id="last-save-lbl">${formatSavedTime(state.lastSavedAt)}</strong>
+        </p>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <button id="btn-toggle-autosave" class="btn-small" style="background:${isAutosaveEnabled() ? '#15803d' : '#475569'};color:#fff;font-weight:700;padding:7px 10px;">
+            ${isAutosaveEnabled() ? '✅ Autoguardado: ACTIVADO (cada 25s y eventos)' : '⏸️ Autoguardado: DESACTIVADO (toca para activar)'}
+          </button>
+          <button id="btn-save-now" class="btn-small" style="background:#0284c7;color:#fff;font-weight:700;padding:7px 10px;">
+            💾 Guardar Partida Ahora
+          </button>
+        </div>
+      </div>
+
       <div class="feed-card">
         <div class="feed-author">⚙️ Gestión de Partida</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-          <button id="btn-restart-game" class="btn" style="background:#e76f51;">
-            🔄 Reiniciar Partida Actual
+          <button id="btn-switch-menu" class="btn" style="background:#0284c7;color:#fff;padding:8px;font-weight:700;">
+            👥 Cambiar de Partida / Menú Principal
           </button>
-          <button id="btn-exit-game" class="btn" style="background:#6c757d;">
-            🚪 Cerrar Menú / Volver a Rolda
+          <button id="btn-exit-game" class="btn" style="background:#dc2626;color:#fff;padding:8px;font-weight:700;">
+            🚪 Guardar y Salir del Juego
+          </button>
+          <button id="btn-delete-slot" class="btn" style="background:#7f1d1d;color:#fecaca;padding:7px;font-weight:700;font-size:12px;">
+            🗑️ Eliminar Esta Partida Guardada
           </button>
         </div>
       </div>
@@ -387,19 +520,52 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
       };
     }
 
-    const btnRestart = body.querySelector('#btn-restart-game');
-    if (btnRestart) {
-      btnRestart.onclick = () => {
-        if (confirm('¿Deseas reiniciar la partida desde el inicio? Todos los KPIs volverán a su estado inicial.')) {
-          window.location.reload();
-        }
+    const btnToggleAutosave = body.querySelector('#btn-toggle-autosave');
+    if (btnToggleAutosave) {
+      btnToggleAutosave.onclick = () => {
+        const next = !isAutosaveEnabled();
+        setAutosaveEnabled(next);
+        if (next) saveGameState(state, { force: true });
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    }
+
+    const btnSaveNow = body.querySelector('#btn-save-now');
+    if (btnSaveNow) {
+      btnSaveNow.onclick = () => {
+        const ok = saveGameState(state, { force: true });
+        const lbl = body.querySelector('#last-save-lbl');
+        if (ok && lbl) lbl.textContent = formatSavedTime(state.lastSavedAt);
+        btnSaveNow.textContent = ok ? '✅ ¡Partida Guardada!' : '⚠️ No se pudo guardar';
+        if (onAction) onAction('saved_manual');
+        setTimeout(() => {
+          if (btnSaveNow) btnSaveNow.textContent = '💾 Guardar Partida Ahora';
+        }, 1600);
+      };
+    }
+
+    const btnSwitchMenu = body.querySelector('#btn-switch-menu');
+    if (btnSwitchMenu) {
+      btnSwitchMenu.onclick = () => {
+        saveGameState(state, { force: true });
+        onClose();
+        if (onAction) onAction('return_to_menu');
       };
     }
     const btnExit = body.querySelector('#btn-exit-game');
     if (btnExit) {
       btnExit.onclick = () => {
-        if (confirm('¿Deseas cerrar el juego y pausar la simulación?')) {
+        state.phoneTab = 'exit';
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    }
+    const btnDeleteSlot = body.querySelector('#btn-delete-slot');
+    if (btnDeleteSlot) {
+      btnDeleteSlot.onclick = () => {
+        if (confirm(`¿Deseas eliminar la partida guardada de "${playerName}"? Las demás partidas guardadas se mantendrán intactas.`)) {
+          if (state.saveSlotId) deleteSavedGame(state.saveSlotId);
           onClose();
+          if (onAction) onAction('return_to_menu_no_save');
         }
       };
     }
@@ -559,5 +725,47 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
         renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
       };
     });
+
+  // ==========================================
+  // TAB: SALIR DEL JUEGO
+  // ==========================================
+  } else if (activeTab === 'exit') {
+    body.innerHTML = `
+      <div class="feed-card" style="border-left:4px solid #ef4444;text-align:center;padding:14px 12px;">
+        <div style="font-size:34px;margin-bottom:6px;">🚪</div>
+        <h3 style="margin:0 0 6px;font-size:16px;color:#ffd166;">¿Salir de Rolda?</h3>
+        <p class="muted" style="font-size:12px;line-height:1.5;margin:0 0 10px;">
+          Tu progreso con <strong>${playerName}</strong> (Día ${state.simDay || 1} • Credibilidad ${credibility}%) se guardará automáticamente antes de salir.
+        </p>
+        <div style="font-size:11px;color:#86efac;margin-bottom:12px;">
+          💾 Último guardado: <strong>${formatSavedTime(state.lastSavedAt)}</strong>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <button id="btn-confirm-exit-game" class="btn" style="background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;padding:11px;font-weight:800;font-size:13.5px;border:1px solid #fca5a5;">
+            🚪 Guardar y Salir del Juego
+          </button>
+          <button id="btn-confirm-menu" class="btn" style="background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;padding:10px;font-weight:700;font-size:13px;border:1px solid #7dd3fc;">
+            🏠 Guardar e Ir al Menú de Partidas
+          </button>
+          <button id="btn-cancel-exit" class="btn" style="background:#334155;color:#e2e8f0;padding:9px;font-weight:700;font-size:12.5px;">
+            ↩️ Cancelar y Seguir Jugando
+          </button>
+        </div>
+      </div>
+    `;
+
+    body.querySelector('#btn-confirm-exit-game').onclick = () => {
+      saveGameState(state, { force: true });
+      onClose();
+      if (onAction) onAction('exit_game');
+    };
+    body.querySelector('#btn-confirm-menu').onclick = () => {
+      saveGameState(state, { force: true });
+      onClose();
+      if (onAction) onAction('return_to_menu');
+    };
+    body.querySelector('#btn-cancel-exit').onclick = () => {
+      onClose();
+    };
   }
 }

@@ -1,13 +1,21 @@
 {
   "name": "rolda-rpg-beta",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": true,
-  "description": "Rolda — Crónicas de Resiliencia (BETA) — Juego 2D offline empaquetado para Android/iOS sin editor de mundos.",
-  "author": "Fabián Andreison España Vélez",
+  "main": "electron/main.cjs",
+  "description": "Rolda — Crónicas de Resiliencia (BETA) — Juego 2D offline empaquetado para Android, iOS y PC sin editor de mundos.",
+  "author": "Fabián Andreison España Vélez <iloverolda@iloverolda.org>",
+  "homepage": "https://www.iloverolda.org",
   "license": "CC-BY-NC-SA-4.0",
   "scripts": {
     "build:www": "node scripts/build_www.mjs",
-    "cap:sync": "npm run build:www && npx cap sync android"
+    "build:www:android": "node scripts/build_www.mjs --target=android",
+    "build:www:ios": "node scripts/build_www.mjs --target=ios",
+    "build:www:pc": "node scripts/build_www.mjs --target=pc",
+    "cap:sync": "npm run build:www:android && npx cap sync android",
+    "pc:start": "npm run build:www:pc && npx electron .",
+    "pc:build:win": "npm run build:www:pc && npx electron-builder --win nsis --publish never",
+    "pc:build:linux": "npm run build:www:pc && npx electron-builder --linux AppImage deb --publish never"
   },
   "dependencies": {
     "@capacitor/core": "^6.2.0"
@@ -15,6 +23,44 @@
   "devDependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^6.2.0"
+    "@capacitor/cli": "^6.2.0",
+    "electron": "^32.2.7",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.iloverolda.roldarpg",
+    "productName": "Rolda RPG Beta",
+    "directories": {
+      "output": "dist/pc"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "!studio/**/*",
+      "!docs/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rolda RPG Beta",
+      "artifactName": "RoldaRPG-Beta-Setup-Windows.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Game",
+      "icon": "assets/icons/icon-512.png",
+      "artifactName": "RoldaRPG-Beta-Linux.${ext}"
+    }
   }
 }

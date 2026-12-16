@@ -28,10 +28,10 @@ jobs:
           java-version: '17'
 
       - name: Install Capacitor dependencies
-        run: npm install
+        run: npm install --omit=optional
 
-      - name: Build clean game-only bundle (excludes studio/)
-        run: npm run build:www
+      - name: Build clean game-only Android bundle (closer mobile zoom, excludes studio/)
+        run: npm run build:www:android
 
       - name: Add Android platform & sync assets
         run: |
@@ -46,14 +46,12 @@ jobs:
         run: |
           python3 - << 'PY'
           import re
-          # 1. Version BETA in build.gradle
           bg_path = 'android/app/build.gradle'
           bg = open(bg_path, encoding='utf-8').read()
-          bg = re.sub(r'versionCode\s+\d+', 'versionCode 100', bg)
-          bg = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0-BETA"', bg)
+          bg = re.sub(r'versionCode\s+\d+', 'versionCode 102', bg)
+          bg = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0-BETA.2"', bg)
           open(bg_path, 'w', encoding='utf-8').write(bg)
 
-          # 2. Landscape orientation in AndroidManifest.xml
           mf_path = 'android/app/src/main/AndroidManifest.xml'
           mf = open(mf_path, encoding='utf-8').read()
           if 'screenOrientation' not in mf:
@@ -71,41 +69,49 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Prepare & verify RoldaRPG-Beta.apk (confirm NO studio/)
+      - name: Prepare & verify RoldaRPG-Beta.apk (confirm NO studio/ and android target)
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk RoldaRPG-Beta.apk
-          ls -lh RoldaRPG-Beta.apk
+          cp RoldaRPG-Beta.apk RoldaRPG-Beta-Android.apk
+          ls -lh RoldaRPG-Beta.apk RoldaRPG-Beta-Android.apk
           if unzip -l RoldaRPG-Beta.apk | grep -i "assets/public/studio"; then
             echo "ERROR: studio/ leaked into APK!"
             exit 1
           fi
-          echo "Verified: APK contains ONLY the game (zero studio/)."
+          grep -q 'name="rolda-target" content="android"' www/index.html
+          echo "Verified: APK contains ONLY the game with Android close-zoom target."
 
       - name: Upload APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RoldaRPG-Beta-APK
-          path: RoldaRPG-Beta.apk
+          name: RoldaRPG-Beta-Android-APK
+          path: |
+            RoldaRPG-Beta.apk
+            RoldaRPG-Beta-Android.apk
           retention-days: 90
 
-      - name: Publish RoldaRPG-Beta.apk on GitHub Releases (ready for WhatsApp)
+      - name: Publish Android APK on GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-beta
-          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA Android)"
+          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA — Android, iOS & PC)"
           prerelease: true
           make_latest: true
           body: |
             ### 🎮 Rolda — Crónicas de Resiliencia (BETA)
-            - **Versión:** `v1.0.0-BETA`
-            - **Fecha:** 13 de diciembre de 2026
+            - **Versión:** `v1.0.0-BETA.2`
             - **Autor Intelectual:** Fabián Andreison España Vélez
             - **Patrocinador:** Fundación "I LOVE ROLDA" (www.iloverolda.org)
-            - **Licencia:** Licencia Abierta No Comercial (CC BY-NC-SA 4.0) — Libre para compartir sin fines de lucro.
+            - **Licencia:** Licencia Abierta No Comercial (CC BY-NC-SA 4.0)
 
-            📲 **Cómo instalar en Android (o compartir por WhatsApp):**
-            1. Descarga **`RoldaRPG-Beta.apk`** desde los archivos adjuntos abajo.
-            2. Envíalo por WhatsApp o ábrelo directamente en tu celular Android.
-            3. Acepta *"Instalar apps desconocidas"* para probar la versión Beta.
+            📲 **Instalador Android (`.apk` — vista cercana con zoom adaptado a celular):**
+            - Descarga `RoldaRPG-Beta-Android.apk` (o `RoldaRPG-Beta.apk`), ábrelo en tu Android y acepta instalar apps desconocidas.
+
+            🍎 **Instalador iOS (GitHub Pages PWA Offline — vista cercana con zoom móvil):**
+            - Abre `https://iloveroldacol.github.io/rolda_rpg/` en Safari → **Compartir** → **Añadir a pantalla de inicio**.
+
+            💻 **Instaladores PC (Windows `.exe` / Linux `.AppImage` y `.deb` — vista amplia de escritorio):**
+            - Descarga `RoldaRPG-Beta-Setup-Windows.exe` o `RoldaRPG-Beta-Linux.AppImage` / `.deb` en los adjuntos de este Release.
           files: |
             RoldaRPG-Beta.apk
+            RoldaRPG-Beta-Android.apk

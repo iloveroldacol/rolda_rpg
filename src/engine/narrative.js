@@ -132,7 +132,12 @@ function buildDonaRosaLiveReport(npc, state) {
     reports.push('🚙 Acabo de ver a Don Álvaro cerca del Obelisco y Hostel Home hablando con pilotos extranjeros que piden menús bilingües.');
   }
 
-  if (flags.resolved_maria) {
+  if (flags.resolved_don_leo) {
+    const leoTone = flags.leo_especulacion || flags.leo_especulacion_post
+      ? 'La gente anda preocupada por los altos precios de varillas y tejas en la ferretería de Don Leo.'
+      : 'Don Leo está moviendo camiones y manteniendo precios justos en su ferretería; ¡eso aceleró muchísimo la reconstrucción!';
+    reports.push(`🛠️ Noticias de la Ferretería: ${leoTone}`);
+  } else if (flags.resolved_maria) {
     reports.push('📐 La profe María anda inspeccionando el Edificio Republicano de la Universidad con sus estudiantes de ingeniería.');
   } else if (flags.resolved_felipe) {
     reports.push('📱 Felipe en CellTech anda instalando nodos solares y redes digitales para los comerciantes del centro.');

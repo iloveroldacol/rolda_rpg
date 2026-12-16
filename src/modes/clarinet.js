@@ -14,6 +14,7 @@
  */
 
 import { drawLuciCharacter, drawNpcCharacter } from '../engine/characters.js';
+import { musicEngine } from '../engine/music.js';
 
 // Frecuencias musicales precisas (Hz)
 const NOTE_HZ = {
@@ -128,11 +129,10 @@ const LANE_META = [
 
 function playClarinetTone(freq = 523.25, durationSec = 0.36) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!playClarinetTone.ctx) playClarinetTone.ctx = new AudioCtx();
-    const ctx = playClarinetTone.ctx;
+    const ctx = musicEngine.getContext();
+    if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const dur = Math.max(0.18, Math.min(1.1, durationSec));
 
@@ -159,6 +159,15 @@ function playClarinetTone(freq = 523.25, durationSec = 0.36) {
     osc2.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        osc2.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch {}
+    };
 
     osc.start(now);
     osc2.start(now);

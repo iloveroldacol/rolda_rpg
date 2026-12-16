@@ -13,8 +13,19 @@ import {
 import { t, onLangChange } from './engine/i18n.js';
 import { translateNpcContent, translateNotice } from './engine/translator.js';
 import { mountIntroScreen } from './ui/intro.js';
-import { renderExplorer, renderMinimap, resolveBuildingCollision } from './modes/explorer.js';
-import { createInitialVehicles, updateTrafficAndNpcs } from './engine/traffic.js';
+import { renderExplorer, renderMinimap, resolveBuildingCollision, findSafeNearbyPosition, detectDeviceTarget } from './modes/explorer.js';
+import { setActivePlayerProfile } from './engine/characters.js';
+import {
+  DEFAULT_PLAYER_PROFILE,
+  normalizePlayerProfile,
+  personalizeText,
+  createNewSaveSlotId,
+  saveGameState,
+  loadSavedGameById,
+  applySavedGameToState,
+  isAutosaveEnabled
+} from './engine/saveSystem.js';
+import { createInitialVehicles, createInfractorMoto, updateTrafficAndNpcs } from './engine/traffic.js';
 import { createArcadeSession, updateArcadeSession, renderArcadeSession } from './modes/arcade.js';
 import {
   createParagliderSession,
@@ -33,6 +44,12 @@ import { createChurchSession, updateChurchSession, renderChurchSession } from '.
 import { createFj40Session, updateFj40Session, renderFj40Session } from './modes/fj40drive.js';
 import { createHardwareSession, updateHardwareSession, renderHardwareSession } from './modes/hardware.js';
 import { createHostelHomeSession, updateHostelHomeSession, renderHostelHomeSession } from './modes/hostelhome.js';
+import {
+  createAgroSession,
+  updateAgroSession,
+  renderAgroSession,
+  handleAgroPointer
+} from './modes/agroinsumos.js';
 import { showMinigameInstructions, launchCustomMinigame } from './modes/customMinigames.js';
 import { musicEngine } from './engine/music.js';
 import { gamepadManager } from './engine/gamepad.js';
@@ -53,8 +70,12 @@ const DEBRIS_ROAD_SPOTS = [
   { x: 1420, y: 2995, label: 'Cascajo en salida al campo' }
 ];
 
+let initialDataSnapshot = null;
+
 const state = {
-  mode: 'explorer', // 'explorer' | 'arcade' | 'paraglider' | 'tejo' | 'clarinet' | 'crops'
+  mode: 'explorer', // 'explorer' | 'arcade' | 'paraglider' | 'tejo' | 'clarinet' | 'crops' | 'agro'
+  saveSlotId: null,
+  saveCreatedAt: null,
   currentWorld: 'rolda_centro',
   worldsMeta: { ...EXTERIOR_WORLDS },
   season: 'calm',
@@ -78,7 +99,16 @@ const state = {
   aftershockMagnitude: 5.0,
   aftershockCountdown: Infinity,
   storyFlags: {},
+  playerProfile: { ...DEFAULT_PLAYER_PROFILE },
   player: { x: 1465, y: 1625, walkPhase: 0, dirX: 1, facing: 'down', moving: false },
+  lastSavedAt: null,
+  autosaveTimer: 25,
+  hudTopOffset: 44,
+  playerScreenRatioY: 0.5,
+  kpisExpanded: false,
+  infractorPenaltyTimer: 65,
+  infractorSpawnSeq: 4,
+  seasonsSinceZeroInfractors: 0,
   cheatUnlocked: false,
   cheatActive: false,
   carryingMysteryBox: false,
@@ -125,6 +155,7 @@ const state = {
   fj40Session: null,
   hardwareSession: null,
   hostelhomeSession: null,
+  agroSession: null,
   paragliderSession: null,
   tejoSession: null,
   clarinetSession: null,
@@ -134,26 +165,102 @@ const state = {
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const miniCanvas = document.getElementById('minimap-canvas');
+const topHudEl = document.getElementById('top-hud');
+const kpiSummaryEl = document.getElementById('kpi-summary');
 const kpiBarEl = document.getElementById('kpi-bar');
+const toggleKpisBtn = document.getElementById('btn-toggle-kpis');
+const autosaveBadgeEl = document.getElementById('autosave-badge');
 const toastEl = document.getElementById('toast');
 const phoneModal = document.getElementById('phone-modal');
 const dialogueModal = document.getElementById('dialogue-modal');
 const interactBtn = document.getElementById('btn-interact');
-const quakeBtn = document.getElementById('btn-quake');
 const arcadeControls = document.getElementById('arcade-controls');
 const seasonSelect = document.getElementById('season-select');
 
-// Responsive Canvas
+const KPI_ICONS = {
+  resiliencia: '🛡️',
+  economia: '💰',
+  sociedad: '🤝',
+  educacion: '📚',
+  empleo: '🛠️',
+  medioAmbiente: '🌿',
+  turismo: '🪂',
+  movilidad: '🚲'
+};
+
+function syncHudLayout() {
+  if (!topHudEl) return;
+  const hudH = Math.ceil(topHudEl.getBoundingClientRect().height || 40);
+  state.hudTopOffset = hudH;
+  if (miniCanvas) miniCanvas.style.top = `${hudH + 6}px`;
+  if (toastEl) toastEl.style.top = `${hudH + 10}px`;
+}
+
+const DEVICE_TARGET = detectDeviceTarget();
+document.documentElement.dataset.platform = DEVICE_TARGET;
+
+// Canvas 100% responsivo con proporción 1:1 exacta y tope seguro de píxeles GPU (evita congelamiento en pantallas 4K/HiDPI)
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.min(1280, Math.max(640, Math.floor(rect.width * window.devicePixelRatio)));
-  canvas.height = Math.min(768, Math.max(480, Math.floor(rect.height * window.devicePixelRatio)));
+  const cssW = Math.max(1, rect.width || window.innerWidth || 320);
+  const cssH = Math.max(1, rect.height || window.innerHeight || 240);
+  const rawDpr = Math.min(window.devicePixelRatio || 1, DEVICE_TARGET === 'pc' ? 1.5 : 2);
+  const maxPixels = 2600000;
+  const estPixels = cssW * cssH * rawDpr * rawDpr;
+  const dpr = estPixels > maxPixels ? Math.max(1, Math.sqrt(maxPixels / (cssW * cssH))) : rawDpr;
+  canvas._effectiveDpr = dpr;
+  const nextW = Math.max(1, Math.round(cssW * dpr));
+  const nextH = Math.max(1, Math.round(cssH * dpr));
+  if (canvas.width !== nextW || canvas.height !== nextH) {
+    canvas.width = nextW;
+    canvas.height = nextH;
+  }
+  syncHudLayout();
 }
-window.addEventListener('resize', resizeCanvas);
+let _resizeDebounceTimer = null;
+function scheduleResize() {
+  if (_resizeDebounceTimer) clearTimeout(_resizeDebounceTimer);
+  _resizeDebounceTimer = setTimeout(() => {
+    _resizeDebounceTimer = null;
+    resizeCanvas();
+    refreshLocalizedUi();
+  }, 90);
+}
+window.addEventListener('resize', scheduleResize);
+window.addEventListener('orientationchange', () => setTimeout(scheduleResize, 120));
 resizeCanvas();
 
+function triggerAutosave({ force = false } = {}) {
+  if (state.introOpen) return false;
+  const saved = saveGameState(state, { force });
+  if (saved && autosaveBadgeEl) {
+    autosaveBadgeEl.classList.add('saving');
+    autosaveBadgeEl.title = `Guardado automático activo (${new Date(state.lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+    clearTimeout(triggerAutosave._t);
+    triggerAutosave._t = setTimeout(() => autosaveBadgeEl.classList.remove('saving'), 1200);
+  }
+  return saved;
+}
+
+// Guardar automáticamente al pasar a segundo plano o cerrar (crucial en Android, iOS y Web)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') triggerAutosave();
+});
+window.addEventListener('pagehide', () => triggerAutosave());
+window.addEventListener('beforeunload', () => triggerAutosave());
+
+if (toggleKpisBtn && topHudEl) {
+  toggleKpisBtn.onclick = () => {
+    state.kpisExpanded = !state.kpisExpanded;
+    topHudEl.classList.toggle('hud-expanded', state.kpisExpanded);
+    toggleKpisBtn.textContent = state.kpisExpanded ? '📊 KPIs ▴' : '📊 KPIs ▾';
+    syncHudLayout();
+  };
+}
+
 function showToast(msg) {
-  toastEl.textContent = translateNotice(msg);
+  const personalized = personalizeText(translateNotice(msg), state.playerProfile);
+  toastEl.textContent = personalized;
   toastEl.classList.remove('hidden');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => toastEl.classList.add('hidden'), 4200);
@@ -170,12 +277,9 @@ function refreshLocalizedUi() {
     opts[4].textContent = t('season_paragliding');
   }
   const bPhone = document.getElementById('btn-phone');
-  if (bPhone) bPhone.textContent = t('btn_phone');
-  const bCred = document.getElementById('btn-credits');
-  if (bCred) bCred.textContent = t('btn_credits');
+  if (bPhone) bPhone.textContent = window.innerWidth <= 520 ? '📱' : t('btn_phone');
   const bMus = document.getElementById('btn-music');
-  if (bMus) bMus.textContent = musicEngine.muted ? t('btn_music_off') : t('btn_music_on');
-  if (quakeBtn) quakeBtn.textContent = state.quakeOccurred ? t('btn_aftershock') : t('btn_quake');
+  if (bMus) bMus.textContent = musicEngine.muted ? '🔇' : '🔊';
   const bTurbo = document.getElementById('btn-turbo');
   if (bTurbo) bTurbo.textContent = t('btn_turbo');
   const bJump = document.getElementById('btn-jump');
@@ -200,36 +304,99 @@ function rebuildActiveNpcs() {
 function updateHud() {
   const cred = computeCredibility(state.kpis);
   const unlockedCount = evaluateMilestones(state.buildings, state.kpis).filter((m) => m.unlocked).length;
+  const isWide = window.innerWidth >= 1020;
 
-  kpiBarEl.innerHTML =
-    KPI_KEYS.map(
-      (k) => `
-      <div class="kpi-pill">
+  if (kpiSummaryEl) {
+    const quickIconsHtml = isWide
+      ? KPI_KEYS.map(
+          (k) => `
+          <div class="kpi-pill kpi-pill-mini" title="${t('kpi_' + k)}: ${state.kpis[k]}%">
+            <span class="kpi-icon">${KPI_ICONS[k] || '•'}</span>
+            <span class="kpi-val">${state.kpis[k]}</span>
+          </div>`
+        ).join('')
+      : '';
+
+    kpiSummaryEl.innerHTML =
+      `<div class="kpi-pill cred-pill" title="${t('credibility')}">
+        <span>⭐ ${cred}%</span>
+      </div>
+      <div class="kpi-pill" title="Hitos Comunitarios">
+        <span>🏆 ${unlockedCount}/5</span>
+      </div>` + quickIconsHtml;
+  }
+
+  kpiBarEl.innerHTML = KPI_KEYS.map(
+    (k) => `
+      <div class="kpi-pill" title="${t('kpi_' + k)}: ${state.kpis[k]}%">
+        <span class="kpi-icon">${KPI_ICONS[k] || '•'}</span>
         <span class="kpi-name">${t('kpi_' + k)}</span>
         <div class="kpi-track"><div class="kpi-fill" style="width:${state.kpis[k]}%"></div></div>
         <span class="kpi-val">${state.kpis[k]}</span>
       </div>`
-    ).join('') +
-    `<div class="kpi-pill cred-pill">
-      <span>${t('credibility')}:</span>
-      <span class="kpi-val">${cred}%</span>
-    </div>
-    <div class="kpi-pill">
-      <span>🏆 ${unlockedCount}/5</span>
-    </div>`;
+  ).join('');
+
+  if (autosaveBadgeEl) {
+    autosaveBadgeEl.style.opacity = isAutosaveEnabled() ? '' : '0.2';
+  }
 
   seasonSelect.value = state.season;
+  syncHudLayout();
 }
 
-function setSeason(nextSeason) {
+function processSeasonalInfractors() {
+  if (state.introOpen) return;
+  const activeUnreformed = (state.vehicles || []).filter((v) => v.isInfractor && !v.reformed);
+
+  if (activeUnreformed.length > 2) {
+    // Más de 2 infractores sin casco -> aparece 1 nuevo cada temporada (con tope sano para fluidez)
+    state.seasonsSinceZeroInfractors = 0;
+    if (activeUnreformed.length < 12) {
+      state.infractorSpawnSeq = (state.infractorSpawnSeq || 4) + 1;
+      const newMoto = createInfractorMoto(state.infractorSpawnSeq);
+      state.vehicles.push(newMoto);
+      state.socialFeed.push({
+        author: 'Observatorio Vial Rolda',
+        tag: 'Infracción Moto',
+        text: `🏍️⚠️ Al haber más de 2 motociclistas sin casco y en contravía, esta temporada se sumó un nuevo infractor (${newMoto.riderName}). ¡Dialoga con ellos para frenar el mal ejemplo!`
+      });
+      showToast(`🏍️⚠️ Nuevo motociclista sin casco y en contravía (${newMoto.riderName}) apareció esta temporada.`);
+    }
+  } else if (activeUnreformed.length < 1) {
+    // Menos de 1 infractor (0 activos) -> solo aparece 1 nuevo infractor al año (5 temporadas = 1 año)
+    state.seasonsSinceZeroInfractors = (state.seasonsSinceZeroInfractors || 0) + 1;
+    if (state.seasonsSinceZeroInfractors >= SEASONS.length) {
+      state.seasonsSinceZeroInfractors = 0;
+      state.infractorSpawnSeq = (state.infractorSpawnSeq || 4) + 1;
+      const newMoto = createInfractorMoto(state.infractorSpawnSeq);
+      state.vehicles.push(newMoto);
+      state.socialFeed.push({
+        author: 'Observatorio Vial Rolda',
+        tag: 'Control Vial Anual',
+        text: `📅 Tras un año de vías seguras en Roldanillo, apareció 1 nuevo motociclista infractor (${newMoto.riderName}) sin casco y en contravía.`
+      });
+      showToast(`📅 Ha pasado un año: apareció 1 motociclista infractor (${newMoto.riderName}) en Rolda.`);
+    }
+  } else {
+    // 1 o 2 infractores: estable, no se multiplican cada temporada
+    state.seasonsSinceZeroInfractors = 0;
+  }
+}
+
+function setSeason(nextSeason, { triggerProgression = false } = {}) {
+  const changed = state.season !== nextSeason;
   state.season = nextSeason;
+  if (triggerProgression && changed) {
+    processSeasonalInfractors();
+  }
   rebuildActiveNpcs();
   musicEngine.setSeason(nextSeason);
   updateHud();
+  triggerAutosave();
 }
 
 seasonSelect.onchange = (e) => {
-  setSeason(e.target.value);
+  setSeason(e.target.value, { triggerProgression: true });
   showToast(`📅 Temporada: ${t('season_' + e.target.value)} • 🎶 ${musicEngine.getCurrentGenreLabel()}`);
 };
 
@@ -336,6 +503,7 @@ function triggerAftershock() {
     state.aftershockCountdown = nextEntry.delaySec;
   }
   updateHud();
+  triggerAutosave();
 }
 
 function triggerMainEarthquake() {
@@ -386,20 +554,8 @@ function triggerMainEarthquake() {
 
   showToast('🚨 ¡TERREMOTO MAGNITUD 7.5! Coordina con la Brigada Juvenil y los líderes de Rolda.');
   updateHud();
+  triggerAutosave();
 }
-
-// Disparador manual del Terremoto 7.5 / Réplica
-quakeBtn.onclick = () => {
-  if (state.quakeOccurred) {
-    if (state.aftershockMagnitude >= 3.0) {
-      triggerAftershock();
-    } else {
-      showToast('🌋 Actividad sísmica estabilizada. Ya ocurrieron todas las réplicas.');
-    }
-    return;
-  }
-  triggerMainEarthquake();
-};
 
 // Entrada de controles táctiles y teclado
 const keys = new Set();
@@ -410,12 +566,26 @@ const input = {
   jumpHeld: false,
   grabPressed: false,
   actionPressed: false,
+  digitPressed: 0,
   turbo: false,
   crouch: false
 };
 
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.mode === 'agro' && state.agroSession && !state.phoneOpen && dialogueModal.classList.contains('hidden')) {
+    handleAgroPointer(state.agroSession, canvas, e.clientX, e.clientY);
+  }
+});
+
 window.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || state.introOpen) {
+    return;
+  }
   keys.add(e.key.toLowerCase());
+  if (e.key === '1' || e.key === '2' || e.key === '3') {
+    input.digitPressed = Number(e.key);
+  }
   if (e.key === ' ' || e.key === 'Spacebar') {
     input.jumpPressed = true;
     input.jumpHeld = true;
@@ -440,6 +610,7 @@ window.addEventListener('keydown', (e) => {
       state.mode === 'fj40' ||
       state.mode === 'hardware' ||
       state.mode === 'hostelhome' ||
+      state.mode === 'agro' ||
       state.mode === 'clarinet'
     ) {
       input.grabPressed = true;
@@ -527,6 +698,7 @@ function exitMinigame() {
   state.fj40Session = null;
   state.hardwareSession = null;
   state.hostelhomeSession = null;
+  state.agroSession = null;
   state.paragliderSession = null;
   state.tejoSession = null;
   state.clarinetSession = null;
@@ -554,12 +726,82 @@ if (btnMusic) {
   btnMusic.onclick = () => {
     musicEngine.unlock();
     const muted = musicEngine.toggleMute();
-    btnMusic.textContent = muted ? '🔇 Silencio' : '🔊 Música';
+    btnMusic.textContent = muted ? '🔇' : '🔊';
     showToast(muted ? '🔇 Música silenciada' : `🎶 Sonando: ${musicEngine.getCurrentGenreLabel()}`);
   };
 }
 
-// Celular Android de Luci y Menú de Créditos/Donar
+function showExitedGameScreen() {
+  exitMinigame();
+  dialogueModal.classList.add('hidden');
+  phoneModal.classList.add('hidden');
+  state.phoneOpen = false;
+  state.introOpen = true;
+  if (!musicEngine.muted) {
+    musicEngine.toggleMute();
+    if (btnMusic) btnMusic.textContent = '🔇';
+  }
+
+  // En app de escritorio PC (Electron), cerrar limpiamente
+  try {
+    if (window.roldaDesktop?.quit) {
+      window.roldaDesktop.quit();
+      return;
+    }
+  } catch {
+    // fallback web
+  }
+
+  // En app nativa Android/iOS (Capacitor), cerrar la aplicación limpiamente
+  try {
+    if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.App?.exitApp) {
+      window.Capacitor.Plugins.App.exitApp();
+      return;
+    }
+  } catch {
+    // fallback web
+  }
+
+  try {
+    window.close();
+  } catch {
+    // los navegadores suelen bloquear window.close() en pestañas normales
+  }
+
+  const introEl = document.getElementById('intro-overlay');
+  if (!introEl) return;
+  const pName = String(state.playerProfile?.name || 'Luci')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+  introEl.classList.remove('hidden', 'intro-closing');
+  introEl.classList.add('intro-revealed');
+  introEl.innerHTML = `
+    <div class="intro-backdrop">
+      <img src="./assets/intro_cover.jpg" alt="Rolda Retro Pixel Art" class="intro-cover-img" />
+      <div class="intro-vignette"></div>
+    </div>
+    <div class="intro-content">
+      <div class="intro-panel" style="max-width:480px;margin:0 auto;">
+        <div style="font-size:42px;margin-bottom:6px;">👋</div>
+        <h1 class="intro-title intro-title-sm">¡Hasta pronto, ${pName}!</h1>
+        <p class="intro-subtitle" style="margin:8px 0 12px;line-height:1.55;">
+          Tu partida en <strong>Rolda — Crónicas de Resiliencia</strong> quedó guardada con éxito.
+          Ya puedes cerrar esta pestaña o ventana con tranquilidad.
+        </p>
+        <div class="intro-ready-actions">
+          <button id="btn-reopen-menu" class="intro-start-btn">🏠 VOLVER AL MENÚ DE PARTIDAS</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const reopenBtn = introEl.querySelector('#btn-reopen-menu');
+  if (reopenBtn) {
+    reopenBtn.onclick = () => openStartMenu({ skipRevealDelay: true });
+  }
+}
+
+// Celular Android del Jugador y Menú de Créditos/Donar
 function openPhone(tab = 'home') {
   state.phoneTab = tab;
   state.phoneOpen = true;
@@ -571,6 +813,22 @@ function openPhone(tab = 'home') {
     () => {
       state.phoneOpen = false;
       phoneModal.classList.add('hidden');
+    },
+    (action) => {
+      if (action === 'save') triggerAutosave();
+      else if (action === 'saved_manual') {
+        showToast('💾 Partida guardada manualmente con éxito.');
+      } else if (action === 'return_to_menu') {
+        triggerAutosave({ force: true });
+        exitMinigame();
+        openStartMenu({ skipRevealDelay: true });
+      } else if (action === 'return_to_menu_no_save') {
+        exitMinigame();
+        openStartMenu({ skipRevealDelay: true });
+      } else if (action === 'exit_game') {
+        triggerAutosave({ force: true });
+        showExitedGameScreen();
+      }
     }
   );
 }
@@ -621,6 +879,14 @@ function findNearbyTarget() {
     return { type: 'treasure' };
   }
 
+  // 2.5. Motociclistas infractores (detener para dialogar sobre seguridad vial)
+  if (currentWorld === 'rolda_centro' && state.vehicles) {
+    const moto = state.vehicles.find(
+      (v) => v.isInfractor && Math.hypot(x - v.x, y - v.y) < 92
+    );
+    if (moto) return { type: 'infractor_moto', vehicle: moto };
+  }
+
   // 3. NPCs (Ciudadanos, Brigada Juvenil Colectiva, Parapentistas, Animales)
   const npc = state.npcs.find(
     (n) => (n.worldId || 'rolda_centro') === currentWorld && Math.hypot(x - n.x, y - n.y) < (n.isBrigade ? 88 : 76)
@@ -641,7 +907,105 @@ function findNearbyTarget() {
   return null;
 }
 
+function shuffleDialogueOptions(options) {
+  const arr = options.map((opt, idx) => ({
+    ...opt,
+    id: opt.id != null ? String(opt.id) : `opt_${idx}`
+  }));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildInfractorDialogueNpc(v) {
+  if (v.reformed) {
+    return {
+      id: v.id,
+      vehicleId: v.id,
+      name: v.riderName,
+      role: 'Motociclista — Ahora conduce con casco, por su carril y con precaución',
+      influence: 72,
+      met: true,
+      dialogues: [
+        {
+          id: `${v.id}_reformed`,
+          conditions: {},
+          text: '🏍️ ¡Gracias por el consejo, Luci! Ya me puse el casco, respeto el sentido de las calles (nada de andar en contravía), dejé de hacer "canguro" y respeto los límites. Cuidar la movilidad nos salva la vida a todos en Roldanillo.',
+          options: []
+        }
+      ]
+    };
+  }
+
+  return {
+    id: v.id,
+    vehicleId: v.id,
+    name: v.riderName,
+    role: 'Motociclista Infractor — Sin casco, en contravía y haciendo "canguro" (wheelie)',
+    influence: 76,
+    met: true,
+    dialogues: [
+      {
+        id: `${v.id}_reckless`,
+        conditions: {},
+        text: '🏍️💨 ¡Ey, qué pasa Luci! Ando sin casco, en contravía, rápido y haciendo "canguro" porque aquí en Roldanillo no hay suficientes agentes de tránsito que controlen la movilidad. Como nadie multa ni vigila, nos metemos en contravía por cualquier calle sin temer por nuestra seguridad ni por la de los demás. ¿Qué nos vas a decir?',
+        options: [
+          {
+            id: `${v.id}_safe`,
+            label: 'Recomendarles usar casco, respetar el sentido de las vías (no ir en contravía), bajar la velocidad y dejar el "canguro": la vida no depende de que haya un agente mirando, y apoyar más pedagogía y agentes de tránsito en Rolda',
+            conditions: {},
+            kpiDelta: { movilidad: 8, sociedad: 8, resiliencia: 3 },
+            setFlags: [`reformed_${v.id}`],
+            worldAction: `reform_moto:${v.id}`,
+            reply: '🪖 ¡Tienes razón, Luci! Ir en contravía y sin casco puede causar una tragedia aunque no haya agentes mirando. Me pongo el casco, respeto mi carril y bajo la velocidad.',
+            socialPosts: [
+              {
+                author: 'Seguridad Vial Rolda',
+                tag: 'Movilidad Segura',
+                text: `🪖 ¡Excelente ejemplo! Luci convenció a ${v.riderName} de usar casco, dejar de andar en contravía y suspender los piques/"canguro" (+Movilidad, +Sociedad).`
+              }
+            ]
+          },
+          {
+            id: `${v.id}_mild`,
+            label: 'Pedirles solo que bajen un poco la velocidad en el parque central, sin insistir en el casco, la contravía ni el control vial',
+            conditions: {},
+            kpiDelta: { movilidad: 1.5, sociedad: 1 },
+            setFlags: [`warned_${v.id}`],
+            reply: 'Mmm bueno, frenamos un poquito en el parque, pero en las otras calles seguiremos en contravía y sin casco mientras no haya agentes.',
+            socialPosts: [
+              {
+                author: 'Vecinos del Centro',
+                tag: 'Movilidad',
+                text: 'Un llamado suave no bastó: siguen las motos sin casco y en contravía poniendo en riesgo a peatones y familias.'
+              }
+            ]
+          },
+          {
+            id: `${v.id}_bad`,
+            label: 'Reírte de las maniobras y decirles que sin agentes de tránsito cada quien puede ir en contravía y hacer wheelie libremente',
+            conditions: {},
+            kpiDelta: { movilidad: -7, sociedad: -7 },
+            setFlags: [`encouraged_${v.id}`],
+            reply: '¡Esooo! ¡En contravía y a toda por todo Roldanillo! — Los vecinos reclaman indignados por el peligro en las vías (-Movilidad, -Sociedad).',
+            socialPosts: [
+              {
+                author: 'Red Ciudadana Rolda',
+                tag: 'Alerta Vial',
+                text: '🚨 Grave imprudencia: validar motos sin casco, en contravía y sin control de tránsito deteriora la movilidad y la convivencia social.'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+}
+
 function openNpcDialogue(npc) {
+  state.activeDialogueNpc = npc;
   if (!npc.met && !npc.isAnimal) {
     npc.met = true;
     const introPost = state.quakeOccurred ? npc.socialPostPost : npc.socialPostPre;
@@ -649,15 +1013,21 @@ function openNpcDialogue(npc) {
       state.socialFeed.push({
         author: npc.flag ? `${npc.name} ${npc.flag}` : npc.name,
         tag: npc.isParaglider ? `Parapente ${npc.flightStyle || ''}` : npc.role.split('—')[0].trim(),
-        text: introPost
+        text: personalizeText(introPost, state.playerProfile)
       });
     }
     showToast(`📇 ${npc.name} agregado a Contactos de tu Android`);
+    triggerAutosave();
   }
 
   const cred = computeCredibility(state.kpis);
   const resolved = resolveNpcDialogue(npc, state);
   const localized = translateNpcContent(npc, resolved, state);
+  // Orden ALEATORIO en cada conversación para que la mejor respuesta nunca esté siempre primera
+  const shuffledOptions = shuffleDialogueOptions(localized.options || []);
+  const dlgRole = personalizeText(localized.role || '', state.playerProfile);
+  const dlgText = personalizeText(localized.text || '', state.playerProfile);
+
   dialogueModal.classList.remove('hidden');
 
   const metaExtra = npc.isParaglider
@@ -665,13 +1035,13 @@ function openNpcDialogue(npc) {
     : `<span class="badge">${t('lbl_influence')} ${npc.influence || 50}% • ${t('credibility')} ${cred}%</span>`;
 
   const optionsHtml =
-    localized.options.length > 0
-      ? localized.options
+    shuffledOptions.length > 0
+      ? shuffledOptions
           .map(
             (opt) =>
               `<button class="opt-btn ${opt.available ? '' : 'disabled'}" data-opt="${opt.id}" ${
                 opt.available ? '' : 'disabled'
-              }>${opt.label || opt.text}${opt.available ? '' : ` (${opt.hint})`}</button>`
+              }>${personalizeText(opt.label || opt.text || '', state.playerProfile)}${opt.available ? '' : ` (${opt.hint})`}</button>`
           )
           .join('')
       : `<button class="opt-btn" id="close-dlg-ok">${t('btn_continue')}</button>`;
@@ -682,27 +1052,80 @@ function openNpcDialogue(npc) {
         <strong>${npc.name}</strong>
         ${metaExtra}
       </div>
-      <p class="dlg-role muted">${localized.role || ''}</p>
-      <p class="dlg-prompt" style="white-space:pre-line;">${localized.text}</p>
+      <p class="dlg-role muted">${dlgRole}</p>
+      <p class="dlg-prompt" style="white-space:pre-line;">${dlgText}</p>
       <div class="dlg-opts">${optionsHtml}</div>
       <button id="close-dlg-x" class="btn-small">${t('btn_close')}</button>
     </div>
   `;
 
-  dialogueModal.querySelector('#close-dlg-x').onclick = () => dialogueModal.classList.add('hidden');
+  const closeDlg = () => {
+    state.activeDialogueNpc = null;
+    dialogueModal.classList.add('hidden');
+  };
+
+  dialogueModal.querySelector('#close-dlg-x').onclick = closeDlg;
   const okBtn = dialogueModal.querySelector('#close-dlg-ok');
-  if (okBtn) okBtn.onclick = () => dialogueModal.classList.add('hidden');
+  if (okBtn) okBtn.onclick = closeDlg;
 
   dialogueModal.querySelectorAll('[data-opt]').forEach((btn) => {
     btn.onclick = () => {
-      const opt = localized.options.find((o) => o.id === btn.dataset.opt);
+      const opt = shuffledOptions.find((o) => o.id === btn.dataset.opt);
       if (!opt || !opt.available) return;
       const result = applyDialogueChoice(npc, opt, state);
+      if (opt.worldAction && opt.worldAction.startsWith('reform_moto:')) {
+        const motoId = opt.worldAction.split(':')[1];
+        const moto = (state.vehicles || []).find((m) => m.id === motoId);
+        if (moto) {
+          moto.reformed = true;
+          moto.contravia = false;
+          moto.wheelieActive = false;
+        }
+      }
       updateHud();
-      dialogueModal.classList.add('hidden');
+      triggerAutosave();
+      closeDlg();
       showToast(opt.reply || result.reply);
     };
   });
+}
+
+function showWorldConstructionModal(worldMeta) {
+  dialogueModal.classList.remove('hidden');
+  const worldName = worldMeta?.name || 'Mundo Exterior';
+  dialogueModal.innerHTML = `
+    <div class="dlg-box" style="max-width:490px;border-color:#f59e0b;">
+      <div class="dlg-head">
+        <strong>🚧 Mundo en Construcción</strong>
+        <span class="badge" style="background:#f59e0b;color:#111;font-weight:800;">En Desarrollo</span>
+      </div>
+      <p style="margin:6px 0 8px;font-size:14px;font-weight:800;color:#ffd166;">🌍 ${worldName}</p>
+      <div style="font-size:13px;line-height:1.6;color:#e2e8f0;margin-bottom:12px;">
+        <p style="margin:0 0 8px;">
+          ¡Gracias por aventurarte más allá del casco urbano de Roldanillo! Estos mundos exteriores se encuentran actualmente <strong>en construcción</strong> y ya puedes recorrerlos como adelanto mientras seguimos diseñando nuevas misiones, personajes, paisajes y minijuegos exclusivos.
+        </p>
+        <p style="margin:0;padding:9px 11px;border-radius:8px;background:rgba(245,158,11,0.14);border-left:3px solid #f59e0b;color:#fef3c7;">
+          💛 <strong>Rolda — Crónicas de Resiliencia</strong> es un proyecto cultural y educativo gratuito. Su crecimiento y el desarrollo de estos nuevos mundos dependen directamente del respaldo y las <strong>donaciones solidarias de la comunidad</strong> a través de la <strong>Fundación "I LOVE ROLDA"</strong>. ¡Tu apoyo hace posible seguir construyendo este sueño juntos!
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="world-wip-donate" class="btn" style="flex:1;min-width:170px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#111;font-weight:800;padding:10px;">
+          💛 Ver Cómo Donar / Apoyar
+        </button>
+        <button id="world-wip-ok" class="btn" style="flex:1;min-width:150px;background:#10b981;color:#0f172a;font-weight:800;padding:10px;">
+          🌍 Seguir Explorando
+        </button>
+      </div>
+    </div>
+  `;
+
+  dialogueModal.querySelector('#world-wip-ok').onclick = () => {
+    dialogueModal.classList.add('hidden');
+  };
+  dialogueModal.querySelector('#world-wip-donate').onclick = () => {
+    dialogueModal.classList.add('hidden');
+    openPhone('credits');
+  };
 }
 
 function switchWorld(portal) {
@@ -710,7 +1133,11 @@ function switchWorld(portal) {
   state.player.x = portal.spawnX;
   state.player.y = portal.spawnY;
   const worldMeta = state.worldsMeta[portal.toWorld] || EXTERIOR_WORLDS[portal.toWorld] || { name: portal.toWorld };
+  triggerAutosave();
   showToast(`🌍 Has entrado a: ${worldMeta.name}`);
+  if (portal.toWorld !== 'rolda_centro') {
+    showWorldConstructionModal(worldMeta);
+  }
 }
 
 function launchParagliderMinigame(building) {
@@ -740,9 +1167,13 @@ function awardBuildingMinigameWin(b, customDelta, toastMsg, socialTag = 'Reconst
   state.socialFeed.push({
     author: b.name,
     tag: socialTag,
-    text: `¡Luci completó una jornada de mejora en ${b.name}! Avance: ${hitRes ? hitRes.hits : 1}/${maxH}.`
+    text: personalizeText(
+      `¡Luci completó una jornada de mejora en ${b.name}! Avance: ${hitRes ? hitRes.hits : 1}/${maxH}.`,
+      state.playerProfile
+    )
   });
   updateHud();
+  triggerAutosave();
   showToast(toastMsg || `🏆 ¡Acierto en ${b.name}! Progreso: ${hitRes ? hitRes.hits : 1}/${maxH} (${hitRes ? hitRes.percent : 100}%)`);
 }
 
@@ -754,7 +1185,6 @@ function resolveCustomMinigameType(b) {
   if (b.id === 'mercado' || b.kind === 'market') return 'market';
   if (b.id === 'alcaldia') return 'civic_coe';
   if (b.id === 'comercio_tec' || b.kind === 'tech_commerce') return 'celltech';
-  if (b.id === 'bancos_centro') return 'solar_grid';
   if (b.id === 'restaurantes_norte') return 'hospitality';
   if (b.id === 'estadio' || b.kind === 'stadium') return 'stadium';
   if (b.id === 'combustibles_industria' || b.kind === 'industry') return 'fuel_barrels';
@@ -767,12 +1197,13 @@ function handleInteract() {
   const target = findNearbyTarget();
   if (!target) return;
 
-  // 1. Limpieza de escombros manual por Luci
+  // 1. Limpieza de escombros manual
   if (target.type === 'debris') {
     target.debris.cleared = true;
     state.kpis = applyKpiDelta(state.kpis, { movilidad: 4, medioAmbiente: 2.5, resiliencia: 1.5 }, state.season);
     state.seasonTimer = Math.max(15, state.seasonTimer - 15);
     updateHud();
+    triggerAutosave();
     showToast('🧹 ¡Escombros retirados por Luci! (+Movilidad, +Ambiente)');
     return;
   }
@@ -791,6 +1222,7 @@ function handleInteract() {
     } else {
       showToast(`📜 ¡Misterio Resuelto! ${m.solutionReward.title}`);
     }
+    triggerAutosave();
     return;
   }
 
@@ -809,10 +1241,20 @@ function handleInteract() {
     state.socialFeed.push({
       author: 'Crónica 450 Años',
       tag: 'Secreto',
-      text: '¡Luci halló la Cápsula del Tiempo en el Obelisco del Parque de los Poetas! Truco Turbo activado.'
+      text: personalizeText(
+        '¡Luci halló la Cápsula del Tiempo en el Obelisco del Parque de los Poetas! Truco Turbo activado.',
+        state.playerProfile
+      )
     });
     updateHud();
+    triggerAutosave();
     showToast('⏳ ¡Cápsula del Tiempo (450 años) abierta! Truco Turbo desbloqueado.');
+    return;
+  }
+
+  // 4.5. Motociclistas infractores (detener para dialogar)
+  if (target.type === 'infractor_moto') {
+    openNpcDialogue(buildInfractorDialogueNpc(target.vehicle));
     return;
   }
 
@@ -892,14 +1334,14 @@ function handleInteract() {
       return;
     }
 
-    // C. Las 3 Iglesias (La Ermita, San Sebastián, La Trinidad) -> Diezmos antes de las Campanas
+    // C. Las 3 Iglesias (La Ermita, San Sebastián, La Trinidad) -> Diezmos en 3 Urnas antes de las Campanas
     if (b.kind === 'ermita' || b.kind === 'sanchebas' || b.kind === 'dospinos') {
       showMinigameInstructions(
         dialogueModal,
         {
           title: `${b.name} — Recolección de Diezmos`,
           icon: '⛪',
-          goal: 'Recoge los diezmos de los feligreses y llena en orden los 3 depósitos: 1) Grande (Vaticano), 2) Mediano (Arzobispo) y 3) Pequeño (Reconstrucción de la iglesia). ¡En el último escasean los donantes, corre antes de que suenen las campanas!',
+          goal: 'Recoge los diezmos de los feligreses y llena en orden las 3 urnas: 1) Urna Grande (Vaticano), 2) Urna Mediana (Arquidiócesis) y 3) Urna Pequeña (Parroquia, donde los diezmos ya empiezan a escasear). ¡Corre antes de que suenen las campanas!',
           controls: 'Flechas / WASD / Joystick para moverte entre las bancas • Shift / botón Turbo para correr más rápido.'
         },
         () => {
@@ -999,19 +1441,39 @@ function handleInteract() {
       return;
     }
 
-    // F3. Hostel Home -> Minijuego Arcade Insignia de 2 Pisos con Pilotos Internacionales
+    // F3. Hostel Home -> Minijuego Arcade Insignia de 2 Pisos en 3 Turnos Progresivos
     if (b.id === 'hostal_blanco' || b.kind === 'white_hostel' || b.id === 'hospedaje_oeste') {
       showMinigameInstructions(
         dialogueModal,
         {
           title: `${b.name} — Arcade de Hospitalidad Internacional`,
           icon: '🏨',
-          goal: 'Recorre los 2 pisos de Hostel Home (usando la escalera central) atendiendo a 8 pilotos de distintas nacionalidades según sus gustos: comida saludable (🥗), café del Valle (☕), tours regionales (🗺️), guía bilingüe (📘) y bajar el volumen del parlante (🤫) para los competidores descansando.',
-          controls: 'Flechas / WASD / Joystick moverte entre los 2 pisos • Shift Turbo • E / Espacio / Agarrar recoger en estaciones o bajar volumen del parlante.'
+          goal: 'Atiende a 12 pilotos internacionales en 3 turnos (Mañana, Mediodía y Tarde) en los 2 pisos de Hostel Home: recoge abajo el pedido iluminado (🥗 Saludable, ☕ Café, 🗺️ Tour, 📘 Guía en su idioma o 🗣️ Traductor a Español — solo para extranjeros que no hablan español), llévalo al huésped con el aro verde y silencia el parlante del 2° piso (🤫) cuando esté alto.',
+          controls: 'Flechas / WASD / Joystick (usa la escalera central) • Shift Turbo • E / Espacio / Agarrar (o detente en la estación) para recoger • Si te equivocas, pulsa E / F / Agarrar-Soltar en cualquier lugar para soltar el objeto o cámbialo en otra estación.'
         },
         () => {
           state.mode = 'hostelhome';
           state.hostelhomeSession = createHostelHomeSession(b);
+          arcadeControls.classList.remove('hidden');
+          interactBtn.classList.add('hidden');
+        }
+      );
+      return;
+    }
+
+    // F4. Agroinsumos (Comercio Varios) -> Almacén Interactivo 2D con Personajes Campesinos y Mostrador
+    if (b.id === 'bancos_centro') {
+      showMinigameInstructions(
+        dialogueModal,
+        {
+          title: `${b.name} — Almacén de Insumos Agrícolas y Pecuarios`,
+          icon: '🌾',
+          goal: 'Recorre el almacén atendiendo a 5 productores del campo: camina hacia las estanterías Pecuario (Heno, Concentrado, Med. Veterinaria) y Agrícola (15-15-15, Orgánicos Sólido/Líquido, Manguera), lleva sus insumos al mostrador, repón estantes vacíos y entrega la devuelta exacta en caja.',
+          controls: 'Flechas / WASD / Joystick o haz clic/toca directamente un estante y el mostrador • E / Espacio recoger o devolver • F soltar • En caja: toca la devuelta o teclas 1, 2, 3.'
+        },
+        () => {
+          state.mode = 'agro';
+          state.agroSession = createAgroSession(b);
           arcadeControls.classList.remove('hidden');
           interactBtn.classList.add('hidden');
         }
@@ -1075,29 +1537,92 @@ function handleInteract() {
 
 interactBtn.onclick = handleInteract;
 
-// Bucle principal del juego
+// Bucle principal del juego (protegido contra pausas de pestaña, mutaciones DOM redundantes y errores transitorios)
 let lastTime = performance.now();
+let lastMinimapRender = 0;
+let lastHudFaded = false;
+let lastInteractDisabled = true;
+let lastInteractLabel = '';
+let lastLoopErrLog = 0;
 
 function loop(now) {
-  const dt = Math.min(0.1, (now - lastTime) / 1000);
-  lastTime = now;
-  state.elapsed += dt;
-  // 1 día simulado ≈ 48 segundos reales -> 3–4 días simulados ≈ 2.4–3.2 min de juego
-  state.simulatedSeconds += dt * 1800;
-  state.simDay = 1 + Math.floor(state.simulatedSeconds / 86400);
+  requestAnimationFrame(loop);
 
-  if (state.shakeTimer > 0) {
-    state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  // Pausar simulación y renderizado si la pestaña está en segundo plano
+  if (document.hidden) {
+    lastTime = now;
+    return;
   }
 
+  try {
+    const dt = Math.max(0, Math.min(0.1, (now - lastTime) / 1000));
+    lastTime = now;
+    state.elapsed += dt;
+    // 1 día simulado ≈ 48 segundos reales -> 3–4 días simulados ≈ 2.4–3.2 min de juego
+    state.simulatedSeconds += dt * 1800;
+    state.simDay = 1 + Math.floor(state.simulatedSeconds / 86400);
+
+    if (state.socialFeed.length > 120) {
+      state.socialFeed.splice(0, state.socialFeed.length - 120);
+    }
+
+    if (state.shakeTimer > 0) {
+      state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+    }
+
+    // Autoguardado periódico cada 25 segundos durante la partida activa
+    if (!state.introOpen) {
+      state.autosaveTimer -= dt;
+      if (state.autosaveTimer <= 0) {
+        state.autosaveTimer = 25;
+        triggerAutosave();
+      }
+    }
+
+    // Atenuar suavemente el HUD superior SOLO cuando cambia el estado (sin mutar DOM cada frame)
+    if (topHudEl) {
+      const shouldFade =
+        state.mode === 'explorer' &&
+        !state.introOpen &&
+        !state.phoneOpen &&
+        !state.kpisExpanded &&
+        dialogueModal.classList.contains('hidden') &&
+        state.playerScreenRatioY < 0.28;
+      if (shouldFade !== lastHudFaded) {
+        lastHudFaded = shouldFade;
+        topHudEl.classList.toggle('hud-faded', shouldFade);
+      }
+    }
+
   // Avance automático de temporadas (300s base, ~180s con actividad del jugador)
-  state.seasonTimer -= dt;
-  if (state.seasonTimer <= 0) {
-    state.seasonTimer = 300;
-    const curIdx = SEASONS.indexOf(state.season);
-    const nextSeason = SEASONS[(curIdx + 1) % SEASONS.length];
-    setSeason(nextSeason);
-    showToast(`📅 ¡Ha comenzado la temporada: ${t('season_' + nextSeason)}!`);
+  if (!state.introOpen) {
+    state.seasonTimer -= dt;
+    if (state.seasonTimer <= 0) {
+      state.seasonTimer = 300;
+      const curIdx = SEASONS.indexOf(state.season);
+      const nextSeason = SEASONS[(curIdx + 1) % SEASONS.length];
+      setSeason(nextSeason, { triggerProgression: true });
+      showToast(`📅 ¡Ha comenzado la temporada: ${t('season_' + nextSeason)}!`);
+    }
+  }
+
+  // Impacto negativo en Movilidad y Sociedad mientras haya motociclistas infractores sin casco, en contravía y haciendo "canguro"
+  if (!state.introOpen && state.mode === 'explorer' && (state.currentWorld || 'rolda_centro') === 'rolda_centro') {
+    const activeInfractores = (state.vehicles || []).filter((v) => v.isInfractor && !v.reformed);
+    if (activeInfractores.length > 0) {
+      state.infractorPenaltyTimer -= dt;
+      if (state.infractorPenaltyTimer <= 0) {
+        state.infractorPenaltyTimer = 72;
+        state.kpis = applyKpiDelta(state.kpis, { movilidad: -1, sociedad: -1 }, state.season);
+        state.socialFeed.push({
+          author: 'Observatorio Vial Rolda',
+          tag: 'Infracción Moto',
+          text: '⚠️ Motociclistas sin casco, en contravía y haciendo "canguro" aprovechan la falta de agentes de tránsito (-Movilidad, -Sociedad). ¡Deténlos para dialogar!'
+        });
+        updateHud();
+        showToast('⚠️ Motos sin casco y en contravía en Rolda (-Movilidad, -Sociedad). ¡Acércate para hablar!');
+      }
+    }
   }
 
   // 1. Terremoto automático (Magnitud 7.5) dentro de los primeros 2 minutos de juego (solo tras pasar la pantalla de inicio)
@@ -1237,14 +1762,18 @@ function loop(now) {
     }
 
     const near = findNearbyTarget();
-    interactBtn.disabled = !near;
-    interactBtn.textContent =
+    const nextDisabled = !near;
+    const nextLabel =
       near?.type === 'debris'
         ? t('act_debris')
         : near?.type === 'mystery'
         ? t('act_mystery')
         : near?.type === 'portal'
         ? `🚪 ${(near.portal.name || '').slice(0, 16)}`
+        : near?.type === 'infractor_moto'
+        ? near.vehicle.reformed
+          ? '🏍️ Saludar Moto'
+          : '✋ Detener Moto'
         : near?.type === 'npc'
         ? `💬 ${near.npc.name.split(' ')[0]}`
         : near?.type === 'building'
@@ -1270,6 +1799,8 @@ function loop(now) {
           ? '🏨 Hostel Home'
           : near.building.id === 'restaurantes_norte'
           ? '🍽️ Restaurantes'
+          : near.building.id === 'bancos_centro'
+          ? '🌾 Agroinsumos'
           : near.building.id === 'combustibles_industria' || near.building.kind === 'industry'
           ? '🛢️ Barriles Petróleo'
           : near.building.id === 'cementerio' || near.building.kind === 'cemetery'
@@ -1289,8 +1820,21 @@ function loop(now) {
         ? t('act_capsule')
         : t('btn_interact');
 
+    if (nextDisabled !== lastInteractDisabled) {
+      lastInteractDisabled = nextDisabled;
+      interactBtn.disabled = nextDisabled;
+    }
+    if (nextLabel !== lastInteractLabel) {
+      lastInteractLabel = nextLabel;
+      interactBtn.textContent = nextLabel;
+    }
+
     renderExplorer(ctx, canvas, state, now);
-    renderMinimap(miniCanvas, state);
+    // Minimapa a ~8 FPS para liberar CPU/GPU sin perder fluidez
+    if (now - lastMinimapRender >= 125) {
+      lastMinimapRender = now;
+      renderMinimap(miniCanvas, state);
+    }
 
   // ==========================================
   // MODO HOSPITAL SAN ANTONIO (CAMILLAS)
@@ -1385,9 +1929,13 @@ function loop(now) {
       state.socialFeed.push({
         author: 'Club Parapente Roldanillo',
         tag: 'Vuelos Aguapanela',
-        text: `¡Luci aterrizó en la Diana Oficial desde el Voladero Aguapanela esquivando los cables con ${res.rings}/12 anillos y ${res.score} pts!`
+        text: personalizeText(
+          `¡Luci aterrizó en la Diana Oficial desde el Voladero Aguapanela esquivando los cables con ${res.rings}/12 anillos y ${res.score} pts!`,
+          state.playerProfile
+        )
       });
       updateHud();
+      triggerAutosave();
       exitMinigame();
       showToast(`✈️ ¡Aterrizaje perfecto en Rolda! (+Turismo y Economía, ${res.score} pts)`);
     }
@@ -1415,9 +1963,13 @@ function loop(now) {
       state.socialFeed.push({
         author: 'Canchas de Tejo Rolda',
         tag: 'Deporte Tradicional',
-        text: `¡Luci ganó la ronda de Tejo con ${res.score} puntos! Progreso: ${hitRes ? hitRes.hits : 1}/3.`
+        text: personalizeText(
+          `¡Luci ganó la ronda de Tejo con ${res.score} puntos! Progreso: ${hitRes ? hitRes.hits : 1}/3.`,
+          state.playerProfile
+        )
       });
       updateHud();
+      triggerAutosave();
       exitMinigame();
       showToast(`💥🏆 ¡Diana en Tejo (+⅓)! Centro Deportivo recuperado al ${hitRes ? hitRes.percent : 33}%.`);
     }
@@ -1501,6 +2053,33 @@ function loop(now) {
     }
 
   // ==========================================
+  // MODO AGROINSUMOS (ALMACÉN 2D CON PERSONAJES CAMPESINOS Y MOSTRADOR)
+  // ==========================================
+  } else if (state.mode === 'agro' && state.agroSession) {
+    const res = updateAgroSession(
+      state.agroSession,
+      { ...input, x: moveX, y: moveY, turbo: turboActive, jumpHeld: jumpHeldActive },
+      dt
+    );
+    input.jumpPressed = false;
+    input.grabPressed = false;
+    input.actionPressed = false;
+    input.digitPressed = 0;
+    renderAgroSession(ctx, canvas, state.agroSession, now);
+    if (res.exited) {
+      exitMinigame();
+    } else if (res.won) {
+      const b = state.agroSession.building;
+      exitMinigame();
+      awardBuildingMinigameWin(
+        b,
+        { economia: 10, medioAmbiente: 6, empleo: 7, sociedad: 5 },
+        `🌾🏆 ¡Jornada exitosa en Agroinsumos! Ventas: $${Number(res.score || 0).toLocaleString('es-CO')} (+Economía, +Empleo)`,
+        'Agroinsumos Rolda'
+      );
+    }
+
+  // ==========================================
   // MODO CLARINETE (REGLA DE ⅓)
   // ==========================================
   } else if (state.mode === 'clarinet' && state.clarinetSession) {
@@ -1523,30 +2102,219 @@ function loop(now) {
       state.socialFeed.push({
         author: 'Casa de la Cultura Rolda',
         tag: 'Banda Sinfónica',
-        text: `¡Emocionante interpretación de Luci en clarinete con la Banda Sinfónica! Progreso: ${hitRes ? hitRes.hits : 1}/3.`
+        text: personalizeText(
+          `¡Emocionante interpretación de Luci en clarinete con la Banda Sinfónica! Progreso: ${hitRes ? hitRes.hits : 1}/3.`,
+          state.playerProfile
+        )
       });
       updateHud();
+      triggerAutosave();
       exitMinigame();
       showToast(`🎶🏆 ¡Concierto sinfónico completado (+⅓)! Casa de la Cultura al ${hitRes ? hitRes.percent : 33}%.`);
     }
   }
 
-  requestAnimationFrame(loop);
+  input.digitPressed = 0;
+  } catch (err) {
+    if (now - lastLoopErrLog > 4000) {
+      lastLoopErrLog = now;
+      console.error('[RoldaRPG loop]', err);
+    }
+  }
+}
+
+function cloneJsonData(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function resetGameStateToFresh() {
+  if (!initialDataSnapshot) return;
+  const fresh = cloneJsonData(initialDataSnapshot);
+  state.mode = 'explorer';
+  state.saveSlotId = null;
+  state.saveCreatedAt = null;
+  state.lastSavedAt = null;
+  state.currentWorld = 'rolda_centro';
+  state.worldsMeta = fresh.worldsMeta;
+  state.buildings = fresh.buildings;
+  state.roads = fresh.roads;
+  state.portals = fresh.portals;
+  state.urbanDecor = fresh.urbanDecor;
+  state.mysteries = fresh.mysteries;
+  state.treasure = fresh.treasure;
+  state.townNpcs = fresh.townNpcs;
+  state.allParagliders = fresh.paragliders;
+  state.credits = fresh.credits;
+
+  state.season = 'calm';
+  state.seasonTimer = 300;
+  state.quakeOccurred = false;
+  state.autoQuakeTimer = 108;
+  state.quakeWarned = false;
+  state.shakeTimer = 0;
+  state.shakeIntensity = 14;
+  state.elapsed = 0;
+  state.simulatedSeconds = 8 * 3600;
+  state.simDay = 1;
+  state.aftershockStep = 0;
+  state.aftershockMagnitude = 5.0;
+  state.aftershockCountdown = Infinity;
+  state.storyFlags = {};
+  state.player = { x: 1465, y: 1625, walkPhase: 0, dirX: 1, facing: 'down', moving: false };
+  state.autosaveTimer = 25;
+  state.infractorPenaltyTimer = 65;
+  state.infractorSpawnSeq = 4;
+  state.seasonsSinceZeroInfractors = 0;
+  state.cheatUnlocked = false;
+  state.cheatActive = false;
+  state.carryingMysteryBox = false;
+  state.mysteryBoxDelivered = false;
+  state.cuadrillaActive = false;
+  state.brigadeMode = 'pausa';
+  state.cuadrillaTimer = 0;
+  state.debrisList = [];
+  state.vehicles = createInitialVehicles();
+  state.kpis = {
+    resiliencia: 75,
+    economia: 72,
+    sociedad: 78,
+    educacion: 74,
+    empleo: 70,
+    medioAmbiente: 76,
+    turismo: 75,
+    movilidad: 74
+  };
+  state.socialFeed = [
+    {
+      author: 'Rolda Hoy',
+      tag: 'Ciudad',
+      text: '¡Buenos días Roldanillo! Luci recorre las calles del Pueblo Mágico conociendo a sus vecinos y pilotos.'
+    }
+  ];
+  rebuildActiveNpcs();
+}
+
+function restoreInfractorsFromSave(saved) {
+  if (Array.isArray(saved.infractorVehicles) && saved.infractorVehicles.length > 0) {
+    const nonInfractores = (state.vehicles || []).filter((v) => !v.isInfractor);
+    const restored = saved.infractorVehicles.map((iv, idx) => {
+      const m = /^moto_infractor_(\d+)$/.exec(iv.id || '');
+      const seq = m ? Number(m[1]) : idx + 1;
+      return createInfractorMoto(seq, {
+        ...iv,
+        reformed: Boolean(iv.reformed || state.storyFlags?.[`reformed_${iv.id}`]),
+        contravia: !Boolean(iv.reformed || state.storyFlags?.[`reformed_${iv.id}`])
+      });
+    });
+    state.vehicles = [...nonInfractores, ...restored];
+  } else {
+    for (const v of state.vehicles || []) {
+      if (v.isInfractor && state.storyFlags?.[`reformed_${v.id}`]) {
+        v.reformed = true;
+        v.contravia = false;
+        v.wheelieActive = false;
+      }
+    }
+  }
+}
+
+function openStartMenu({ skipRevealDelay = false } = {}) {
+  const introEl = document.getElementById('intro-overlay');
+  state.introOpen = true;
+  dialogueModal.classList.add('hidden');
+  phoneModal.classList.add('hidden');
+  state.phoneOpen = false;
+
+  mountIntroScreen(introEl, {
+    initialProfile: DEFAULT_PLAYER_PROFILE,
+    skipRevealDelay,
+    onLanguageSelected: () => refreshLocalizedUi(),
+    onContinueGame: (slotId) => {
+      resetGameStateToFresh();
+      const saved = loadSavedGameById(slotId);
+      if (saved) {
+        applySavedGameToState(state, saved, (px, py, st) => {
+          const wBuildings = (st.buildings || []).filter(
+            (b) => (b.worldId || 'rolda_centro') === (st.currentWorld || 'rolda_centro')
+          );
+          const wDebris = (st.currentWorld || 'rolda_centro') === 'rolda_centro' ? st.debrisList : [];
+          return findSafeNearbyPosition(px, py, 16, wBuildings, wDebris);
+        });
+        setActivePlayerProfile(state.playerProfile);
+        restoreInfractorsFromSave(saved);
+        rebuildActiveNpcs();
+      }
+      state.introOpen = false;
+      musicEngine.unlock();
+      if (musicEngine.muted) {
+        musicEngine.toggleMute();
+        if (btnMusic) btnMusic.textContent = '🔊';
+      }
+      musicEngine.setSeason(state.season);
+      refreshLocalizedUi();
+      resizeCanvas();
+      showToast(`💾 ¡Bienvenido de vuelta, ${state.playerProfile.name}! (Día ${state.simDay})`);
+    },
+    onStartGame: (chosenProfile) => {
+      resetGameStateToFresh();
+      state.saveSlotId = createNewSaveSlotId();
+      state.saveCreatedAt = Date.now();
+      state.playerProfile = normalizePlayerProfile(chosenProfile);
+      setActivePlayerProfile(state.playerProfile);
+      // Personalizar bienvenida en RoldaNet con el nombre elegido
+      if (state.socialFeed && state.socialFeed[0]) {
+        state.socialFeed[0].text = personalizeText(state.socialFeed[0].text, state.playerProfile);
+      }
+      state.introOpen = false;
+      musicEngine.unlock();
+      if (musicEngine.muted) {
+        musicEngine.toggleMute();
+        if (btnMusic) btnMusic.textContent = '🔊';
+      }
+      musicEngine.setSeason(state.season);
+      refreshLocalizedUi();
+      resizeCanvas();
+      triggerAutosave({ force: true });
+      showToast(`✨ ¡Nueva aventura iniciada con ${state.playerProfile.name}!`);
+    }
+  });
+}
+
+function maybeShowIosInstallHint() {
+  try {
+    const isIosUa =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone =
+      Boolean(window.navigator.standalone) ||
+      window.matchMedia?.('(display-mode: standalone)')?.matches ||
+      window.matchMedia?.('(display-mode: fullscreen)')?.matches;
+    if (!isIosUa || isStandalone || window.Capacitor?.isNativePlatform?.()) return;
+    if (localStorage.getItem('rolda_ios_hint_dismissed') === '1') return;
+
+    const banner = document.createElement('div');
+    banner.className = 'ios-install-banner';
+    banner.innerHTML = `
+      <div style="font-size:20px;flex-shrink:0;">📲</div>
+      <div style="flex:1;">
+        <strong>Instala Rolda RPG en iPhone/iPad (Offline):</strong><br/>
+        Toca <strong>Compartir (□↑)</strong> en Safari y elige <strong>“Añadir a pantalla de inicio”</strong>.
+      </div>
+      <button type="button" class="ios-install-close" aria-label="Cerrar">✕</button>
+    `;
+    banner.querySelector('.ios-install-close').onclick = () => {
+      try { localStorage.setItem('rolda_ios_hint_dismissed', '1'); } catch {}
+      banner.remove();
+    };
+    document.body.appendChild(banner);
+  } catch {}
 }
 
 // Arranque asíncrono cargando mundos, NPCs y créditos desde ./data/*.json (o respaldo JS)
 async function bootstrap() {
   const data = await loadGameData('.');
-  state.worldsMeta = data.worldsMeta;
-  state.buildings = data.buildings;
-  state.roads = data.roads;
-  state.portals = data.portals;
-  state.urbanDecor = data.urbanDecor;
-  state.mysteries = data.mysteries;
-  state.treasure = data.treasure;
-  state.townNpcs = data.townNpcs;
-  state.allParagliders = data.paragliders;
-  state.credits = data.credits;
+  initialDataSnapshot = cloneJsonData(data);
+  resetGameStateToFresh();
 
   // Permitir probar un mundo específico desde Rolda Dev Studio (?world=mi_mundo)
   const params = new URLSearchParams(window.location.search);
@@ -1557,25 +2325,17 @@ async function bootstrap() {
     state.player.y = 1800;
   }
 
-  rebuildActiveNpcs();
   refreshLocalizedUi();
+  maybeShowIosInstallHint();
 
-  // Pantalla de inicio retro pixel-art con difuminado, créditos e idioma (salta si se abrió con ?world= desde Studio)
+  // Pantalla de inicio retro pixel-art con idioma, múltiples partidas guardadas y creador de personaje
   const introEl = document.getElementById('intro-overlay');
   if (startWorld && introEl) {
     introEl.classList.add('hidden');
     state.introOpen = false;
+    setActivePlayerProfile(state.playerProfile);
   } else {
-    state.introOpen = true;
-    mountIntroScreen(introEl, {
-      onLanguageSelected: () => refreshLocalizedUi(),
-      onStartGame: () => {
-        state.introOpen = false;
-        musicEngine.unlock();
-        musicEngine.setSeason(state.season);
-        refreshLocalizedUi();
-      }
-    });
+    openStartMenu({ skipRevealDelay: false });
   }
 
   lastTime = performance.now();

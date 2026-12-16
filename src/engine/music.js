@@ -250,6 +250,7 @@ class ColombianMusicEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.noiseBuffer = null;
     this.season = 'calm';
     this.trackIdx = 0;
     this.barsInTrack = 0;
@@ -261,25 +262,72 @@ class ColombianMusicEngine {
     this.timer = null;
     this.audioEl = null;
     this.usingExternalAudio = false;
+    this._playSeq = 0;
+    this._pageHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
+    this._externalProbeCache = new Map();
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        this._pageHidden = Boolean(document.hidden);
+        if (!this.ctx) return;
+        if (this._pageHidden) {
+          if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+          if (this.audioEl && !this.audioEl.paused) this.audioEl.pause();
+        } else if (this.unlocked && !this.muted) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          if (this.audioEl && this.usingExternalAudio) this.audioEl.play().catch(() => {});
+        }
+      });
+    }
+  }
+
+  getContext() {
+    if (!this.ctx) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : this.volume;
+        this.masterGain.connect(this.ctx.destination);
+      } catch {
+        return null;
+      }
+    }
+    return this.ctx;
+  }
+
+  _getNoiseBuffer() {
+    if (!this.ctx) return null;
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === this.ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    // Un solo buffer de ruido reutilizable de 0.35s (evita cientos de asignaciones/minuto)
+    const sr = this.ctx.sampleRate;
+    const len = Math.max(1, Math.floor(sr * 0.35));
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buf;
+    return buf;
   }
 
   unlock() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     if (this.unlocked) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0 : this.volume;
-      this.masterGain.connect(this.ctx.destination);
-      this.unlocked = true;
-      this.startSeasonPlayback(this.season);
-    } catch {}
+    this.unlocked = true;
+    this.startSeasonPlayback(this.season);
   }
 
   setSeason(season) {
     const next = SEASON_PLAYLISTS[season] ? season : 'calm';
-    if (this.season === next && (this.timer || this.usingExternalAudio)) return;
+    if (this.season === next && (this.timer || this.usingExternalAudio || this._playSeq > 0)) return;
     this.season = next;
     this.trackIdx = 0;
     this.barsInTrack = 0;
@@ -324,46 +372,83 @@ class ColombianMusicEngine {
   _syncGain() {
     if (!this.masterGain || !this.ctx) return;
     const target = this.muted ? 0 : this.ducked ? this.volume * 0.12 : this.volume;
-    this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+    try {
+      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.08);
+    } catch {}
+  }
+
+  async _probeExternalAudio(candidate) {
+    if (this._externalProbeCache.has(candidate)) {
+      return this._externalProbeCache.get(candidate);
+    }
+    try {
+      const probe = await fetch(candidate, { method: 'HEAD' });
+      const ok = Boolean(probe && probe.ok);
+      this._externalProbeCache.set(candidate, ok);
+      return ok;
+    } catch {
+      this._externalProbeCache.set(candidate, false);
+      return false;
+    }
   }
 
   async startSeasonPlayback(season) {
     this.stop();
+    const seq = ++this._playSeq;
     const mapped = SEASON_PLAYLISTS[season] ? season : 'calm';
     const trackKey = this.getActiveTrackKey();
 
     // 1. Si existen grabaciones MP3 propias/licenciadas en assets/audio/<trackKey>.mp3 o <season>.mp3, usarlas
     for (const candidate of [`./assets/audio/${trackKey}.mp3`, `./assets/audio/${mapped}.mp3`]) {
-      try {
-        const probe = await fetch(candidate, { method: 'HEAD' });
-        if (probe.ok) {
+      const ok = await this._probeExternalAudio(candidate);
+      if (seq !== this._playSeq) return; // Evita carrera si cambió de temporada o se detuvo
+      if (ok) {
+        try {
           this.audioEl = new Audio(candidate);
           this.audioEl.loop = true;
           this.audioEl.muted = this.muted;
           this.audioEl.volume = this.ducked ? this.volume * 0.15 : this.volume;
           await this.audioEl.play();
+          if (seq !== this._playSeq) {
+            this.audioEl.pause();
+            this.audioEl = null;
+            return;
+          }
           this.usingExternalAudio = true;
           return;
+        } catch {
+          if (this.audioEl) {
+            this.audioEl.pause();
+            this.audioEl = null;
+          }
         }
-      } catch {}
+      }
     }
 
+    if (seq !== this._playSeq) return;
     // 2. Motor procedural colombiano multi-instrumento
     this.usingExternalAudio = false;
     this._launchCurrentTrackLoop();
   }
 
   _launchCurrentTrackLoop() {
-    if (this.timer) clearInterval(this.timer);
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
     const trackKey = this.getActiveTrackKey();
     const tr = TRACKS[trackKey] || TRACKS.bambuco;
-    const stepMs = Math.round((60 / tr.bpm / (tr.stepDiv / 2)) * 1000);
+    const stepMs = Math.max(90, Math.round((60 / tr.bpm / (tr.stepDiv / 2)) * 1000));
     this.step = 0;
     this.barsInTrack = 0;
 
     this.timer = setInterval(() => {
-      if (!this.ctx || this.muted) return;
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      // CRÍTICO: No programar nodos de audio si la pestaña está oculta, silenciada o el AudioContext está suspendido.
+      // Programar osciladores con AudioContext suspendido acumula miles de nodos en t=0 y congela/cierra el navegador.
+      if (!this.ctx || this.muted || this._pageHidden) return;
+      if (this.ctx.state !== 'running') {
+        return;
+      }
 
       this._playTrackStep(tr, this.step);
       this.step += 1;
@@ -381,13 +466,14 @@ class ColombianMusicEngine {
   }
 
   stop() {
+    this._playSeq += 1;
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
     if (this.audioEl) { this.audioEl.pause(); this.audioEl = null; }
     this.usingExternalAudio = false;
   }
 
   _osc(freq, dur, type, vol, filtHz = 1800, detuneCents = 0) {
-    if (!this.ctx || !this.masterGain || !freq) return;
+    if (!this.ctx || !this.masterGain || !freq || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const o = this.ctx.createOscillator();
     const f = this.ctx.createBiquadFilter();
@@ -403,28 +489,42 @@ class ColombianMusicEngine {
     o.connect(f);
     f.connect(g);
     g.connect(this.masterGain);
+    o.onended = () => {
+      try {
+        o.disconnect();
+        f.disconnect();
+        g.disconnect();
+      } catch {}
+    };
     o.start(now);
     o.stop(now + dur + 0.03);
   }
 
   _noise(dur, vol, hpHz = 3200, bpHz = null) {
-    if (!this.ctx || !this.masterGain) return;
-    const sr = this.ctx.sampleRate;
-    const len = Math.max(1, Math.floor(sr * dur));
-    const buf = this.ctx.createBuffer(1, len, sr);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+    if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
+    const buf = this._getNoiseBuffer();
+    if (!buf) return;
+    const now = this.ctx.currentTime;
+    const safeDur = Math.max(0.015, Math.min(dur, 0.34));
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const flt = this.ctx.createBiquadFilter();
     flt.type = bpHz ? 'bandpass' : 'highpass';
-    flt.frequency.value = bpHz || hpHz;
+    flt.frequency.setValueAtTime(bpHz || hpHz, now);
     const g = this.ctx.createGain();
-    g.gain.value = vol;
+    g.gain.setValueAtTime(Math.max(0.001, vol), now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + safeDur);
     src.connect(flt);
     flt.connect(g);
     g.connect(this.masterGain);
-    src.start();
+    src.onended = () => {
+      try {
+        src.disconnect();
+        flt.disconnect();
+        g.disconnect();
+      } catch {}
+    };
+    src.start(now, 0, safeDur + 0.01);
   }
 
   _playLeadVoice(instrument, freq, harmFreq) {
