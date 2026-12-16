@@ -25,7 +25,7 @@ INCLUDE_FILES = ["index.html", "styles.css", "manifest.json", "sw.js"]
 INCLUDE_DIRS = ["src", "assets"]
 INCLUDE_DATA = ["worlds.json", "npcs.json", "credits.json"]
 
-VERSION = "1.0.0-beta.2"
+VERSION = "1.1.0-beta.0"
 
 
 def build_game_bundle(out_dir: Path, target: str) -> None:
@@ -139,6 +139,28 @@ def find_app_browser():
 
 
 def main():
+    import datetime, json as _json
+    expires_ts = datetime.datetime(2027, 1, 15, 23, 59, 59, tzinfo=datetime.timezone.utc).timestamp()
+    wm_path = Path.home() / ".rolda_demo_clock_v110.json"
+    eff_now = time.time()
+    try:
+        if wm_path.exists():
+            prev = float(_json.loads(wm_path.read_text(encoding="utf-8")).get("lastSeen", 0))
+            if prev > eff_now:
+                eff_now = prev
+        wm_path.write_text(_json.dumps({"lastSeen": eff_now}), encoding="utf-8")
+    except Exception:
+        pass
+    if eff_now >= expires_ts:
+        msg = (
+            "Rolda RPG v1.1.0-BETA — Demo Beta Expirada (30 días).\n"
+            "Por favor descarga la actualización oficial en:\n"
+            "https://github.com/iloveroldacol/rolda_rpg/releases"
+        )
+        print(msg, file=sys.stderr)
+        webbrowser.open("https://github.com/iloveroldacol/rolda_rpg/releases")
+        sys.exit(0)
+
     if not APP_DIR.exists():
         print(f"Error: no se encontró {APP_DIR}", file=sys.stderr)
         sys.exit(1)

@@ -46,15 +46,19 @@ export function buildDefaultRoads() {
 
 export function normalizeBuildingsPreQuake(buildings) {
   return buildings.map((b) => {
-    const pq = b.postQuakeStatus || (b.status === 'destruido' || b.status === 'averiado' ? b.status : null);
+    const pq =
+      b.postQuakeStatus === null
+        ? null
+        : b.postQuakeStatus || (b.status === 'destruido' || b.status === 'averiado' ? b.status : null);
+    const maxH = b.maxRepairHits || 3;
     return {
       ...b,
       worldId: b.worldId || 'rolda_centro',
       status: 'intacto', // SIEMPRE intacto antes del terremoto
       damageStatus: 'normalizado',
-      damageLevel: 2,
-      repairHits: 3,
-      maxRepairHits: b.maxRepairHits || 3,
+      damageLevel: 1,
+      repairHits: maxH,
+      maxRepairHits: maxH,
       postQuakeStatus: pq
     };
   });

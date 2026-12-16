@@ -50,6 +50,23 @@ import {
   renderAgroSession,
   handleAgroPointer
 } from './modes/agroinsumos.js';
+import {
+  createRetoRosaSession,
+  updateRetoRosaSession,
+  renderRetoRosaSession
+} from './modes/retorosa.js';
+import {
+  createMiFotoSession,
+  updateMiFotoSession,
+  renderMiFotoSession,
+  handleMiFotoPointer
+} from './modes/mifoto.js';
+import {
+  createGranLimonarSession,
+  updateGranLimonarSession,
+  renderGranLimonarSession
+} from './modes/granlimonar.js';
+import { getBetaDemoStatus, renderBetaExpiredLockScreen } from './engine/betaExpiry.js';
 import { showMinigameInstructions, launchCustomMinigame } from './modes/customMinigames.js';
 import { musicEngine } from './engine/music.js';
 import { gamepadManager } from './engine/gamepad.js';
@@ -109,6 +126,9 @@ const state = {
   infractorPenaltyTimer: 65,
   infractorSpawnSeq: 4,
   seasonsSinceZeroInfractors: 0,
+  seasonsPassed: 0,
+  retoRosaLastYear: 0,
+  retoRosaMedals: [],
   cheatUnlocked: false,
   cheatActive: false,
   carryingMysteryBox: false,
@@ -156,6 +176,9 @@ const state = {
   hardwareSession: null,
   hostelhomeSession: null,
   agroSession: null,
+  retorosaSession: null,
+  mifotoSession: null,
+  granlimonarSession: null,
   paragliderSession: null,
   tejoSession: null,
   clarinetSession: null,
@@ -387,6 +410,7 @@ function setSeason(nextSeason, { triggerProgression = false } = {}) {
   const changed = state.season !== nextSeason;
   state.season = nextSeason;
   if (triggerProgression && changed) {
+    state.seasonsPassed = (state.seasonsPassed || 0) + 1;
     processSeasonalInfractors();
   }
   rebuildActiveNpcs();
@@ -464,7 +488,12 @@ function triggerAftershock() {
   let damagedBuildingName = null;
   if (mag >= 4.2 && Math.random() < 0.2) {
     const candidates = state.buildings.filter(
-      (b) => !b.isHouseBlock && b.kind !== 'obelisk' && b.kind !== 'park' && (b.status === 'normalizado' || b.status === 'intacto')
+      (b) =>
+        !b.isHouseBlock &&
+        b.kind !== 'obelisk' &&
+        b.kind !== 'park' &&
+        b.kind !== 'barberia' &&
+        (b.status === 'normalizado' || b.status === 'intacto')
     );
     if (candidates.length > 0) {
       const target = candidates[Math.floor(Math.random() * candidates.length)];
@@ -514,13 +543,13 @@ function triggerMainEarthquake() {
   state.shakeIntensity = 24;
   state.shakeTimer = 2.0;
 
-  // Afectar edificios según su vulnerabilidad sísmica
+  // Afectar edificios según su vulnerabilidad sísmica (la Barbería de Jersson Murci nunca sufre daños)
   state.buildings.forEach((b) => {
-    if (b.postQuakeStatus) {
+    if (b.postQuakeStatus && b.kind !== 'barberia') {
       b.status = b.postQuakeStatus;
       b.damageStatus = b.postQuakeStatus;
       b.damageLevel = b.postQuakeStatus === 'destruido' ? DAMAGE_LEVELS.DESTRUIDO : DAMAGE_LEVELS.AVERIADO;
-      b.repairHits = b.postQuakeStatus === 'destruido' ? 0 : 1;
+      b.repairHits = b.postQuakeStatus === 'destruido' || (b.maxRepairHits || 3) <= 1 ? 0 : 1;
     }
   });
 
@@ -572,8 +601,11 @@ const input = {
 };
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (state.mode === 'agro' && state.agroSession && !state.phoneOpen && dialogueModal.classList.contains('hidden')) {
+  if (state.phoneOpen || !dialogueModal.classList.contains('hidden')) return;
+  if (state.mode === 'agro' && state.agroSession) {
     handleAgroPointer(state.agroSession, canvas, e.clientX, e.clientY);
+  } else if (state.mode === 'mifoto' && state.mifotoSession) {
+    handleMiFotoPointer(state.mifotoSession, canvas, e.clientX, e.clientY);
   }
 });
 
@@ -611,6 +643,9 @@ window.addEventListener('keydown', (e) => {
       state.mode === 'hardware' ||
       state.mode === 'hostelhome' ||
       state.mode === 'agro' ||
+      state.mode === 'retorosa' ||
+      state.mode === 'mifoto' ||
+      state.mode === 'granlimonar' ||
       state.mode === 'clarinet'
     ) {
       input.grabPressed = true;
@@ -699,6 +734,9 @@ function exitMinigame() {
   state.hardwareSession = null;
   state.hostelhomeSession = null;
   state.agroSession = null;
+  state.retorosaSession = null;
+  state.mifotoSession = null;
+  state.granlimonarSession = null;
   state.paragliderSession = null;
   state.tejoSession = null;
   state.clarinetSession = null;
@@ -1085,6 +1123,11 @@ function openNpcDialogue(npc) {
       updateHud();
       triggerAutosave();
       closeDlg();
+      if (opt.worldAction === 'start_reto_rosa') {
+        const plazaB = state.buildings.find((b) => b.id === 'plaza') || null;
+        launchRetoRosaMinigame(plazaB);
+        return;
+      }
       showToast(opt.reply || result.reply);
     };
   });
@@ -1138,6 +1181,33 @@ function switchWorld(portal) {
   if (portal.toWorld !== 'rolda_centro') {
     showWorldConstructionModal(worldMeta);
   }
+}
+
+function getCurrentSimYear() {
+  return 1 + Math.floor((state.seasonsPassed || 0) / SEASONS.length);
+}
+
+function launchRetoRosaMinigame(building) {
+  const curYear = getCurrentSimYear();
+  if ((state.retoRosaLastYear || 0) >= curYear) {
+    showToast(`🎗️ Ya corriste EL RETO ROSA del Año ${curYear} en el Parque San Sebastián. ¡La próxima edición anual abre en el Año ${curYear + 1} (al completar un ciclo de temporadas)!`);
+    return;
+  }
+  showMinigameInstructions(
+    dialogueModal,
+    {
+      title: 'EL RETO ROSA — Carrera Solidaria Anual (Parque San Sebastián)',
+      icon: '🎗️',
+      goal: 'Carrera sin fines de lucro organizada por Juliana en apoyo a mujeres con cáncer. Recorre las calles de Roldanillo esquivando otros corredores, baches y escombros. Sincroniza el botón de acción justo cuando el pulso cruce la zona ROSA para optimizar paso y respiración, aumentar tu velocidad y subir al Podio (🥇 Oro, 🥈 Plata o 🥉 Bronce).',
+      controls: '↑/↓ (W/S) cambiar de carril • →/← (D/A) acelerar/desacelerar • Espacio / E / F / Acción sincronizar ritmo paso-respiración.'
+    },
+    () => {
+      state.mode = 'retorosa';
+      state.retorosaSession = createRetoRosaSession(building, curYear);
+      arcadeControls.classList.remove('hidden');
+      interactBtn.classList.add('hidden');
+    }
+  );
 }
 
 function launchParagliderMinigame(building) {
@@ -1481,6 +1551,58 @@ function handleInteract() {
       return;
     }
 
+    // F5. Parque San Sebastián (Parque Central) -> Evento Anual "EL RETO ROSA"
+    if (b.id === 'plaza') {
+      launchRetoRosaMinigame(b);
+      return;
+    }
+
+    // F6. Barbería de Jersson Murci -> Sin daños ni minijuego
+    if (b.id === 'barberia' || b.kind === 'barberia') {
+      showToast('💈 Barbería de Jersson Murci: intacta y abierta para un buen corte en el centro de Roldanillo.');
+      return;
+    }
+
+    // F7. Mi Foto (Mario) -> Fotografía profesional (ISO, Apertura, Exposición en 3 escenarios — 1 victoria repara)
+    if (b.id === 'mi_foto' || b.kind === 'mifoto') {
+      showMinigameInstructions(
+        dialogueModal,
+        {
+          title: 'Mi Foto — Estudio Fotográfico y Tecnología de Mario',
+          icon: '📷',
+          goal: 'Ajusta correctamente la Sensibilidad ISO, la Apertura (f/) y la Exposición/Velocidad en 3 escenarios distintos: 1) Foto documento de estudio, 2) Reunión/fiesta nocturna de grupo y 3) Paisaje amplio del Valle. ¡Solo necesitas ganarlo UNA vez para reparar Mi Foto!',
+          controls: 'Haz clic/toca los botones − / + y 📸 TOMAR FOTO, o usa ↑/↓ para cambiar parámetro, ←/→ para ajustar y Espacio/E para disparar.'
+        },
+        () => {
+          state.mode = 'mifoto';
+          state.mifotoSession = createMiFotoSession(b);
+          arcadeControls.classList.remove('hidden');
+          interactBtn.classList.add('hidden');
+        }
+      );
+      return;
+    }
+
+    // F8. JVC El Gran Limonar -> Minijuego Arcade en Campo Abierto (Tuberías y Pavimentación Comunitaria)
+    if (b.id === 'jvc_gran_limonar' || b.kind === 'jvc_limonar') {
+      showMinigameInstructions(
+        dialogueModal,
+        {
+          title: 'JVC El Gran Limonar — Autoconstrucción Comunitaria',
+          icon: '🏘️',
+          goal: 'Ayuda a Doña Myriam y a las familias en este barrio nuevo en campo abierto: Fase 1) Traslada 4 tramos de tubería desde el acopio izquierdo hacia la zanja norte; Fase 2) Traslada 4 bloques de concreto desde la derecha para pavimentar la vía comunitaria. ¡Esquiva o salta carretillas, charcos de lodo y gravilla!',
+          controls: 'Flechas / WASD / Joystick mover • Shift Turbo • Espacio saltar charcos y carretillas • E / Agarrar soltar material.'
+        },
+        () => {
+          state.mode = 'granlimonar';
+          state.granlimonarSession = createGranLimonarSession(b);
+          arcadeControls.classList.remove('hidden');
+          interactBtn.classList.add('hidden');
+        }
+      );
+      return;
+    }
+
     // G. Minijuegos Personalizados por Edificio (Museo Rayo, CellTech, Alcaldía, Combustibles, Cementerio, etc.)
     const customType = resolveCustomMinigameType(b);
     if (customType) {
@@ -1801,6 +1923,14 @@ function loop(now) {
           ? '🍽️ Restaurantes'
           : near.building.id === 'bancos_centro'
           ? '🌾 Agroinsumos'
+          : near.building.id === 'plaza'
+          ? '🎗️ El Reto Rosa'
+          : near.building.id === 'barberia' || near.building.kind === 'barberia'
+          ? '💈 Barbería'
+          : near.building.id === 'mi_foto' || near.building.kind === 'mifoto'
+          ? '📷 Mi Foto'
+          : near.building.id === 'jvc_gran_limonar' || near.building.kind === 'jvc_limonar'
+          ? '🏘️ JVC El Gran Limonar'
           : near.building.id === 'combustibles_industria' || near.building.kind === 'industry'
           ? '🛢️ Barriles Petróleo'
           : near.building.id === 'cementerio' || near.building.kind === 'cemetery'
@@ -2080,6 +2210,102 @@ function loop(now) {
     }
 
   // ==========================================
+  // MODO EL RETO ROSA (CARRERA SOLIDARIA ANUAL)
+  // ==========================================
+  } else if (state.mode === 'retorosa' && state.retorosaSession) {
+    const res = updateRetoRosaSession(
+      state.retorosaSession,
+      { ...input, x: moveX, y: moveY, turbo: turboActive, jumpHeld: jumpHeldActive },
+      dt
+    );
+    input.jumpPressed = false;
+    input.grabPressed = false;
+    input.actionPressed = false;
+    renderRetoRosaSession(ctx, canvas, state.retorosaSession, now);
+    if (res.exited) {
+      exitMinigame();
+    } else if (res.won) {
+      const yr = state.retorosaSession.simYear || getCurrentSimYear();
+      state.retoRosaLastYear = yr;
+      const medalIcon =
+        res.medal === 'gold' ? '🥇 Oro' : res.medal === 'silver' ? '🥈 Plata' : res.medal === 'bronze' ? '🥉 Bronce' : '🎗️ Participación';
+      state.retoRosaMedals = [...(state.retoRosaMedals || []), { year: yr, rank: res.rank, medal: res.medal }];
+      const kpiBonus =
+        res.medal === 'gold'
+          ? { sociedad: 12, turismo: 10, resiliencia: 8 }
+          : res.medal === 'silver'
+          ? { sociedad: 10, turismo: 8, resiliencia: 6 }
+          : res.medal === 'bronze'
+          ? { sociedad: 8, turismo: 7, resiliencia: 5 }
+          : { sociedad: 6, turismo: 5, resiliencia: 4 };
+      state.kpis = applyKpiDelta(state.kpis, kpiBonus, state.season);
+      state.socialFeed.push({
+        author: 'Juliana • El Reto Rosa',
+        tag: 'El Reto Rosa',
+        text: personalizeText(
+          `🎗️ ¡Luci completó la edición Año ${yr} de EL RETO ROSA en apoyo a mujeres con cáncer! Posición: ${res.rank}° (${medalIcon}) • Tiempo: ${res.timeSec}s.`,
+          state.playerProfile
+        )
+      });
+      updateHud();
+      triggerAutosave();
+      exitMinigame();
+      showToast(`🎗️ ¡EL RETO ROSA completado! Podio: ${medalIcon} (${res.rank}° lugar • ${res.timeSec}s)`);
+    }
+
+  // ==========================================
+  // MODO MI FOTO (ISO, APERTURA Y EXPOSICIÓN — 1 VICTORIA REPARA)
+  // ==========================================
+  } else if (state.mode === 'mifoto' && state.mifotoSession) {
+    const res = updateMiFotoSession(
+      state.mifotoSession,
+      { ...input, x: moveX, y: moveY, turbo: turboActive, jumpHeld: jumpHeldActive },
+      dt
+    );
+    input.jumpPressed = false;
+    input.grabPressed = false;
+    input.actionPressed = false;
+    renderMiFotoSession(ctx, canvas, state.mifotoSession, now);
+    if (res.exited) {
+      exitMinigame();
+    } else if (res.won) {
+      const b = state.mifotoSession.building;
+      exitMinigame();
+      awardBuildingMinigameWin(
+        b,
+        { economia: 11, sociedad: 7, resiliencia: 6 },
+        '📷🏆 ¡Sesión fotográfica perfecta en Mi Foto! Local comercial de Mario reparado al 100% (+Economía, +Sociedad)',
+        'Mi Foto Rolda'
+      );
+    }
+
+  // ==========================================
+  // MODO JVC EL GRAN LIMONAR (AUTOCONSTRUCCIÓN EN CAMPO ABIERTO)
+  // ==========================================
+  } else if (state.mode === 'granlimonar' && state.granlimonarSession) {
+    const res = updateGranLimonarSession(
+      state.granlimonarSession,
+      { ...input, x: moveX, y: moveY, turbo: turboActive, jumpHeld: jumpHeldActive },
+      dt
+    );
+    input.jumpPressed = false;
+    input.grabPressed = false;
+    input.actionPressed = false;
+    renderGranLimonarSession(ctx, canvas, state.granlimonarSession, now);
+    if (res.exited) {
+      exitMinigame();
+    } else if (res.won) {
+      const b = state.granlimonarSession.building;
+      exitMinigame();
+      awardBuildingMinigameWin(
+        b,
+        { sociedad: 12, resiliencia: 10, empleo: 8, economia: 6 },
+        '🏘️🏆 ¡Tuberías instaladas y vía pavimentada en JVC El Gran Limonar! (+Sociedad, +Resiliencia, +Empleo)',
+        'JVC El Gran Limonar'
+      );
+    }
+
+  // ==========================================
   // MODO CLARINETE (REGLA DE ⅓)
   // ==========================================
   } else if (state.mode === 'clarinet' && state.clarinetSession) {
@@ -2165,6 +2391,9 @@ function resetGameStateToFresh() {
   state.infractorPenaltyTimer = 65;
   state.infractorSpawnSeq = 4;
   state.seasonsSinceZeroInfractors = 0;
+  state.seasonsPassed = 0;
+  state.retoRosaLastYear = 0;
+  state.retoRosaMedals = [];
   state.cheatUnlocked = false;
   state.cheatActive = false;
   state.carryingMysteryBox = false;
@@ -2312,6 +2541,15 @@ function maybeShowIosInstallHint() {
 
 // Arranque asíncrono cargando mundos, NPCs y créditos desde ./data/*.json (o respaldo JS)
 async function bootstrap() {
+  // Verificación de vigencia Demo Beta (30 días desde edición)
+  const demoStatus = getBetaDemoStatus();
+  const introEl = document.getElementById('intro-overlay');
+  if (demoStatus.expired) {
+    state.introOpen = true;
+    renderBetaExpiredLockScreen(introEl, demoStatus);
+    return;
+  }
+
   const data = await loadGameData('.');
   initialDataSnapshot = cloneJsonData(data);
   resetGameStateToFresh();
@@ -2329,7 +2567,6 @@ async function bootstrap() {
   maybeShowIosInstallHint();
 
   // Pantalla de inicio retro pixel-art con idioma, múltiples partidas guardadas y creador de personaje
-  const introEl = document.getElementById('intro-overlay');
   if (startWorld && introEl) {
     introEl.classList.add('hidden');
     state.introOpen = false;
@@ -2337,6 +2574,17 @@ async function bootstrap() {
   } else {
     openStartMenu({ skipRevealDelay: false });
   }
+
+  // Comprobación periódica de vigencia Demo Beta cada 60 segundos
+  setInterval(() => {
+    const cur = getBetaDemoStatus();
+    if (cur.expired) {
+      exitMinigame();
+      musicEngine.stop();
+      state.introOpen = true;
+      renderBetaExpiredLockScreen(document.getElementById('intro-overlay'), cur);
+    }
+  }, 60000);
 
   lastTime = performance.now();
   requestAnimationFrame(loop);

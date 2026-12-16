@@ -5,6 +5,7 @@ import { WORLD_SECTORS } from '../data/sectors.js';
 import { musicEngine } from '../engine/music.js';
 import { gamepadManager, GAMEPAD_ACTION_LABELS } from '../engine/gamepad.js';
 import { isPositionBlocked, findSafeNearbyPosition } from '../modes/explorer.js';
+import { getBetaDemoStatus } from '../engine/betaExpiry.js';
 import {
   personalizeText,
   isAutosaveEnabled,
@@ -65,7 +66,7 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
         <button data-tab="contacts" class="${activeTab === 'contacts' ? 'active' : ''}">👥 ${t('tab_contacts')}</button>
         <button data-tab="milestones" class="${activeTab === 'milestones' ? 'active' : ''}">🏆 ${t('tab_milestones')}</button>
         <button data-tab="settings" class="${activeTab === 'settings' ? 'active' : ''}">⚙️ ${t('tab_settings')}</button>
-        <button data-tab="credits" class="${activeTab === 'credits' ? 'active' : ''}">ℹ️ Acerca de / Donar</button>
+        <button data-tab="credits" class="${activeTab === 'credits' ? 'active' : ''}">ℹ️ Acerca de…</button>
         <button data-tab="lang" class="${activeTab === 'lang' ? 'active' : ''}">🌐 ${t('tab_lang')}</button>
         <button data-tab="exit" class="${activeTab === 'exit' ? 'active' : ''}" style="${activeTab === 'exit' ? '' : 'background:#451a1a;color:#fecaca;'}">🚪 Salir</button>
       </div>
@@ -146,8 +147,8 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
           <span class="app-label">Ajustes</span>
         </button>
         <button class="android-app-icon" data-open="credits">
-          <span class="app-glyph" style="background:linear-gradient(135deg,#f59e0b,#d97706)">💛</span>
-          <span class="app-label">Créditos / Donar</span>
+          <span class="app-glyph" style="background:linear-gradient(135deg,#f59e0b,#d97706)">ℹ️</span>
+          <span class="app-label">Acerca de…</span>
         </button>
         <button class="android-app-icon" data-open="lang">
           <span class="app-glyph" style="background:linear-gradient(135deg,#0284c7,#1d4ed8)">🌐</span>
@@ -638,13 +639,16 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
     const sponsor = c.sponsor || {};
     const donate = c.donate || {};
     const lic = c.license || {};
+    const demoStatus = getBetaDemoStatus();
     body.innerHTML = `
       <div class="feed-card" style="border-left:4px solid #ffd166;">
-        <div class="feed-author">🎮 ${c.title || 'Rolda — Crónicas de Resiliencia (BETA)'} <span class="badge" style="background:#f59e0b;color:#111;">v${c.version || '1.0.0-BETA.2'}</span></div>
+        <div class="feed-author">ℹ️ Acerca de — ${c.title || 'Rolda — Crónicas de Resiliencia (DEMO BETA)'} <span class="badge" style="background:#f59e0b;color:#111;">v${c.version || demoStatus.version}</span></div>
         <p class="muted" style="margin-top:4px;">${c.subtitle || 'Aventura comunitaria y resiliencia en Roldanillo'}</p>
-        <div style="font-size:12px;margin-top:8px;line-height:1.65;">
-          <div><strong>✍️ Autor Intelectual:</strong> ${c.intellectualAuthor || 'Fabián Andreison España Vélez'}</div>
-          <div><strong>📅 Fecha de Edición:</strong> ${c.releaseDate || '16 de diciembre de 2026'}</div>
+        <div style="font-size:12px;margin-top:8px;line-height:1.68;">
+          <div><strong>✍️ Autoría del Desarrollo:</strong> ${c.intellectualAuthor || 'Fabián Andreison España Vélez'}</div>
+          <div><strong>🏷️ Versión Actual:</strong> v${c.version || demoStatus.version} (Edición Demo Beta)</div>
+          <div><strong>📅 Fecha de Edición:</strong> ${c.releaseDate || demoStatus.releaseDateLabel}</div>
+          <div><strong>⏳ Vigencia Demo Beta (${demoStatus.trialDays} días):</strong> Quedan <strong>${demoStatus.daysRemaining} día(s)</strong> (hasta el ${demoStatus.expiresLabel})</div>
           <div><strong>🤝 Patrocinador Oficial:</strong> ${sponsor.name || 'Fundación "I LOVE ROLDA" (www.iloverolda.org)'}</div>
           <div><strong>📍 Inspiración Cultural:</strong> ${c.location || 'Roldanillo, Valle del Cauca, Colombia'} (${c.year || '2026'})</div>
         </div>

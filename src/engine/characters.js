@@ -660,15 +660,35 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
 
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
-  ctx.scale(1.36, 1.36);
+  const isMario = npc.id === 'mario_mifoto';
+  const isJersson = npc.id === 'jersson_murci';
+  const isJuliana = npc.id === 'juliana_reto_rosa';
+  const isDonaMyriam = npc.id === 'dona_myriam';
+  ctx.scale(isMario ? 1.38 : 1.36, isMario ? 1.16 : 1.36);
 
   const bob = npc.roaming ? Math.abs(Math.sin(walkPhase)) * -1.3 : 0;
   const step = npc.roaming ? Math.sin(walkPhase) * 3.2 : 0;
   const isAlcalde = npc.id === 'alcalde';
   const isDonLeo = npc.id === 'don_leo';
   const isCuadrilla = npc.isCuadrilla || npc.role === 'cuadrilla';
-  const isFemale = npc.gender === 'F' || npc.id === 'maria' || npc.id === 'barrendera' || npc.id === 'granjera';
-  const torsoW = isDonLeo ? 24 : isAlcalde ? 22 : npc.isParaglider && !isFemale ? 17 : 15;
+  const isFemale =
+    npc.gender === 'F' ||
+    npc.id === 'maria' ||
+    npc.id === 'barrendera' ||
+    npc.id === 'granjera' ||
+    isJuliana ||
+    isDonaMyriam;
+  const torsoW = isDonLeo
+    ? 24
+    : isAlcalde
+    ? 22
+    : isMario
+    ? 20
+    : isJersson
+    ? 12
+    : npc.isParaglider && !isFemale
+    ? 17
+    : 15;
 
   // Escoltas del Alcalde
   if (isAlcalde) {
@@ -729,13 +749,24 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
     ctx.fillStyle = '#141414';
     ctx.fillRect(-5.8, 12.2 + step * 0.4, 4.6, 3.2);
     ctx.fillRect(1.4, 12.2 - step * 0.4, 4.6, 3.2);
+  } else if (isJuliana) {
+    // Cabello largo negro por detrás de la espalda (capa trasera)
+    ctx.fillStyle = '#0f0f12';
+    ctx.fillRect(-10.5, -24 + bob, 21, 21);
+    // Licra / pantalón deportivo púrpura y tenis rosas
+    ctx.fillStyle = '#6d28d9';
+    ctx.fillRect(-5.2, 3 + step * 0.4, 4, 10);
+    ctx.fillRect(1.2, 3 - step * 0.4, 4, 10);
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-5.8, 12 + step * 0.4, 4.8, 3.4);
+    ctx.fillRect(1.0, 12 - step * 0.4, 4.8, 3.4);
   } else {
-    ctx.fillStyle = npc.id === 'doctor' ? '#e9ecef' : isCuadrilla ? '#1e3a8a' : '#2b2d42';
-    ctx.fillRect(-5.5, 3 + step * 0.4, 4.2, 10);
-    ctx.fillRect(1.3, 3 - step * 0.4, 4.2, 10);
+    ctx.fillStyle = npc.id === 'doctor' ? '#e9ecef' : isCuadrilla ? '#1e3a8a' : isJersson ? '#18181b' : '#2b2d42';
+    ctx.fillRect(isJersson ? -4.5 : -5.5, 3 + step * 0.4, isJersson ? 3.5 : 4.2, 10);
+    ctx.fillRect(isJersson ? 1.0 : 1.3, 3 - step * 0.4, isJersson ? 3.5 : 4.2, 10);
     ctx.fillStyle = '#141414';
-    ctx.fillRect(-6, 12 + step * 0.4, 5, 3.5);
-    ctx.fillRect(1, 12 - step * 0.4, 5, 3.5);
+    ctx.fillRect(isJersson ? -5 : -6, 12 + step * 0.4, isJersson ? 4.2 : 5, 3.5);
+    ctx.fillRect(1, 12 - step * 0.4, isJersson ? 4.2 : 5, 3.5);
   }
 
   // Torso / Vestimenta
@@ -761,6 +792,28 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
     ctx.fillRect(6.5, 0.5 + bob, 4.2, 4.2);
     ctx.fillStyle = '#111827';
     ctx.fillRect(7.6, 1.8 + bob, 2, 1.6);
+  } else if (isMario) {
+    // Mario (Mi Foto): hombre bajo, medianamente gordo con camisa comercial y cámara al cuello
+    ctx.fillStyle = npc.shirt || '#0369a1';
+    ctx.beginPath();
+    ctx.ellipse(0, -4.5 + bob, 11.2, 9.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-10, -13 + bob, 20, 8);
+    // Correa y cámara fotográfica profesional al pecho
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-5, -13 + bob);
+    ctx.lineTo(-2, -6 + bob);
+    ctx.moveTo(5, -13 + bob);
+    ctx.lineTo(2, -6 + bob);
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-4.5, -7 + bob, 9, 6);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(0, -4 + bob, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     ctx.fillStyle = isCuadrilla ? '#f97316' : (npc.shirt || '#3a86ff');
     ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 16);
@@ -821,15 +874,68 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
     ctx.fillStyle = '#7f4f24';
     ctx.fillRect(9, -6 + bob, 2.5, 21);
     ctx.fillRect(8, -6 + bob, 5, 2.5);
+  } else if (isJuliana) {
+    // Ropa deportiva rosa y púrpura + lazo rosa solidario de El Reto Rosa
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 10);
+    ctx.fillStyle = '#7c3aed';
+    ctx.fillRect(-torsoW / 2, -3 + bob, torsoW, 6);
+    ctx.fillRect(-torsoW / 2, -13 + bob, 2.5, 16);
+    ctx.fillRect(torsoW / 2 - 2.5, -13 + bob, 2.5, 16);
+    ctx.fillStyle = '#fdf2f8';
+    ctx.fillRect(-2, -10 + bob, 4, 3);
+  } else if (isJersson) {
+    // Camiseta de barbero negra delgada con insignia roja/blanca/azul
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 16);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-3.5, -10 + bob, 2, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-1.5, -10 + bob, 2, 5);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(0.5, -10 + bob, 2, 5);
+  } else if (isDonaMyriam) {
+    // Chaleco comunitario verde lima + carpeta de planos de autoconstrucción
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(-torsoW / 2, -13 + bob, torsoW, 16);
+    ctx.fillStyle = '#bef264';
+    ctx.fillRect(-torsoW / 2 + 1.5, -13 + bob, 2.2, 15);
+    ctx.fillRect(torsoW / 2 - 3.7, -13 + bob, 2.2, 15);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(7.5, -7 + bob, 6, 8);
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(8.5, -5.5 + bob, 4, 5);
   }
 
-  // Brazos
-  ctx.fillStyle = isCuadrilla ? '#ea580c' : (npc.shirt || '#3a86ff');
-  ctx.fillRect(-torsoW / 2 - 3, -12 + bob - step * 0.25, 3, 10);
-  ctx.fillRect(torsoW / 2, -12 + bob + step * 0.25, 3, 10);
-  ctx.fillStyle = '#d4955a';
-  ctx.fillRect(-torsoW / 2 - 3, -2 + bob - step * 0.25, 3, 2.8);
-  ctx.fillRect(torsoW / 2, -2 + bob + step * 0.25, 3, 2.8);
+  // Brazos (Jersson Murci: manga corta y brazo izquierdo tatuado visible!)
+  if (isJersson) {
+    // Brazo derecho (izquierda en pantalla): piel normal
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-torsoW / 2 - 2.6, -12 + bob - step * 0.25, 2.6, 4);
+    ctx.fillStyle = '#d4955a';
+    ctx.fillRect(-torsoW / 2 - 2.6, -8 + bob - step * 0.25, 2.6, 8.8);
+    // Brazo izquierdo (derecha en pantalla): COMPLETAMENTE TATUADO
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(torsoW / 2, -12 + bob + step * 0.25, 2.8, 4);
+    ctx.fillStyle = '#c88c56';
+    ctx.fillRect(torsoW / 2, -8 + bob + step * 0.25, 2.8, 8.8);
+    // Tatuajes detallados (tinta negra/azul oscuro/rojo) a lo largo del brazo izquierdo
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(torsoW / 2 + 0.3, -7.2 + bob + step * 0.25, 2.2, 1.4);
+    ctx.fillRect(torsoW / 2 + 0.5, -4.8 + bob + step * 0.25, 1.9, 1.6);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(torsoW / 2 + 0.4, -5.8 + bob + step * 0.25, 2.0, 1.0);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(torsoW / 2 + 0.3, -2.5 + bob + step * 0.25, 2.2, 1.8);
+  } else {
+    ctx.fillStyle = isCuadrilla ? '#ea580c' : isJuliana ? '#7c3aed' : (npc.shirt || '#3a86ff');
+    ctx.fillRect(-torsoW / 2 - 3, -12 + bob - step * 0.25, 3, 10);
+    ctx.fillRect(torsoW / 2, -12 + bob + step * 0.25, 3, 10);
+    ctx.fillStyle = '#d4955a';
+    ctx.fillRect(-torsoW / 2 - 3, -2 + bob - step * 0.25, 3, 2.8);
+    ctx.fillRect(torsoW / 2, -2 + bob + step * 0.25, 3, 2.8);
+  }
 
   // Cabeza redondeada
   fillRoundHead(ctx, 0, -23 + bob, isDonLeo ? 10.6 : isAlcalde ? 10.2 : 8.8, isDonLeo ? 9.5 : 9.2, '#d4955a');
@@ -898,6 +1004,30 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
       ctx.fillStyle = 'rgba(40,30,25,0.45)';
       ctx.fillRect(-4.5, -16.5 + bob, 9, 2.6);
     }
+  } else if (isJersson) {
+    // Gorra hacia atrás (casquete + broche frontal + visera sobresaliendo atrás/al costado)
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.ellipse(0, -28.8 + bob, 9.2, 4.8, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(-9.2, -29 + bob, 18.4, 3.2);
+    // Broche delantero clásico de gorra volteada hacia atrás
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-3, -28.2 + bob, 6, 2.2);
+    // Visera apuntando hacia atrás (sobresale por detrás/costado izquierdo de la cabeza)
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(-13.5, -27.6 + bob, 5.2, 2.4);
+  } else if (isJuliana) {
+    // Cabello negro y largo abundante cayendo por ambos lados hasta los hombros y espalda
+    ctx.fillStyle = '#0f0f12';
+    ctx.beginPath();
+    ctx.ellipse(0, -28.6 + bob, 9.8, 5.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-10.5, -28 + bob, 3.6, 23);
+    ctx.fillRect(6.9, -28 + bob, 3.6, 23);
+    // Vincha deportiva rosa
+    ctx.fillStyle = '#ff4da6';
+    ctx.fillRect(-8.8, -29.2 + bob, 17.6, 2.1);
   } else {
     ctx.fillStyle = npc.hair || '#2b1b17';
     ctx.beginPath();
@@ -915,8 +1045,8 @@ export function drawNpcCharacter(ctx, npc, sx, sy, walkPhase = 0) {
   // Ojos naturales (no saltones) + sonrisa
   drawNaturalFrontEyes(ctx, -23.5 + bob, 3.2);
 
-  // Gafas modernas finas y translúcidas de Felipe (sin parecer antifaz)
-  if (npc.id === 'felipe' || npc.glasses) {
+  // Gafas modernas finas y translúcidas de Felipe y Mario (Mi Foto)
+  if (npc.id === 'felipe' || isMario || npc.glasses) {
     // Cristales muy sutiles con leve reflejo
     ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
     ctx.fillRect(-5.6, -24.8 + bob, 4.2, 2.8);

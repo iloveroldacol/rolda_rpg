@@ -219,6 +219,9 @@ export function buildSavePayload(state) {
     infractorVehicles,
     infractorSpawnSeq: state.infractorSpawnSeq ?? 4,
     seasonsSinceZeroInfractors: state.seasonsSinceZeroInfractors ?? 0,
+    seasonsPassed: state.seasonsPassed ?? 0,
+    retoRosaLastYear: state.retoRosaLastYear ?? 0,
+    retoRosaMedals: Array.isArray(state.retoRosaMedals) ? state.retoRosaMedals.slice(-20) : [],
     socialFeed: Array.isArray(state.socialFeed) ? state.socialFeed.slice(-50) : []
   };
 }
@@ -442,6 +445,9 @@ export function applySavedGameToState(state, saved, sanitizePosFn = null) {
   state.infractorSpawnSeq = typeof saved.infractorSpawnSeq === 'number' ? saved.infractorSpawnSeq : 4;
   state.seasonsSinceZeroInfractors =
     typeof saved.seasonsSinceZeroInfractors === 'number' ? saved.seasonsSinceZeroInfractors : 0;
+  state.seasonsPassed = typeof saved.seasonsPassed === 'number' ? saved.seasonsPassed : 0;
+  state.retoRosaLastYear = typeof saved.retoRosaLastYear === 'number' ? saved.retoRosaLastYear : 0;
+  state.retoRosaMedals = Array.isArray(saved.retoRosaMedals) ? saved.retoRosaMedals : [];
 
   if (saved.kpis && typeof saved.kpis === 'object') {
     state.kpis = { ...state.kpis, ...saved.kpis };

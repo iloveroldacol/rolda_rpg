@@ -4,7 +4,7 @@
  * y jugarlo 100% sin conexión a internet.
  */
 
-const CACHE_NAME = 'rolda-rpg-beta-v1.0.0-beta.2';
+const CACHE_NAME = 'rolda-rpg-beta-v1.1.0-beta';
 
 const CORE_ASSETS = [
   './',
@@ -15,6 +15,10 @@ const CORE_ASSETS = [
   './assets/sprites/luci_sheet.png',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
+  './assets/sponsors/celltech.png',
+  './assets/sponsors/fopsas.png',
+  './assets/sponsors/hostel_home.png',
+  './assets/sponsors/iloverolda.jpg',
   './data/worlds.json',
   './data/npcs.json',
   './data/credits.json',
@@ -27,6 +31,7 @@ const CORE_ASSETS = [
   './src/data/sectors.js',
   './src/data/urban.js',
   './src/data/world.js',
+  './src/engine/betaExpiry.js',
   './src/engine/characters.js',
   './src/engine/dataLoader.js',
   './src/engine/gamepad.js',
@@ -45,10 +50,13 @@ const CORE_ASSETS = [
   './src/modes/customMinigames.js',
   './src/modes/explorer.js',
   './src/modes/fj40drive.js',
+  './src/modes/granlimonar.js',
   './src/modes/hardware.js',
   './src/modes/hospital.js',
   './src/modes/hostelhome.js',
+  './src/modes/mifoto.js',
   './src/modes/paraglider.js',
+  './src/modes/retorosa.js',
   './src/modes/tejo.js',
   './src/ui/intro.js',
   './src/ui/phone.js'

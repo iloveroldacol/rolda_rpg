@@ -48,8 +48,8 @@ jobs:
           import re
           bg_path = 'android/app/build.gradle'
           bg = open(bg_path, encoding='utf-8').read()
-          bg = re.sub(r'versionCode\s+\d+', 'versionCode 102', bg)
-          bg = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0.0-BETA.2"', bg)
+          bg = re.sub(r'versionCode\s+\d+', 'versionCode 110', bg)
+          bg = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.1.0-BETA"', bg)
           open(bg_path, 'w', encoding='utf-8').write(bg)
 
           mf_path = 'android/app/src/main/AndroidManifest.xml'
@@ -93,17 +93,25 @@ jobs:
       - name: Publish Android APK on GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta
-          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA.2 — Android, iOS & PC)"
+          tag_name: v1.1.0-beta
+          name: "Rolda — Crónicas de Resiliencia (v1.1.0-BETA — Android, iOS & PC)"
           prerelease: true
           make_latest: true
           body: |
-            ### 🎮 Rolda — Crónicas de Resiliencia (v1.0.0-BETA.2)
-            - **Versión:** `v1.0.0-BETA.2`
+            ### 🎮 Rolda — Crónicas de Resiliencia (v1.1.0-BETA — Demo 30 días)
+            - **Versión:** `v1.1.0-BETA`
             - **Fecha:** 16 de diciembre de 2026
-            - **Autor Intelectual:** Fabián Andreison España Vélez
+            - **Vigencia Demo Beta:** 30 días (hasta el 15 de enero de 2027)
+            - **Autor del Desarrollo:** Fabián Andreison España Vélez
             - **Patrocinador:** Fundación "I LOVE ROLDA" (www.iloverolda.org)
             - **Licencia:** Licencia Abierta No Comercial (CC BY-NC-SA 4.0)
+
+            ✨ **Novedades v1.1.0-BETA:**
+            - 🎗️ Evento anual **El Reto Rosa** (Juliana, Parque San Sebastián) con ritmo paso/respiración, podio y patrocinadores oficiales.
+            - 💈 Nuevo NPC **Jersson Murci** y su **Barbería** en el centro.
+            - 📷 Nuevo local **Mi Foto** (Mario) con minijuego de fotografía real (ISO, Apertura, Exposición — 1 victoria repara).
+            - 🏘️ Nuevo barrio baldío **JVC El Gran Limonar** (Doña Myriam) con arcade de autoconstrucción (tuberías y vías).
+            - ℹ️ Sección **Acerca de…** en el celular y control de vigencia Demo Beta (30 días).
 
             📲 **Instalador Android (`.apk` — vista cercana con zoom adaptado a celular):**
             - Descarga `RoldaRPG-Beta-Android.apk` (o `RoldaRPG-Beta.apk`), ábrelo en tu Android y acepta instalar apps desconocidas.

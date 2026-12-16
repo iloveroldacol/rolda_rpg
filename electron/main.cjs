@@ -1,8 +1,32 @@
-const { app, BrowserWindow, ipcMain, protocol, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, Menu, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
 const WWW_DIR = path.resolve(__dirname, '..', 'www');
+
+// Caducidad automática de 30 días de prueba Demo Beta (edición 16 dic 2026 -> vence 15 ene 2027)
+const BETA_VERSION = '1.1.0-BETA';
+const BETA_BUILD_ISO = '2026-12-16T00:00:00-05:00';
+const DEMO_TRIAL_DAYS = 30;
+const DEMO_EXPIRES_AT_MS = new Date(BETA_BUILD_ISO).getTime() + DEMO_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+const UPDATE_URL = 'https://github.com/iloveroldacol/rolda_rpg/releases';
+
+function checkDesktopDemoExpired() {
+  const wmFile = path.join(app.getPath('userData'), 'beta_clock_v110.json');
+  let effectiveNow = Date.now();
+  try {
+    if (fs.existsSync(wmFile)) {
+      const parsed = JSON.parse(fs.readFileSync(wmFile, 'utf8'));
+      if (parsed && typeof parsed.lastSeen === 'number' && parsed.lastSeen > effectiveNow) {
+        effectiveNow = parsed.lastSeen;
+      }
+    }
+    fs.writeFileSync(wmFile, JSON.stringify({ lastSeen: effectiveNow }), 'utf8');
+  } catch {
+    // ignore storage errors
+  }
+  return effectiveNow >= DEMO_EXPIRES_AT_MS;
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -70,7 +94,28 @@ function createMainWindow() {
   win.loadURL('rolda://game/index.html');
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (checkDesktopDemoExpired()) {
+    const res = await dialog.showMessageBox({
+      type: 'warning',
+      title: `Rolda RPG (${BETA_VERSION}) — Demo Beta Expirada`,
+      message: `El período de prueba de ${DEMO_TRIAL_DAYS} días de esta versión Demo Beta (${BETA_VERSION}) ha finalizado.`,
+      detail:
+        'Este ejecutable ha sido desactivado automáticamente.\n' +
+        'Descarga la actualización oficial de Rolda — Crónicas de Resiliencia.\n\n' +
+        'Autor del desarrollo: Fabián Andreison España Vélez\n' +
+        'Patrocinador oficial: Fundación "I LOVE ROLDA" (www.iloverolda.org)',
+      buttons: ['Descargar Actualización', 'Cerrar'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (res.response === 0) {
+      await shell.openExternal(UPDATE_URL);
+    }
+    app.quit();
+    return;
+  }
+
   protocol.handle('rolda', (request) => {
     const url = new URL(request.url);
     let relPath = decodeURIComponent(url.pathname || '/');

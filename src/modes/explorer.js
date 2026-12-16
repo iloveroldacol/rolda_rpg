@@ -955,6 +955,24 @@ function drawBuilding25D(ctx, b, camX, camY, time = 0) {
     ctx.beginPath();
     ctx.ellipse(x + b.w / 2 - 8, y + b.h / 2 - 30, 26, 15, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Arco / pendón del evento anual "EL RETO ROSA" en el Parque San Sebastián
+    if (b.id === 'plaza') {
+      const ax = x + b.w / 2;
+      const ay = y + b.h - 28;
+      ctx.fillStyle = '#db2777';
+      ctx.fillRect(ax - 52, ay - 22, 6, 30);
+      ctx.fillRect(ax + 46, ay - 22, 6, 30);
+      ctx.fillStyle = '#fdf2f8';
+      ctx.fillRect(ax - 56, ay - 30, 112, 16);
+      ctx.strokeStyle = '#ff4da6';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(ax - 56, ay - 30, 112, 16);
+      ctx.fillStyle = '#ec4899';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('🎗️ EL RETO ROSA', ax, ay - 19);
+    }
   } else if (b.kind === 'sports') {
     // --- COMPLEJO DEPORTIVO (Fútbol, Basketball y Canchas de Tejo) ---
     ctx.fillStyle = '#3f8f5c';
@@ -1406,6 +1424,137 @@ function drawBuilding25D(ctx, b, camX, camY, time = 0) {
     ctx.fillRect(x + 108, y + 48, 28, 22); // muestra teja
     ctx.fillStyle = '#334155';
     for (let vx = 0; vx < 4; vx++) ctx.fillRect(x + 144 + vx * 7, y + 44, 3, 32); // varillas hierro
+  } else if (b.kind === 'barberia') {
+    // --- BARBERÍA DE JERSSON MURCI (Sin nombre comercial, solo "Barbería", nunca sufre daños) ---
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, b.w, b.h);
+    // Techo / marquesina oscura moderna con franja tricolor de barbería
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(x - 5, y - 14, b.w + 10, 18);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x, y + 3, b.w / 3, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + b.w / 3, y + 3, b.w / 3, 4);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(x + (b.w * 2) / 3, y + 3, b.w / 3, 4);
+    // Vitrina amplia con silla de barbero interior y espejo
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(x + 14, y + 34, b.w - 48, 52);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(x + 14, y + 34, b.w - 48, 52);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x + 28, y + 58, 22, 18); // silla de barbero
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + 35, y + 76, 8, 8);
+    // Puerta de acceso derecha
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(x + b.w - 28, y + b.h - 54, 20, 54);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(x + b.w - 25, y + b.h - 48, 14, 24);
+    // Poste giratorio clásico de barbería (animado)
+    const poleX = x + 6;
+    const poleY = y + 40;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(poleX, poleY, 7, 34);
+    const shift = Math.floor(time / 120) % 12;
+    for (let py = 0; py < 32; py += 6) {
+      ctx.fillStyle = ((py + shift) % 12 < 6) ? '#dc2626' : '#2563eb';
+      ctx.fillRect(poleX + 1, poleY + py, 5, 3);
+    }
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(poleX, poleY, 7, 34);
+  } else if (b.kind === 'mifoto') {
+    // --- LOCAL COMERCIAL "MI FOTO" (Mario: Tecnología, Electrodomésticos y Fotografía) ---
+    const damaged = b.status === 'destruido' || b.status === 'averiado';
+    ctx.fillStyle = damaged ? '#cbd5e1' : '#f8fafc';
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, b.w, b.h);
+    // Marquesina azul fotográfica con franja amarilla
+    ctx.fillStyle = damaged ? '#475569' : '#0369a1';
+    ctx.fillRect(x - 6, y - 15, b.w + 12, 18);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(x - 4, y + 1, b.w + 8, 3.5);
+    // Vitrina izquierda: Cámaras y trípode fotográfico
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(x + 12, y + 34, 72, 54);
+    ctx.strokeStyle = '#0284c7';
+    ctx.strokeRect(x + 12, y + 34, 72, 54);
+    // Ícono cámara DSLR en vitrina
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + 28, y + 52, 34, 22);
+    ctx.fillRect(x + 37, y + 46, 16, 7);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(x + 45, y + 63, 7, 0, Math.PI * 2);
+    ctx.fill();
+    // Vitrina derecha: Tecnología y electrodomésticos (TV / nevera / parlante)
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(x + 100, y + 34, b.w - 112, 54);
+    ctx.strokeStyle = '#d97706';
+    ctx.strokeRect(x + 100, y + 34, b.w - 112, 54);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + 108, y + 44, 30, 20); // Smart TV
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x + 111, y + 47, 24, 14);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(x + 144, y + 42, 18, 36); // Electrodoméstico
+    // Puerta central comercial
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + b.w / 2 - 14, y + b.h - 46, 28, 46);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(x + b.w / 2 - 10, y + b.h - 42, 20, 30);
+  } else if (b.kind === 'jvc_limonar') {
+    // --- BARRIO BALDÍO "JVC EL GRAN LIMONAR" (Campo abierto en autoconstrucción) ---
+    const paved = b.status === 'normalizado' || b.status === 'mejorado';
+    // Terreno abierto verde/tierra con lotización
+    ctx.fillStyle = '#84cc16';
+    ctx.fillRect(x, y, b.w, b.h);
+    ctx.fillStyle = paved ? '#64748b' : '#c2a074';
+    ctx.fillRect(x + 18, y + b.h - 54, b.w - 36, 36); // Vía comunitaria central
+    if (paved) {
+      ctx.fillStyle = '#facc15';
+      for (let lx = x + 32; lx < x + b.w - 40; lx += 34) {
+        ctx.fillRect(lx, y + b.h - 38, 18, 4);
+      }
+    }
+    // Zanja y tuberías azules de acueducto
+    ctx.fillStyle = '#5c3d2e';
+    ctx.fillRect(x + 26, y + 66, b.w - 52, 18);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(x + 32, y + 71, paved ? b.w - 64 : (b.w - 64) * 0.45, 8);
+    // Primeros cimientos y muros de autoconstrucción comunitaria
+    for (const cx of [x + 26, x + 124, x + 222]) {
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(cx, y + 96, 68, 42);
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(cx, y + 96, 68, 42);
+      ctx.fillStyle = '#c2410c';
+      ctx.fillRect(cx - 2, y + 90, 72, 8);
+    }
+    // Acopio de materiales (tubos y bloques) + árboles de limón en las esquinas
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(x + 22, y + 36, 36, 18);
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.arc(x + b.w - 28, y + 46, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#bef264';
+    ctx.fillRect(x + b.w - 33, y + 42, 4, 4);
+    ctx.fillRect(x + b.w - 24, y + 48, 4, 4);
+    // Estacas topográficas con cinta amarilla
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(x + 4, y + 4, b.w - 8, b.h - 8);
+    ctx.setLineDash([]);
   } else if (b.kind === 'house') {
     // --- CASAS Y EDIFICIOS BARRIALES EN LAS CUADRAS ---
     ctx.fillStyle = b.color;
@@ -1480,7 +1629,13 @@ function drawBuilding25D(ctx, b, camX, camY, time = 0) {
 
   // --- DETALLES ARQUITECTÓNICOS DE AVERÍAS Y GRIETAS PIXEL-ART ---
   // Solo se dibujan después del terremoto en edificios efectivamente averiados o destruidos
-  if ((b.status === 'destruido' || b.status === 'averiado') && b.kind !== 'obelisk' && b.kind !== 'park') {
+  if (
+    (b.status === 'destruido' || b.status === 'averiado') &&
+    b.kind !== 'obelisk' &&
+    b.kind !== 'park' &&
+    b.kind !== 'barberia' &&
+    b.kind !== 'jvc_limonar'
+  ) {
     const isSevere = b.status === 'destruido';
 
     // 1. Parche de revoque desprendido dejando ver ladrillo terracota interior

@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "updatedAt": "2026-12-16T01:34:55.836Z",
+  "updatedAt": "2026-12-16",
   "townNpcs": [
     {
       "id": "don_alvaro",
@@ -1472,6 +1472,302 @@
           "conditions": {},
           "text": "¡Hola Luci! Soy Perro Criollo.",
           "options": []
+        }
+      ]
+    },
+    {
+      "id": "juliana_reto_rosa",
+      "worldId": "rolda_centro",
+      "name": "Juliana (El Reto Rosa)",
+      "role": "Organizadora de El Reto Rosa — Carrera anual solidaria en apoyo a mujeres con cáncer",
+      "gender": "F",
+      "x": 1465,
+      "y": 1545,
+      "shirt": "#ec4899",
+      "hair": "#111111",
+      "influence": 84,
+      "roaming": false,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🎗️ ¡Bienvenidos al Parque San Sebastián! Soy Juliana y organizo EL RETO ROSA, nuestra carrera anual sin fines de lucro por las calles de Rolda para apoyar a mujeres con cáncer.",
+      "socialPostPost": "🎗️ Aún en tiempos difíciles, la solidaridad no se detiene: EL RETO ROSA sigue uniendo a Roldanillo por las mujeres con cáncer.",
+      "dialogues": [
+        {
+          "id": "juliana_main",
+          "conditions": {},
+          "text": "🎗️ ¡Hola Luci! Soy Juliana, organizadora de EL RETO ROSA aquí en el Parque San Sebastián. Cada año realizamos esta carrera sin fines de lucro por las calles de Roldanillo para recaudar apoyo para mujeres con cáncer, con el respaldo de FOPSAS, Hostel Home, CellTech, JVC El Gran Limonar y la Fundación I Love Rolda. ¿Te animas a correr esta edición anual y sincronizar tu paso y respiración por el podio?",
+          "options": [
+            {
+              "id": "juliana_run_race",
+              "label": "🎗️ ¡Sí! Participar ahora mismo en la carrera anual EL RETO ROSA",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 4,
+                "turismo": 3
+              },
+              "setFlags": [
+                "joined_reto_rosa"
+              ],
+              "worldAction": "start_reto_rosa",
+              "reply": "🎀 ¡A la línea de salida en el Parque San Sebastián! Sincroniza respiración y paso para subir al podio."
+            },
+            {
+              "id": "juliana_promote",
+              "label": "📢 Difundir EL RETO ROSA en RoldaNet para sumar más corredores y donantes solidarios",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 7,
+                "resiliencia": 4,
+                "turismo": 4
+              },
+              "setFlags": [
+                "promoted_reto_rosa"
+              ],
+              "reply": "💖 ¡Gracias Luci! Entre más personas corran y apoyen sin fines de lucro, más mujeres recibirán acompañamiento.",
+              "socialPosts": [
+                {
+                  "author": "Juliana • El Reto Rosa",
+                  "tag": "El Reto Rosa",
+                  "text": "🎗️ ¡Gran convocatoria en el Parque San Sebastián! Luci impulsa la carrera anual EL RETO ROSA en apoyo a mujeres con cáncer."
+                }
+              ]
+            },
+            {
+              "id": "juliana_later",
+              "label": "🕒 Preguntar cómo funciona el ritmo de la carrera y correr en un momento",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 1
+              },
+              "reply": "💡 Usa ↑/↓ para cambiar de carril y esquivar corredores, baches y escombros; →/← para controlar velocidad y el botón de acción (Espacio/E) en la franja rosa para sincronizar paso y respiración."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jersson_murci",
+      "worldId": "rolda_centro",
+      "name": "Jersson Murci",
+      "role": "Barbero — Barbería del Centro de Roldanillo",
+      "gender": "M",
+      "x": 2230,
+      "y": 1590,
+      "shirt": "#18181b",
+      "hair": "#111111",
+      "influence": 66,
+      "roaming": false,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "💈 ¡Qué más pues! Aquí Jersson Murci en la Barbería del centro, tirando cortes bien melos y escuchando las historias de Rolda.",
+      "socialPostPost": "💈 La Barbería aguantó firme el temblor sin un rasguño; seguimos con las puertas abiertas dándole buena energía al pueblo.",
+      "dialogues": [
+        {
+          "id": "jersson_main",
+          "conditions": {},
+          "text": "💈 ¡Qué más Luci! Soy Jersson Murci, el barbero aquí del centro. Esta barbería aguantó firme y no sufrió daños; aquí siempre cae la gente del barrio y los pilotos a cuadrarse el corte y charlar de cómo va Roldanillo. ¡Cuando quieras pasar a saludar, esta es tu casa!",
+          "options": [
+            {
+              "id": "jersson_greet",
+              "label": "💈 Saludar a Jersson y celebrar que la Barbería siga siendo un punto de encuentro tranquilo en el centro",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 4,
+                "economia": 2
+              },
+              "setFlags": [
+                "met_jersson_murci"
+              ],
+              "reply": "✂️ ¡De una, Luci! Un buen corte y una buena conversa siempre levantan el ánimo del pueblo.",
+              "socialPosts": [
+                {
+                  "author": "Jersson Murci 💈",
+                  "tag": "Barbería",
+                  "text": "✂️ ¡Buena vibra en la Barbería! Luci pasó a saludar por el centro de Roldanillo."
+                }
+              ]
+            },
+            {
+              "id": "jersson_tips",
+              "label": "🗣️ Preguntarle qué comentan los vecinos del centro sobre los comercios",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 2
+              },
+              "reply": "💈 Aquí al ladito está Mario en 'Mi Foto' hablando de planificar bien las obras del centro, y más al oriente Doña Myriam lidera el barrio nuevo JVC El Gran Limonar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mario_mifoto",
+      "worldId": "rolda_centro",
+      "name": "Mario (Mi Foto)",
+      "role": "Comerciante — Dueño de Mi Foto (Tecnología, Electrodomésticos y Fotografía)",
+      "gender": "M",
+      "glasses": true,
+      "x": 2055,
+      "y": 1590,
+      "shirt": "#0369a1",
+      "hair": "#292524",
+      "influence": 78,
+      "roaming": false,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "📷 ¡Saludos desde Mi Foto en el centro! Tecnología, electrodomésticos y fotografía profesional al servicio de Roldanillo.",
+      "socialPostPost": "📷 En Mi Foto sabemos que reconstruir sin planificación paraliza las ventas del centro. ¡Necesitamos cronogramas claros para todo el comercio!",
+      "dialogues": [
+        {
+          "id": "mario_main",
+          "conditions": {},
+          "text": "📷 ¡Hola Luci! Soy Mario, dueño de 'Mi Foto' aquí en el centro. Vendemos tecnología, electrodomésticos en general y artículos y servicios de fotografía. Algo clave que siempre recalco sobre el comercio en general es la importancia de una buena PLANIFICACIÓN durante la reconstrucción: cuando se cierran calles sin avisar ni coordinar etapas, se golpean duro las dinámicas comerciales de todo Roldanillo. ¿Cómo propones organizar la reactivación comercial?",
+          "options": [
+            {
+              "id": "mario_plan",
+              "label": "📋 Planificar la reconstrucción por fases concertadas con los comerciantes, señalizando accesos y manteniendo vivas las dinámicas comerciales del centro",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 10,
+                "resiliencia": 7,
+                "sociedad": 6
+              },
+              "setFlags": [
+                "mario_planned_commerce"
+              ],
+              "reply": "📷✨ ¡Exactamente, Luci! La planificación ordenada protege el empleo, evita cierres innecesarios y permite que los locales sigan atendiendo mientras reconstruimos. ¡Pasa por Mi Foto a probar nuestra cámara!",
+              "socialPosts": [
+                {
+                  "author": "Mario • Mi Foto",
+                  "tag": "Comercio Planificado",
+                  "text": "📷📋 ¡Excelente propuesta de Luci! Planificar la reconstrucción por fases protege las dinámicas comerciales del centro de Roldanillo."
+                }
+              ]
+            },
+            {
+              "id": "mario_partial",
+              "label": "🗓️ Hacer una cartelera informativa básica sin coordinar horarios de obra con los comerciantes",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 2,
+                "sociedad": 1
+              },
+              "setFlags": [
+                "mario_partial_plan"
+              ],
+              "reply": "Bueno, avisar algo ayuda un poco, pero sin concertar horarios y accesos el comercio del centro igual se resiente."
+            },
+            {
+              "id": "mario_chaos",
+              "label": "🚧 Cerrar todo el centro de golpe sin cronograma ni consulta a los locales comerciales",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": -7,
+                "sociedad": -5
+              },
+              "setFlags": [
+                "mario_unplanned_chaos"
+              ],
+              "reply": "¡Uy no, Luci! Improvisar cierres totales sin planificación quiebra a los comerciantes y frena la economía de Roldanillo.",
+              "socialPosts": [
+                {
+                  "author": "Comerciantes del Centro",
+                  "tag": "Alerta Económica",
+                  "text": "🚧 Preocupación en el comercio: reconstruir sin planificación paraliza las ventas y afecta a decenas de familias."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dona_myriam",
+      "worldId": "rolda_centro",
+      "name": "Doña Myriam",
+      "role": "Líder Comunitaria — Junta de Vivienda Comunitaria JVC El Gran Limonar",
+      "gender": "F",
+      "x": 2610,
+      "y": 2515,
+      "shirt": "#15803d",
+      "hair": "#3f2e21",
+      "influence": 82,
+      "roaming": false,
+      "met": false,
+      "resolved": false,
+      "socialPostPre": "🏘️ ¡Hola Roldanillo! En JVC El Gran Limonar las familias construimos nuestro barrio con esfuerzo colectivo y autoconstrucción.",
+      "socialPostPost": "🏘️ Las comunidades más vulnerables necesitamos políticas públicas reales de vivienda por autoconstrucción, no más deudas impagables.",
+      "dialogues": [
+        {
+          "id": "myriam_main",
+          "conditions": {},
+          "text": "🏘️ ¡Bienvenida a JVC El Gran Limonar, Luci! Soy Doña Myriam, líder de nuestra Junta de Vivienda Comunitaria. Aquí en este terreno baldío estamos levantando nuestro propio barrio mediante autoconstrucción, instalando tuberías y pavimentando vías entre vecinos. Es fundamental implementar políticas públicas que beneficien de verdad a las comunidades más vulnerables. ¿Qué camino de política pública respaldas para nuestro barrio?",
+          "options": [
+            {
+              "id": "myriam_autoconstruccion",
+              "label": "🏘️ Aplicar a subsidios integrales del tipo autoconstrucción para que todos los recursos se usen directamente en la obra comunitaria",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": 11,
+                "resiliencia": 9,
+                "empleo": 7,
+                "economia": 6
+              },
+              "setFlags": [
+                "limonar_autoconstruccion"
+              ],
+              "reply": "💚 ¡Eso es justicia social, Luci! Con subsidios integrales de autoconstrucción cada peso se convierte en tuberías, cemento, vías y vivienda digna para las familias vulnerables. ¡Acompáñanos en la obra del lote!",
+              "socialPosts": [
+                {
+                  "author": "Doña Myriam • JVC El Gran Limonar",
+                  "tag": "Vivienda Comunitaria",
+                  "text": "🏘️💪 ¡Gran respaldo de Luci! Subsidios integrales de autoconstrucción para que el 100% de los recursos vayan directo a la obra en JVC El Gran Limonar."
+                }
+              ]
+            },
+            {
+              "id": "myriam_constructoras",
+              "label": "🏢 Beneficiar a constructoras privadas para que gestionen los subsidios de vivienda del proyecto",
+              "conditions": {},
+              "kpiDelta": {
+                "economia": 2,
+                "sociedad": -2,
+                "resiliencia": 1
+              },
+              "setFlags": [
+                "limonar_constructoras"
+              ],
+              "reply": "Mmm Luci, cuando el subsidio pasa por constructoras privadas buena parte del recurso se va en intermediación y se pierde el tejido comunitario de la autoconstrucción.",
+              "socialPosts": [
+                {
+                  "author": "Vecinos El Gran Limonar",
+                  "tag": "Debate Vivienda",
+                  "text": "🏢 Preocupación en JVC El Gran Limonar: delegar los subsidios a constructoras privadas reduce los recursos directos para las familias."
+                }
+              ]
+            },
+            {
+              "id": "myriam_banco",
+              "label": "🏦 Entregar el proyecto a un banco para que haga créditos privados a las familias",
+              "conditions": {},
+              "kpiDelta": {
+                "sociedad": -8,
+                "economia": -5,
+                "resiliencia": -4
+              },
+              "setFlags": [
+                "limonar_banco"
+              ],
+              "reply": "😔 ¡No, Luci! Las familias más vulnerables no pueden asumir créditos bancarios privados con intereses altos; eso excluye a quienes más necesitan un hogar digno.",
+              "socialPosts": [
+                {
+                  "author": "JVC El Gran Limonar",
+                  "tag": "Política Pública",
+                  "text": "🚨 Rechazo comunitario: entregar la vivienda popular a créditos privados bancarios excluye a las familias más vulnerables."
+                }
+              ]
+            }
+          ]
         }
       ]
     }

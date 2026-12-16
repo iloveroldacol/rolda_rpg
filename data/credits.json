@@ -1,8 +1,10 @@
 {
-  "title": "Rolda — Crónicas de Resiliencia (BETA)",
+  "title": "Rolda — Crónicas de Resiliencia (DEMO BETA)",
   "subtitle": "Aventura Comunitaria, Gestión del Riesgo y Patrimonio en Roldanillo",
-  "version": "1.0.0-BETA.2",
+  "version": "1.1.0-BETA",
   "releaseDate": "16 de diciembre de 2026",
+  "demoTrialDays": 30,
+  "demoExpiresDate": "15 de enero de 2027",
   "year": "2026",
   "location": "Roldanillo, Valle del Cauca, Colombia (Pueblo Mágico)",
   "intellectualAuthor": "Fabián Andreison España Vélez",
