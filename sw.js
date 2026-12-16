@@ -4,7 +4,7 @@
  * y jugarlo 100% sin conexión a internet.
  */
 
-const CACHE_NAME = 'rolda-rpg-beta-v1.1.0';
+const CACHE_NAME = 'rolda-rpg-beta-v1.0.0-beta.2';
 
 const CORE_ASSETS = [
   './',

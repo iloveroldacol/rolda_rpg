@@ -640,11 +640,11 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
     const lic = c.license || {};
     body.innerHTML = `
       <div class="feed-card" style="border-left:4px solid #ffd166;">
-        <div class="feed-author">🎮 ${c.title || 'Rolda — Crónicas de Resiliencia (BETA)'} <span class="badge" style="background:#f59e0b;color:#111;">v${c.version || '1.0.0-BETA'}</span></div>
+        <div class="feed-author">🎮 ${c.title || 'Rolda — Crónicas de Resiliencia (BETA)'} <span class="badge" style="background:#f59e0b;color:#111;">v${c.version || '1.0.0-BETA.2'}</span></div>
         <p class="muted" style="margin-top:4px;">${c.subtitle || 'Aventura comunitaria y resiliencia en Roldanillo'}</p>
         <div style="font-size:12px;margin-top:8px;line-height:1.65;">
           <div><strong>✍️ Autor Intelectual:</strong> ${c.intellectualAuthor || 'Fabián Andreison España Vélez'}</div>
-          <div><strong>📅 Fecha de Edición:</strong> ${c.releaseDate || '13 de diciembre de 2026'}</div>
+          <div><strong>📅 Fecha de Edición:</strong> ${c.releaseDate || '16 de diciembre de 2026'}</div>
           <div><strong>🤝 Patrocinador Oficial:</strong> ${sponsor.name || 'Fundación "I LOVE ROLDA" (www.iloverolda.org)'}</div>
           <div><strong>📍 Inspiración Cultural:</strong> ${c.location || 'Roldanillo, Valle del Cauca, Colombia'} (${c.year || '2026'})</div>
         </div>

@@ -94,12 +94,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-beta
-          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA — Android, iOS & PC)"
+          name: "Rolda — Crónicas de Resiliencia (v1.0.0-BETA.2 — Android, iOS & PC)"
           prerelease: true
           make_latest: true
           body: |
-            ### 🎮 Rolda — Crónicas de Resiliencia (BETA)
+            ### 🎮 Rolda — Crónicas de Resiliencia (v1.0.0-BETA.2)
             - **Versión:** `v1.0.0-BETA.2`
+            - **Fecha:** 16 de diciembre de 2026
             - **Autor Intelectual:** Fabián Andreison España Vélez
             - **Patrocinador:** Fundación "I LOVE ROLDA" (www.iloverolda.org)
             - **Licencia:** Licencia Abierta No Comercial (CC BY-NC-SA 4.0)
