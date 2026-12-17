@@ -1,12 +1,15 @@
 /**
  * ROLDA RPG2D — Control de Vigencia de Prueba Demo Beta (30 días)
  *
- * Esta edición Demo Beta (v1.1.0-BETA, 16 de diciembre de 2026) tiene una vigencia
- * de 30 días calendario (hasta el 15 de enero de 2027). Al cumplirse los 30 días,
- * el juego/ejecutable se desactiva y solicita descargar la actualización oficial.
+ * REGLA PERMANENTE HASTA VERSIÓN FINAL:
+ * Aunque el juego se actualice automáticamente en Android, iOS, PC o Web,
+ * esta caducidad fija de 30 días (16 de diciembre de 2026 -> 15 de enero de 2027)
+ * se mantiene activa en TODAS las plataformas hasta liberar la versión final
+ * (momento en el cual se cambiará IS_BETA_DEMO = false).
  */
 
-export const BETA_VERSION = '1.1.0-BETA';
+export const IS_BETA_DEMO = true;
+export const BETA_VERSION = '1.1.1-BETA';
 export const BETA_RELEASE_DATE_LABEL = '16 de diciembre de 2026';
 export const BETA_BUILD_ISO = '2026-12-16T00:00:00-05:00';
 export const DEMO_TRIAL_DAYS = 30;
@@ -15,9 +18,24 @@ export const BETA_EXPIRES_LABEL = '15 de enero de 2027';
 export const UPDATE_URL = 'https://github.com/iloveroldacol/rolda_rpg/releases';
 export const SPONSOR_URL = 'https://www.iloverolda.org';
 
+// Mantener fija esta clave entre actualizaciones Beta para que nunca se reinicie la protección anti-reloj
 const CLOCK_WATERMARK_KEY = 'rolda_demo_watermark_v110';
 
 export function getBetaDemoStatus(nowMs = Date.now()) {
+  if (!IS_BETA_DEMO) {
+    return {
+      isBeta: false,
+      version: BETA_VERSION,
+      releaseDateLabel: BETA_RELEASE_DATE_LABEL,
+      expiresLabel: '',
+      trialDays: DEMO_TRIAL_DAYS,
+      daysRemaining: Infinity,
+      expired: false,
+      updateUrl: UPDATE_URL,
+      sponsorUrl: SPONSOR_URL
+    };
+  }
+
   let effectiveNow = nowMs;
   try {
     const prev = Number(localStorage.getItem(CLOCK_WATERMARK_KEY) || '0');
@@ -36,6 +54,7 @@ export function getBetaDemoStatus(nowMs = Date.now()) {
   const daysRemaining = expired ? 0 : Math.min(DEMO_TRIAL_DAYS, Math.ceil(remainingMs / (24 * 60 * 60 * 1000)));
 
   return {
+    isBeta: true,
     version: BETA_VERSION,
     releaseDateLabel: BETA_RELEASE_DATE_LABEL,
     expiresLabel: BETA_EXPIRES_LABEL,
