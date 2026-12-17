@@ -4,7 +4,7 @@
  * y jugarlo 100% sin conexión a internet.
  */
 
-const CACHE_NAME = 'rolda-rpg-beta-v1.1.0-beta';
+const CACHE_NAME = 'rolda-rpg-beta-v1.1.1-beta';
 
 const CORE_ASSETS = [
   './',
@@ -56,6 +56,7 @@ const CORE_ASSETS = [
   './src/modes/hostelhome.js',
   './src/modes/mifoto.js',
   './src/modes/paraglider.js',
+  './src/modes/restaurant.js',
   './src/modes/retorosa.js',
   './src/modes/tejo.js',
   './src/ui/intro.js',

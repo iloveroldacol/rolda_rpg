@@ -50,20 +50,44 @@
     <!-- Notificación flotante -->
     <div id="toast" class="toast hidden"></div>
 
-    <!-- Controles táctiles inferiores -->
-    <div id="controls-layer">
-      <div id="joystick-zone">
-        <div id="joystick-knob"></div>
+    <!-- Controles táctiles ergonómicos tipo mando gamer (traslúcidos A-B-X-Y) -->
+    <div id="controls-layer" class="gamer-controls">
+      <div class="gamer-left">
+        <div id="joystick-zone" class="gamer-stick" aria-label="Joystick de movimiento">
+          <span class="stick-dir stick-up">▲</span>
+          <span class="stick-dir stick-down">▼</span>
+          <span class="stick-dir stick-left">◀</span>
+          <span class="stick-dir stick-right">▶</span>
+          <div id="joystick-knob"></div>
+        </div>
       </div>
 
-      <div class="action-buttons">
-        <button id="btn-interact" class="btn-action" disabled>Hablar / Entrar</button>
+      <div class="gamer-right action-buttons">
+        <div id="interact-context-pill" class="interact-context-pill hidden"></div>
+        <div class="abxy-diamond" id="abxy-cluster">
+          <button id="btn-action2" class="abxy-btn abxy-y" title="Acción (Y)">
+            <span class="abxy-letter">Y</span>
+            <span class="abxy-sub">Acción</span>
+          </button>
+          <button id="btn-grab" class="abxy-btn abxy-x" title="Agarrar / Soltar (X)">
+            <span class="abxy-letter">X</span>
+            <span class="abxy-sub">Agarrar</span>
+          </button>
+          <button id="btn-turbo" class="abxy-btn abxy-b" title="Correr / Turbo (B)">
+            <span class="abxy-letter">B</span>
+            <span class="abxy-sub">Turbo</span>
+          </button>
+          <button id="btn-interact" class="abxy-btn abxy-a" disabled title="Hablar / Entrar (A)">
+            <span class="abxy-letter">A</span>
+            <span class="abxy-sub" id="btn-interact-sub">Entrar</span>
+          </button>
+          <button id="btn-jump" class="abxy-btn abxy-a hidden" title="Saltar / Confirmar (A)">
+            <span class="abxy-letter">A</span>
+            <span class="abxy-sub">Saltar</span>
+          </button>
+        </div>
         <div id="arcade-controls" class="arcade-controls hidden">
-          <button id="btn-turbo" class="btn-action" style="background:#80ed99">Turbo</button>
-          <button id="btn-jump" class="btn-action">Saltar</button>
-          <button id="btn-grab" class="btn-action secondary">Agarrar/Soltar</button>
-          <button id="btn-action2" class="btn-action" style="background:#4cc9f0">Acción</button>
-          <button id="btn-exit-arcade" class="btn-small">Salir</button>
+          <button id="btn-exit-arcade" class="btn-exit-pill">✕ Salir</button>
         </div>
       </div>
     </div>

@@ -72,11 +72,12 @@ export function createTejoSession(building) {
     angleDeg: 42, // Ángulo de lanzamiento (24° a 64°)
     power: 72, // Fuerza oscilante (25 a 100)
     powerDir: 1,
-    state: 'aiming', // 'aiming' | 'flying' | 'result' | 'won'
+    state: 'intro', // 'intro' | 'aiming' | 'flying' | 'result' | 'won'
     timer: 0,
     cheerTimer: 0,
     flashTimer: 0,
-    lastCallout: '🎯 Apunta con ▲/▼ (W/S) y pulsa ESPACIO / SALTAR cuando la barra esté en la zona verde',
+    hitRects: [],
+    lastCallout: '🇨🇴 El Tejo es el Deporte Nacional de Colombia, una joya cultural aún poco conocida por los turistas.',
     tejo: { x: 105, y: 272, vx: 0, vy: 0, spin: 0 },
     trail: [],
     bocin: { x: 505, y: 274, r: 22 },
@@ -91,6 +92,28 @@ export function createTejoSession(building) {
     shockwaves: [],
     popups: []
   };
+}
+
+export function handleTejoPointer(session, canvas, clientX, clientY) {
+  if (!session || !canvas) return;
+  if (session.state === 'intro') {
+    session.state = 'aiming';
+    session.lastCallout = '🎯 Apunta con ▲/▼ (W/S) y pulsa ESPACIO / A o toca la cancha para lanzar el tejo';
+    return;
+  }
+
+  if (session.state === 'aiming') {
+    const rad = (session.angleDeg * Math.PI) / 180;
+    const spd = 330 + session.power * 3.15;
+    session.tejo.x = 105;
+    session.tejo.y = 272;
+    session.tejo.vx = Math.cos(rad) * spd;
+    session.tejo.vy = -Math.sin(rad) * spd;
+    session.tejo.spin = 0;
+    session.trail = [];
+    session.state = 'flying';
+    session.throwsCount += 1;
+  }
 }
 
 export function updateTejoSession(session, input, dt) {
@@ -122,6 +145,14 @@ export function updateTejoSession(session, input, dt) {
     session.timer -= dt;
     if (session.timer <= 0) {
       return { won: true, exited: false, score: session.score };
+    }
+    return { won: false, exited: false };
+  }
+
+  if (session.state === 'intro') {
+    if (input.jumpPressed || input.actionPressed || input.grabPressed) {
+      session.state = 'aiming';
+      session.lastCallout = '🎯 Apunta con ▲/▼ (W/S) y pulsa ESPACIO / A o toca la cancha para lanzar el tejo';
     }
     return { won: false, exited: false };
   }
@@ -957,6 +988,46 @@ export function renderTejoSession(ctx, canvas, session, time = performance.now()
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '10px monospace';
   ctx.fillText(session.lastCallout, 12, 34);
+
+  // 9. Tarjeta cultural inicial sobre el Tejo como Deporte Nacional poco conocido por turistas
+  if (session.state === 'intro') {
+    ctx.fillStyle = 'rgba(11, 19, 43, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(66, 78, 508, 224, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillText('🇨🇴💥 EL TEJO — DEPORTE NACIONAL DE COLOMBIA', 320, 110);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '11.5px sans-serif';
+    ctx.fillText('El tejo (o turmequé) es oficialmente el Deporte Nacional de Colombia desde el año 2000', 320, 140);
+    ctx.fillText('y nace de una tradición ancestral muisca viva en las canchas populares de Roldanillo.', 320, 160);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText('Pese a su enorme valor patrimonial, sigue siendo muy poco conocido entre los turistas:', 320, 188);
+    ctx.fillText('¡darlo a conocer fortalece la identidad cultural y el turismo comunitario!', 320, 206);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '10.5px monospace';
+    ctx.fillText('🎯 Apunta con ▲/▼ y lanza en la zona verde: Mecha +3 • Bocín +6 • Moñona +9', 320, 234);
+
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.roundRect(195, 250, 250, 36, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#86efac';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('💥 ¡A JUGAR TEJO! [A / Tocar]', 320, 273);
+  }
 
   ctx.restore();
 }

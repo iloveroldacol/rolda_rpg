@@ -28,8 +28,8 @@ const CATALOG_TEMPLATE = [
 const CUSTOMERS_POOL = [
   {
     name: 'Don Hernán',
-    origin: 'Vereda La Pradera',
-    story: 'El verano secó los potreros y una novilla amaneció con fiebre.',
+    origin: 'Vereda La Tulia',
+    story: 'El verano secó los potreros en La Tulia y una novilla amaneció con fiebre.',
     items: ['heno', 'concentrado', 'med_vet'],
     shirt: '#b45309',
     hair: '#3f2e21',
@@ -38,8 +38,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Doña Lucía',
-    origin: 'Vereda El Higuerón',
-    story: 'Mi tomate es 100% orgánico (cero químicos) y se dañó el goteo.',
+    origin: 'Vereda La Montañuela',
+    story: 'Mi tomate en La Montañuela es 100% orgánico y se dañó el goteo.',
     items: ['abono_org_sol', 'fert_org_liq', 'manguera'],
     shirt: '#15803d',
     hair: '#2b1b17',
@@ -48,8 +48,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Jairo',
-    origin: 'Lote La Tulia',
-    story: 'Necesito arranque mineral 15-15-15 para maíz y riego nuevo.',
+    origin: 'Vereda El Hobo',
+    story: 'En El Hobo necesito arranque mineral 15-15-15 para maíz y riego nuevo.',
     items: ['abono_15', 'manguera'],
     shirt: '#1d4ed8',
     hair: '#141414',
@@ -58,8 +58,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Doña Marleny',
-    origin: 'Establo El Samán',
-    story: 'Busco reforzar la leche diaria y asegurar fibra seca en establo.',
+    origin: 'Vereda La Tulia',
+    story: 'Busco reforzar la leche diaria en mi establo de La Tulia y asegurar fibra seca.',
     items: ['concentrado', 'heno'],
     shirt: '#9333ea',
     hair: '#451a03',
@@ -68,8 +68,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Carlos',
-    origin: 'Finca Papayuela',
-    story: 'Quiero recuperar el suelo y aplicar nutrición foliar 100% orgánica.',
+    origin: 'Vereda La Montañuela',
+    story: 'En La Montañuela quiero recuperar el suelo con nutrición 100% orgánica.',
     items: ['abono_org_sol', 'fert_org_liq'],
     shirt: '#0f766e',
     hair: '#1f2937',
@@ -78,8 +78,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Sofía',
-    origin: 'Granja Mixta Rolda',
-    story: 'Traigo encargo: vacuna para terneros, abono orgánico y manguera.',
+    origin: 'Vereda El Hobo',
+    story: 'Traigo encargo de El Hobo: vacuna para terneros, abono orgánico y manguera.',
     items: ['med_vet', 'abono_org_sol', 'manguera'],
     shirt: '#e11d48',
     hair: '#3b2416',
@@ -88,8 +88,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Don Guillermo',
-    origin: 'Hacienda Valle Verde',
-    story: 'Fertilizaré el pasto con 15-15-15 y suplementaré el ganado.',
+    origin: 'Vereda La Tulia',
+    story: 'Fertilizaré el pasto en La Tulia con 15-15-15 y suplementaré el ganado.',
     items: ['abono_15', 'heno', 'concentrado'],
     shirt: '#334155',
     hair: '#cbd5e1',
@@ -98,8 +98,8 @@ const CUSTOMERS_POOL = [
   },
   {
     name: 'Elena',
-    origin: 'Vivero del Norte',
-    story: 'Mis plántulas orgánicas requieren nutrición líquida y manguera.',
+    origin: 'Vereda El Hobo',
+    story: 'Mis plántulas en El Hobo requieren nutrición líquida orgánica y manguera.',
     items: ['fert_org_liq', 'manguera'],
     shirt: '#ea580c',
     hair: '#7c2d12',
@@ -737,18 +737,21 @@ export function renderAgroSession(ctx, canvas, session, time = performance.now()
   ctx.lineTo(565, 103);
   ctx.stroke();
 
-  // Letrero principal de madera colgado en la pared
+  // Letrero principal de madera colgado en la pared con las veredas de Roldanillo
   ctx.fillStyle = '#582f0e';
   ctx.beginPath();
-  ctx.roundRect(196, 52, 248, 24, 6);
+  ctx.roundRect(172, 48, 296, 30, 6);
   ctx.fill();
   ctx.strokeStyle = '#ffd166';
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = '#fef08a';
-  ctx.font = 'bold 10.5px monospace';
+  ctx.font = 'bold 9.5px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('🌾 AGROINSUMOS ROLDA • PECUARIO & AGRÍCOLA', 320, 68);
+  ctx.fillText('🌾 AGROINSUMOS ROLDA • PECUARIO & AGRÍCOLA', 320, 61);
+  ctx.fillStyle = '#86efac';
+  ctx.font = 'bold 8px monospace';
+  ctx.fillText('Veredas: La Tulia • La Montañuela • El Hobo', 320, 73);
 
   // ==========================================================
   // 2. PERSONAJES CLIENTES (EN FILA, EN MOSTRADOR Y SALIENDO)

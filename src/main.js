@@ -13,7 +13,14 @@ import {
 import { t, onLangChange } from './engine/i18n.js';
 import { translateNpcContent, translateNotice } from './engine/translator.js';
 import { mountIntroScreen } from './ui/intro.js';
-import { renderExplorer, renderMinimap, resolveBuildingCollision, findSafeNearbyPosition, detectDeviceTarget } from './modes/explorer.js';
+import {
+  renderExplorer,
+  renderMinimap,
+  resolveBuildingCollision,
+  findSafeNearbyPosition,
+  detectDeviceTarget,
+  formatPersonDisplayName
+} from './modes/explorer.js';
 import { setActivePlayerProfile } from './engine/characters.js';
 import {
   DEFAULT_PLAYER_PROFILE,
@@ -32,12 +39,19 @@ import {
   updateParagliderSession,
   renderParagliderSession
 } from './modes/paraglider.js';
-import { createTejoSession, updateTejoSession, renderTejoSession } from './modes/tejo.js';
+import { createTejoSession, updateTejoSession, renderTejoSession, handleTejoPointer } from './modes/tejo.js';
 import {
   createClarinetSession,
   updateClarinetSession,
-  renderClarinetSession
+  renderClarinetSession,
+  handleClarinetPointer
 } from './modes/clarinet.js';
+import {
+  createRestaurantSession,
+  updateRestaurantSession,
+  renderRestaurantSession,
+  handleRestaurantPointer
+} from './modes/restaurant.js';
 import { CropsGame } from './modes/crops.js';
 import { createHospitalSession, updateHospitalSession, renderHospitalSession } from './modes/hospital.js';
 import { createChurchSession, updateChurchSession, renderChurchSession } from './modes/church.js';
@@ -197,8 +211,31 @@ const toastEl = document.getElementById('toast');
 const phoneModal = document.getElementById('phone-modal');
 const dialogueModal = document.getElementById('dialogue-modal');
 const interactBtn = document.getElementById('btn-interact');
+const interactSubEl = document.getElementById('btn-interact-sub');
+const interactContextPill = document.getElementById('interact-context-pill');
 const arcadeControls = document.getElementById('arcade-controls');
 const seasonSelect = document.getElementById('season-select');
+let lastSyncedMode = 'explorer';
+
+function syncMinigameControlsUi(mode) {
+  lastSyncedMode = mode;
+  const inMinigame = mode !== 'explorer';
+  const hideTouch = mode === 'crops' || mode === 'mifoto';
+  document.body.classList.toggle('in-minigame', inMinigame);
+  document.body.classList.toggle('minigame-hide-controls', hideTouch);
+  if (interactBtn) interactBtn.classList.toggle('hidden', inMinigame);
+  if (interactContextPill && inMinigame) interactContextPill.classList.add('hidden');
+  const jBtn = document.getElementById('btn-jump');
+  if (jBtn) jBtn.classList.toggle('hidden', !inMinigame);
+  if (arcadeControls) arcadeControls.classList.toggle('hidden', !inMinigame || hideTouch);
+
+  const subX = document.querySelector('#btn-grab .abxy-sub');
+  const subY = document.querySelector('#btn-action2 .abxy-sub');
+  if (subX) subX.textContent = inMinigame ? 'Agarrar' : 'Mapa';
+  if (subY) subY.textContent = inMinigame ? 'Acción' : 'Celular';
+  gamepadManager.applyTouchStyles();
+}
+gamepadManager.applyTouchStyles();
 
 const KPI_ICONS = {
   resiliencia: '🛡️',
@@ -303,16 +340,16 @@ function refreshLocalizedUi() {
   if (bPhone) bPhone.textContent = window.innerWidth <= 520 ? '📱' : t('btn_phone');
   const bMus = document.getElementById('btn-music');
   if (bMus) bMus.textContent = musicEngine.muted ? '🔇' : '🔊';
-  const bTurbo = document.getElementById('btn-turbo');
-  if (bTurbo) bTurbo.textContent = t('btn_turbo');
-  const bJump = document.getElementById('btn-jump');
-  if (bJump) bJump.textContent = t('btn_jump');
-  const bGrab = document.getElementById('btn-grab');
-  if (bGrab) bGrab.textContent = t('btn_grab');
-  const bAct2 = document.getElementById('btn-action2');
-  if (bAct2) bAct2.textContent = t('btn_action');
+  const setSub = (id, text) => {
+    const sub = document.querySelector(`#${id} .abxy-sub`);
+    if (sub) sub.textContent = String(text || '').slice(0, 9);
+  };
+  setSub('btn-turbo', t('btn_turbo'));
+  setSub('btn-jump', t('btn_jump'));
+  setSub('btn-grab', state.mode === 'explorer' ? 'Mapa' : t('btn_grab'));
+  setSub('btn-action2', state.mode === 'explorer' ? 'Celular' : t('btn_action'));
   const bExit = document.getElementById('btn-exit-arcade');
-  if (bExit) bExit.textContent = t('btn_exit_arcade');
+  if (bExit) bExit.textContent = `✕ ${t('btn_exit_arcade')}`;
   updateHud();
 }
 onLangChange(refreshLocalizedUi);
@@ -606,6 +643,12 @@ canvas.addEventListener('pointerdown', (e) => {
     handleAgroPointer(state.agroSession, canvas, e.clientX, e.clientY);
   } else if (state.mode === 'mifoto' && state.mifotoSession) {
     handleMiFotoPointer(state.mifotoSession, canvas, e.clientX, e.clientY);
+  } else if (state.mode === 'restaurant' && state.restaurantSession) {
+    handleRestaurantPointer(state.restaurantSession, canvas, e.clientX, e.clientY);
+  } else if (state.mode === 'clarinet' && state.clarinetSession) {
+    handleClarinetPointer(state.clarinetSession, canvas, e.clientX, e.clientY);
+  } else if (state.mode === 'tejo' && state.tejoSession) {
+    handleTejoPointer(state.tejoSession, canvas, e.clientX, e.clientY);
   }
 });
 
@@ -680,7 +723,7 @@ let joyCenter = { x: 0, y: 0 };
 function updateJoystick(clientX, clientY) {
   const dx = clientX - joyCenter.x;
   const dy = clientY - joyCenter.y;
-  const maxR = 36;
+  const maxR = 28;
   const dist = Math.min(maxR, Math.hypot(dx, dy));
   const ang = Math.atan2(dy, dx);
   const nx = (Math.cos(ang) * dist) / maxR;
@@ -692,6 +735,7 @@ function updateJoystick(clientX, clientY) {
 
 joyZone.addEventListener('pointerdown', (e) => {
   joyActive = true;
+  joyZone.classList.add('stick-active');
   const rect = joyZone.getBoundingClientRect();
   joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   updateJoystick(e.clientX, e.clientY);
@@ -702,12 +746,13 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerup', () => {
   if (!joyActive) return;
   joyActive = false;
+  joyZone.classList.remove('stick-active');
   input.x = 0;
   input.y = 0;
   joyKnob.style.transform = 'translate(0, 0)';
 });
 
-// Botones Arcade y Parapente
+// Botones Ergonómicos Gamer (A-B-X-Y)
 const turboBtn = document.getElementById('btn-turbo');
 turboBtn.onpointerdown = () => (input.turbo = true);
 turboBtn.onpointerup = () => (input.turbo = false);
@@ -721,8 +766,14 @@ jumpBtn.onpointerdown = () => {
 jumpBtn.onpointerup = () => (input.jumpHeld = false);
 jumpBtn.onpointerleave = () => (input.jumpHeld = false);
 
-document.getElementById('btn-grab').onclick = () => (input.grabPressed = true);
-document.getElementById('btn-action2').onclick = () => (input.actionPressed = true);
+document.getElementById('btn-grab').onclick = () => {
+  if (state.mode === 'explorer') openPhone('map');
+  else input.grabPressed = true;
+};
+document.getElementById('btn-action2').onclick = () => {
+  if (state.mode === 'explorer') openPhone('home');
+  else input.actionPressed = true;
+};
 document.getElementById('btn-exit-arcade').onclick = exitMinigame;
 
 function exitMinigame() {
@@ -734,6 +785,7 @@ function exitMinigame() {
   state.hardwareSession = null;
   state.hostelhomeSession = null;
   state.agroSession = null;
+  state.restaurantSession = null;
   state.retorosaSession = null;
   state.mifotoSession = null;
   state.granlimonarSession = null;
@@ -745,8 +797,7 @@ function exitMinigame() {
     state.cropsGame = null;
   }
   musicEngine.setDucking(false);
-  arcadeControls.classList.add('hidden');
-  interactBtn.classList.remove('hidden');
+  syncMinigameControlsUi('explorer');
 }
 
 // Desbloqueo automático de música colombiana tras primera interacción del usuario
@@ -1255,7 +1306,6 @@ function resolveCustomMinigameType(b) {
   if (b.id === 'mercado' || b.kind === 'market') return 'market';
   if (b.id === 'alcaldia') return 'civic_coe';
   if (b.id === 'comercio_tec' || b.kind === 'tech_commerce') return 'celltech';
-  if (b.id === 'restaurantes_norte') return 'hospitality';
   if (b.id === 'estadio' || b.kind === 'stadium') return 'stadium';
   if (b.id === 'combustibles_industria' || b.kind === 'industry') return 'fuel_barrels';
   if (b.id === 'cementerio' || b.kind === 'cemetery') return 'cemetery';
@@ -1424,21 +1474,39 @@ function handleInteract() {
       return;
     }
 
-    // D. Centros Deportivos -> Tejo
+    // D. Centros Deportivos -> Tejo (con introducción cultural como Deporte Nacional poco conocido por turistas)
     if (b.kind === 'sports') {
       showMinigameInstructions(
         dialogueModal,
         {
-          title: 'Centros Deportivos — Torneo de Tejo',
+          title: 'Centros Deportivos — Torneo de Tejo (Deporte Nacional)',
           icon: '💥',
-          goal: 'Ajusta ángulo y potencia para lanzar el tejo a la caja de greda, reventar mechas o lograr moñona/embocinada.',
-          controls: 'Flechas / WASD para apuntar • Espacio o botón Acción para lanzar.'
+          goal: 'El tejo es el Deporte Nacional de Colombia, una tradición ancestral muisca aún muy poco conocida entre los turistas. Ajusta ángulo y potencia para lanzar el tejo a la caja de greda y lograr mechas, embocinadas o moñonas.',
+          controls: 'Flechas / WASD / Stick para apuntar • Espacio / Botón A o tocar la cancha para lanzar.'
         },
         () => {
           state.mode = 'tejo';
           state.tejoSession = createTejoSession(b);
-          arcadeControls.classList.remove('hidden');
-          interactBtn.classList.add('hidden');
+          syncMinigameControlsUi('tejo');
+        }
+      );
+      return;
+    }
+
+    // D2. Comercio y Restaurantes -> Minijuego Full-Screen Dinámico de Cocina y Salón Gastronómico
+    if (b.id === 'restaurantes_norte') {
+      showMinigameInstructions(
+        dialogueModal,
+        {
+          title: `${b.name} — Cocina Abierta y Salón Gastronómico`,
+          icon: '🍽️',
+          goal: 'Cocina y sirve 8 mesas de comensales locales y turistas internacionales junto a la Chef Doña Alba: prepara Chuleta Valluna, Sancocho, Aborrajados, Cholado y Café Rolda (puedes llevar 2 platos en bandeja) antes de que se pierda la paciencia.',
+          controls: 'Toca directamente cualquier estación o mesa, o camina con WASD/Joystick/Mando • A/X cocinar y servir • B Turbo • Y vaciar bandeja.'
+        },
+        () => {
+          state.mode = 'restaurant';
+          state.restaurantSession = createRestaurantSession(b);
+          syncMinigameControlsUi('restaurant');
         }
       );
       return;
@@ -1472,7 +1540,7 @@ function handleInteract() {
         {
           title: `${b.name} — Nutrición de Cultivos N-P-K`,
           icon: '🌱',
-          goal: 'Cuida el cultivo según su tipo: si es de FRUTO (Tomate) aplica N → P → K → K (doble Potasio al final); si es GRAMÍNEA (Maíz) aplica N → N → P → K (doble Nitrógeno). ¡Si te pasas de N las hojas se ponen amarillas y pierdes; si te pasas de K la planta se pone negra y pierdes!',
+          goal: 'El orden agronómico SÍ importa: elige libremente N (Nitrógeno), P (Fósforo) o K (Potasio) según la fase biológica del cultivo. Si te equivocas de orden o te excedes, la planta mostrará síntomas visuales reales de deficiencia (hojas amarillas, moradas o bordes secos) o toxicidad por exceso.',
           controls: 'Haz clic o toca los sacos N, P o K (o teclas 1/N, 2/P, 3/K).'
         },
         () => {
@@ -1538,7 +1606,7 @@ function handleInteract() {
         {
           title: `${b.name} — Almacén de Insumos Agrícolas y Pecuarios`,
           icon: '🌾',
-          goal: 'Recorre el almacén atendiendo a 5 productores del campo: camina hacia las estanterías Pecuario (Heno, Concentrado, Med. Veterinaria) y Agrícola (15-15-15, Orgánicos Sólido/Líquido, Manguera), lleva sus insumos al mostrador, repón estantes vacíos y entrega la devuelta exacta en caja.',
+          goal: 'Recorre el almacén atendiendo a 5 productores de las veredas La Tulia, La Montañuela y El Hobo: lleva sus insumos Pecuarios y Agrícolas al mostrador, repón estantes vacíos y entrega la devuelta exacta en caja.',
           controls: 'Flechas / WASD / Joystick o haz clic/toca directamente un estante y el mostrador • E / Espacio recoger o devolver • F soltar • En caja: toca la devuelta o teclas 1, 2, 3.'
         },
         () => {
@@ -1570,7 +1638,7 @@ function handleInteract() {
         {
           title: 'Mi Foto — Estudio Fotográfico y Tecnología de Mario',
           icon: '📷',
-          goal: 'Ajusta correctamente la Sensibilidad ISO, la Apertura (f/) y la Exposición/Velocidad en 3 escenarios distintos: 1) Foto documento de estudio, 2) Reunión/fiesta nocturna de grupo y 3) Paisaje amplio del Valle. ¡Solo necesitas ganarlo UNA vez para reparar Mi Foto!',
+          goal: 'Ajusta Sensibilidad ISO, Apertura (f/) y Exposición/Velocidad en 3 escenarios distintos (cada entrada rota nuevas sesiones con 6 escenarios en total: Documento, Fiesta Grupal, Paisaje, Parapente Acrobático, La Ermita Nocturna y Macro de Colibrí). ¡Solo necesitas ganarlo UNA vez para reparar Mi Foto!',
           controls: 'Haz clic/toca los botones − / + y 📸 TOMAR FOTO, o usa ↑/↓ para cambiar parámetro, ←/→ para ajustar y Espacio/E para disparar.'
         },
         () => {
@@ -1829,6 +1897,10 @@ function loop(now) {
     }
   }
 
+  if (state.mode !== lastSyncedMode) {
+    syncMinigameControlsUi(state.mode);
+  }
+
   // Controles de teclado + joystick táctil + control externo (Gamepad)
   let kx = 0;
   let ky = 0;
@@ -1897,7 +1969,7 @@ function loop(now) {
           ? '🏍️ Saludar Moto'
           : '✋ Detener Moto'
         : near?.type === 'npc'
-        ? `💬 ${near.npc.name.split(' ')[0]}`
+        ? `💬 ${formatPersonDisplayName(near.npc.name)}`
         : near?.type === 'building'
         ? near.building.kind === 'paragliding'
           ? t('act_paraglider')
@@ -1953,10 +2025,23 @@ function loop(now) {
     if (nextDisabled !== lastInteractDisabled) {
       lastInteractDisabled = nextDisabled;
       interactBtn.disabled = nextDisabled;
+      if (interactContextPill) interactContextPill.classList.toggle('hidden', nextDisabled);
     }
     if (nextLabel !== lastInteractLabel) {
       lastInteractLabel = nextLabel;
-      interactBtn.textContent = nextLabel;
+      if (interactContextPill) {
+        interactContextPill.textContent = nextLabel;
+        interactContextPill.classList.toggle('hidden', nextDisabled);
+      }
+      if (interactSubEl) {
+        interactSubEl.textContent = nextDisabled
+          ? 'Entrar'
+          : near?.type === 'npc'
+          ? 'Hablar'
+          : near?.type === 'debris'
+          ? 'Limpiar'
+          : 'Entrar';
+      }
     }
 
     renderExplorer(ctx, canvas, state, now);
@@ -2302,6 +2387,32 @@ function loop(now) {
         { sociedad: 12, resiliencia: 10, empleo: 8, economia: 6 },
         '🏘️🏆 ¡Tuberías instaladas y vía pavimentada en JVC El Gran Limonar! (+Sociedad, +Resiliencia, +Empleo)',
         'JVC El Gran Limonar'
+      );
+    }
+
+  // ==========================================
+  // MODO RESTAURANTES Y COMIDAS DE ROLDANILLO (FULL-SCREEN DINÁMICO)
+  // ==========================================
+  } else if (state.mode === 'restaurant' && state.restaurantSession) {
+    const res = updateRestaurantSession(
+      state.restaurantSession,
+      { ...input, x: moveX, y: moveY, turbo: turboActive, jumpHeld: jumpHeldActive },
+      dt
+    );
+    input.jumpPressed = false;
+    input.grabPressed = false;
+    input.actionPressed = false;
+    renderRestaurantSession(ctx, canvas, state.restaurantSession, now);
+    if (res.exited) {
+      exitMinigame();
+    } else if (res.won) {
+      const b = state.restaurantSession.building;
+      exitMinigame();
+      awardBuildingMinigameWin(
+        b,
+        { economia: 12, turismo: 11, empleo: 8, sociedad: 6 },
+        '🍽️🏆 ¡Servicio gastronómico estrella! Comensales locales y turistas fascinados (+Economía, +Turismo)',
+        'Gastronomía Rolda'
       );
     }
 

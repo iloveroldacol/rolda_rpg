@@ -3,7 +3,7 @@ import { evaluateMilestones, computeCredibility, totalKpiPoints, generateManagem
 import { WORLD_WIDTH, WORLD_HEIGHT, EXTERIOR_WORLDS } from '../data/world.js';
 import { WORLD_SECTORS } from '../data/sectors.js';
 import { musicEngine } from '../engine/music.js';
-import { gamepadManager, GAMEPAD_ACTION_LABELS } from '../engine/gamepad.js';
+import { gamepadManager, GAMEPAD_ACTION_LABELS, GAMEPAD_PROFILES } from '../engine/gamepad.js';
 import { isPositionBlocked, findSafeNearbyPosition } from '../modes/explorer.js';
 import { getBetaDemoStatus } from '../engine/betaExpiry.js';
 import {
@@ -389,31 +389,101 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
     };
 
   // ==========================================
-  // TAB: AJUSTES Y CONFIGURACIÓN DE CONTROLES
+  // TAB: AJUSTES Y CONFIGURACIÓN DE CONTROLES (MANDO USB/BT + TÁCTIL GAMER)
   // ==========================================
   } else if (activeTab === 'settings') {
-    const activePad = gamepadManager.getActiveGamepad();
+    const pads = gamepadManager.getConnectedGamepads();
+    const activePad = pads[0] || null;
+    const prefs = gamepadManager.prefs;
     const gpRows = Object.entries(GAMEPAD_ACTION_LABELS)
       .map(
         ([actKey, label]) => `
-        <div class="mini-row" style="align-items:center;padding:4px 0;">
-          <span style="font-size:11.5px;">${label}</span>
-          <button class="btn-small gp-remap-btn" data-act="${actKey}" style="background:#1e3a5f;color:#ffd166;min-width:92px;">
-            ${gamepadManager.listeningAction === actKey ? '⏳ Pulsa botón...' : `Botón #${gamepadManager.map[actKey]}`}
+        <div class="mini-row" style="align-items:center;padding:4px 0;gap:6px;">
+          <span style="font-size:11px;flex:1;">${label}</span>
+          <button class="btn-small gp-remap-btn" data-act="${actKey}" style="background:#1e3a5f;color:#ffd166;min-width:96px;font-size:11px;">
+            ${gamepadManager.listeningAction === actKey ? '⏳ Pulsa botón...' : gamepadManager.formatButtonLabel(gamepadManager.map[actKey])}
           </button>
         </div>`
       )
       .join('');
 
+    const profileOpts = Object.entries(GAMEPAD_PROFILES)
+      .map(([id, prof]) => `<option value="${id}" ${prefs.profile === id ? 'selected' : ''}>${prof.name}</option>`)
+      .join('');
+
+    const padsHtml = pads.length
+      ? pads
+          .map(
+            (p, idx) =>
+              `<div style="font-size:11px;color:#86efac;padding:3px 6px;background:rgba(21,128,61,0.22);border:1px solid #22c55e;border-radius:6px;margin-bottom:4px;">🟢 Mando #${idx + 1}: <strong>${String(p.id).slice(0, 44)}</strong> (${p.buttons?.length || 0} botones)</div>`
+          )
+          .join('')
+      : `<div style="font-size:11px;color:#cbd5e1;padding:6px 8px;background:rgba(15,23,42,0.7);border:1px dashed #475569;border-radius:7px;">⚪ Ningún mando detectado aún.<br/>Conecta tu control por <strong>cable USB / OTG</strong> o vincúlalo por <strong>Bluetooth (BT)</strong> (Xbox, PlayStation, Switch, iPega, Gamesir, 8BitDo) y pulsa cualquier botón para activarlo.</div>`;
+
     body.innerHTML = `
-      <div class="feed-card">
-        <div class="feed-author">🎮 Control Externo (Gamepad USB / Bluetooth)</div>
-        <p class="muted" style="font-size:11.5px;margin:4px 0 8px;">
-          ${activePad ? `🟢 Conectado: <strong>${activePad.id.slice(0, 40)}</strong>` : '⚪ Conecta un control Xbox, PlayStation, Switch o Bluetooth y pulsa cualquier botón para activarlo.'}
-        </p>
-        <div style="font-size:11px;margin-bottom:6px;" class="muted">Stick Izquierdo o Cruceta (D-Pad): Mover personaje</div>
+      <div class="feed-card" style="border-left:4px solid #38bdf8;">
+        <div class="feed-author">🎮 Mandos Externos (Cable USB / Bluetooth BT) <span class="badge">${activePad ? 'Conectado' : 'Esperando'}</span></div>
+        <div id="gp-pads-list" style="margin:6px 0;">${padsHtml}</div>
+        <div id="gp-live-tester" style="font-family:monospace;font-size:10.5px;color:#fde047;background:#0f172a;padding:5px 8px;border-radius:6px;margin-bottom:8px;">
+          ${activePad ? '🕹️ Prueba en vivo: mueve el stick o pulsa un botón del mando...' : '💡 Pulsa "Detectar Mando" tras conectar por cable USB o Bluetooth.'}
+        </div>
+
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button id="btn-gp-scan" class="btn-small" style="flex:1;background:#0284c7;color:#fff;font-weight:700;">🔍 Detectar Mando USB/BT</button>
+          <button id="btn-gp-rumble" class="btn-small" style="background:#7c3aed;color:#fff;font-weight:700;" ${activePad ? '' : 'disabled'}>📳 Probar Vibración</button>
+        </div>
+
+        <div class="mini-row" style="align-items:center;padding:4px 0;gap:6px;">
+          <span style="font-size:11.5px;">Perfil de mando:</span>
+          <select id="gp-profile-select" style="background:#0f172a;color:#ffd166;border:1px solid #475569;padding:4px 6px;font-size:11px;max-width:190px;">
+            ${profileOpts}
+          </select>
+        </div>
+
+        <div class="mini-row" style="align-items:center;padding:4px 0;gap:8px;">
+          <span style="font-size:11px;">Zona muerta stick (<strong id="gp-dz-val">${Math.round(prefs.deadzone * 100)}%</strong>):</span>
+          <input id="gp-dz-slider" type="range" min="8" max="42" value="${Math.round(prefs.deadzone * 100)}" style="width:120px;" />
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:5px;margin:6px 0 8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;">
+            <input type="checkbox" id="gp-autohide-chk" ${prefs.autoHideTouch ? 'checked' : ''} />
+            Ocultar controles táctiles al conectar mando USB/BT
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;">
+            <input type="checkbox" id="gp-vibe-chk" ${prefs.vibration ? 'checked' : ''} />
+            Activar vibración háptica del mando
+          </label>
+        </div>
+
+        <div style="font-size:11px;margin:6px 0 4px;color:#93c5fd;font-weight:700;">Asignación de botones (toca para remapear):</div>
+        <div style="font-size:10.5px;margin-bottom:5px;" class="muted">Stick Izquierdo o Cruceta (D-Pad): Mover personaje</div>
         ${gpRows}
-        <button id="btn-gp-reset" class="btn-small" style="margin-top:8px;width:100%;background:#334155;">↺ Restaurar botones predeterminados</button>
+        <button id="btn-gp-reset" class="btn-small" style="margin-top:8px;width:100%;background:#334155;">↺ Restaurar configuración predeterminada</button>
+      </div>
+
+      <div class="feed-card" style="border-left:4px solid #a855f7;">
+        <div class="feed-author">🕹️ Controles Táctiles Gamer (A-B-X-Y)</div>
+        <div class="mini-row" style="align-items:center;padding:5px 0;gap:8px;">
+          <span style="font-size:11.5px;">Translucidez (<strong id="touch-op-val">${Math.round(prefs.touchOpacity * 100)}%</strong>):</span>
+          <input id="touch-op-slider" type="range" min="25" max="90" value="${Math.round(prefs.touchOpacity * 100)}" style="width:130px;" />
+        </div>
+        <div class="mini-row" style="align-items:center;padding:5px 0;gap:6px;">
+          <span style="font-size:11.5px;">Tamaño ergonómico:</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn-small touch-size-btn" data-size="sm" style="background:${prefs.touchSize === 'sm' ? '#7b2cbf' : '#1e293b'};">Compacto</button>
+            <button class="btn-small touch-size-btn" data-size="md" style="background:${prefs.touchSize === 'md' ? '#7b2cbf' : '#1e293b'};">Medio</button>
+            <button class="btn-small touch-size-btn" data-size="lg" style="background:${prefs.touchSize === 'lg' ? '#7b2cbf' : '#1e293b'};">Grande</button>
+          </div>
+        </div>
+        <div class="mini-row" style="align-items:center;padding:5px 0;gap:6px;">
+          <span style="font-size:11.5px;">Visibilidad táctil:</span>
+          <select id="touch-mode-select" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;padding:4px 6px;font-size:11px;">
+            <option value="auto" ${prefs.touchMode === 'auto' ? 'selected' : ''}>Automático (oculta con mando)</option>
+            <option value="always" ${prefs.touchMode === 'always' ? 'selected' : ''}>Siempre visibles</option>
+            <option value="hidden" ${prefs.touchMode === 'hidden' ? 'selected' : ''}>Ocultos (solo teclado/mando)</option>
+          </select>
+        </div>
       </div>
 
       <div class="feed-card">
@@ -484,6 +554,88 @@ export function renderPhoneModal(container, state, onLanguageChanged, onClose, o
         </div>
       </div>
     `;
+
+    // Monitor en vivo de botones y ejes del mando mientras Ajustes está abierto
+    if (container._gpLiveTimer) {
+      clearInterval(container._gpLiveTimer);
+      container._gpLiveTimer = null;
+    }
+    const liveEl = body.querySelector('#gp-live-tester');
+    if (liveEl) {
+      container._gpLiveTimer = setInterval(() => {
+        if (container.classList.contains('hidden') || !body.contains(liveEl)) {
+          clearInterval(container._gpLiveTimer);
+          container._gpLiveTimer = null;
+          return;
+        }
+        const snap = gamepadManager.getLiveSnapshot();
+        if (snap.connected) {
+          const btnTxt = snap.pressed.length ? snap.pressed.map((i) => gamepadManager.formatButtonLabel(i)).join(', ') : 'ninguno';
+          liveEl.textContent = `🟢 Stick (${snap.axes[0].toFixed(2)}, ${snap.axes[1].toFixed(2)}) • Botones: ${btnTxt}`;
+        }
+      }, 140);
+    }
+
+    const btnScan = body.querySelector('#btn-gp-scan');
+    if (btnScan) {
+      btnScan.onclick = () => {
+        gamepadManager.applyTouchStyles();
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    }
+    const btnRumble = body.querySelector('#btn-gp-rumble');
+    if (btnRumble) {
+      btnRumble.onclick = () => {
+        const ok = gamepadManager.rumble(180, 0.45, 0.7);
+        btnRumble.textContent = ok ? '📳 ¡Vibrando!' : '⚠️ No soportado';
+        setTimeout(() => {
+          if (btnRumble) btnRumble.textContent = '📳 Probar Vibración';
+        }, 1100);
+      };
+    }
+    const profSel = body.querySelector('#gp-profile-select');
+    if (profSel) {
+      profSel.onchange = () => {
+        gamepadManager.setProfile(profSel.value);
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    }
+    const dzSlider = body.querySelector('#gp-dz-slider');
+    const dzVal = body.querySelector('#gp-dz-val');
+    if (dzSlider) {
+      dzSlider.oninput = () => {
+        const v = Number(dzSlider.value) / 100;
+        if (dzVal) dzVal.textContent = `${dzSlider.value}%`;
+        gamepadManager.setPref('deadzone', v);
+      };
+    }
+    const ahChk = body.querySelector('#gp-autohide-chk');
+    if (ahChk) {
+      ahChk.onchange = () => gamepadManager.setPref('autoHideTouch', ahChk.checked);
+    }
+    const vibeChk = body.querySelector('#gp-vibe-chk');
+    if (vibeChk) {
+      vibeChk.onchange = () => gamepadManager.setPref('vibration', vibeChk.checked);
+    }
+
+    const opSlider = body.querySelector('#touch-op-slider');
+    const opVal = body.querySelector('#touch-op-val');
+    if (opSlider) {
+      opSlider.oninput = () => {
+        if (opVal) opVal.textContent = `${opSlider.value}%`;
+        gamepadManager.setPref('touchOpacity', Number(opSlider.value) / 100);
+      };
+    }
+    body.querySelectorAll('.touch-size-btn').forEach((btn) => {
+      btn.onclick = () => {
+        gamepadManager.setPref('touchSize', btn.dataset.size);
+        renderPhoneModal(container, state, onLanguageChanged, onClose, onAction);
+      };
+    });
+    const tmSel = body.querySelector('#touch-mode-select');
+    if (tmSel) {
+      tmSel.onchange = () => gamepadManager.setPref('touchMode', tmSel.value);
+    }
 
     body.querySelectorAll('.gp-remap-btn').forEach((btn) => {
       btn.onclick = () => {

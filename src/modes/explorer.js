@@ -12,6 +12,19 @@ import {
   drawBirdPixel
 } from '../engine/characters.js';
 
+const HONORIFIC_PREFIXES = new Set(['don', 'doña', 'dona', 'sr.', 'sra.', 'dr.', 'dra.', 'profe', 'prof.', 'padre', 'tío', 'tía', 'tio', 'tia']);
+
+export function formatPersonDisplayName(rawName) {
+  if (!rawName) return '';
+  const clean = String(rawName).replace(/\s*\([^)]*\)\s*/g, ' ').trim().replace(/\s+/g, ' ');
+  const parts = clean.split(' ');
+  if (parts.length <= 2) return clean;
+  if (HONORIFIC_PREFIXES.has(parts[0].toLowerCase())) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return `${parts[0]} ${parts[1]}`;
+}
+
 const luciSheet = new Image();
 let luciSheetReady = false;
 luciSheet.onload = () => {
@@ -2201,13 +2214,14 @@ export function renderExplorer(ctx, canvas, state, time) {
         const vy = v.y - camY;
         const distP = Math.hypot(player.x - v.x, player.y - v.y);
         if (distP < 175 || (!v.reformed && v.wheelieActive)) {
+          const shortRider = formatPersonDisplayName(v.riderName);
           const badgeTxt = v.reformed
-            ? `✅ ${v.riderName.split(' ')[0]} (Conduce seguro)`
+            ? `✅ ${shortRider} (Conduce seguro)`
             : distP < 110
-            ? `🏍️ ${v.riderName.split(' ')[0]} • [E] Detener`
+            ? `🏍️ ${shortRider} • [E] Detener`
             : v.wheelieActive
             ? '⚠️ ¡SIN CASCO / CANGURO!'
-            : `⚠️ ${v.riderName.split(' ')[0]} (Sin casco)`;
+            : `⚠️ ${shortRider} (Sin casco)`;
           ctx.font = 'bold 9.5px monospace';
           const tw = ctx.measureText(badgeTxt).width + 12;
           ctx.fillStyle = v.reformed ? 'rgba(20, 83, 45, 0.9)' : 'rgba(127, 29, 29, 0.9)';
@@ -2243,24 +2257,26 @@ export function renderExplorer(ctx, canvas, state, time) {
     } else {
       drawNpcCharacter(ctx, entity, sx, sy, time * 0.006);
 
-      // Etiqueta contextual discreta al acercarse (o siempre sutil para la Brigada)
+      // Etiqueta contextual clara con nombre completo al acercarse (nunca truncado a solo "Don"/"Doña")
       const dist = Math.hypot(player.x - entity.x, player.y - entity.y);
-      if (dist < 110 || entity.isBrigade) {
+      if (dist < 210 || entity.isBrigade) {
         const tag = entity.isParaglider
           ? `${entity.flag || '🪂'} ${entity.name} (${entity.flightStyle || 'piloto'})`
           : entity.isBrigade
           ? '👷 Brigada Juvenil (Mateo, Sofía y Camilo)'
           : entity.name;
-        ctx.font = 'bold 10px monospace';
-        const tw = ctx.measureText(tag).width + 12;
-        ctx.fillStyle = 'rgba(13, 27, 42, 0.85)';
-        ctx.fillRect(sx - tw / 2, sy - 54, tw, 17);
+        ctx.font = 'bold 10.5px monospace';
+        const tw = ctx.measureText(tag).width + 14;
+        ctx.fillStyle = 'rgba(13, 27, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(sx - tw / 2, sy - 56, tw, 18, 5);
+        ctx.fill();
         ctx.strokeStyle = entity.isBrigade ? '#f97316' : '#ffd166';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(sx - tw / 2, sy - 54, tw, 17);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
-        ctx.fillText(tag, sx, sy - 42);
+        ctx.fillText(tag, sx, sy - 43);
       }
     }
   }

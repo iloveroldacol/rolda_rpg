@@ -20,8 +20,44 @@
 
 import { t } from '../engine/i18n.js';
 import { translateMinigameIntro } from '../engine/translator.js';
-import { drawLuciCharacter } from '../engine/characters.js';
+import { drawLuciCharacter, drawNpcCharacter } from '../engine/characters.js';
 import { musicEngine } from '../engine/music.js';
+
+function promoteModalToFullscreen(modalEl) {
+  if (!modalEl) return;
+  modalEl.classList.add('mg-fullscreen-modal');
+  document.body.classList.add('in-modal-minigame');
+  const box = modalEl.querySelector('.dlg-box');
+  if (box) {
+    box.classList.add('mg-fullscreen-box');
+    box.style.maxWidth = '100vw';
+    box.style.width = '100vw';
+  }
+  const head = modalEl.querySelector('.dlg-head');
+  if (head) head.classList.add('mg-fs-head');
+
+  const canvases = modalEl.querySelectorAll('canvas');
+  canvases.forEach((cv) => {
+    if (cv.dataset.fsWrapped) return;
+    cv.dataset.fsWrapped = '1';
+    cv.classList.add('mg-fs-canvas');
+    cv.style.maxWidth = '100%';
+    cv.style.maxHeight = '100%';
+    cv.style.margin = '0';
+    const wrap = document.createElement('div');
+    wrap.className = 'mg-fs-stage';
+    cv.parentNode.insertBefore(wrap, cv);
+    wrap.appendChild(cv);
+  });
+}
+
+function cleanupFullscreenModal(modalEl) {
+  if (modalEl) {
+    modalEl.classList.remove('mg-fullscreen-modal');
+    modalEl.classList.add('hidden');
+  }
+  document.body.classList.remove('in-modal-minigame');
+}
 
 export function showMinigameInstructions(modalEl, rawCfg, onStart, onCancel) {
   const { title, icon = '🎮', goal, controls, tip } = translateMinigameIntro(rawCfg);
@@ -506,17 +542,18 @@ function runEngineeringGame(modalEl, building, onComplete) {
   let testing = false;
   let testTimer = 0;
   let rafId = null;
+  const sparks = [];
+  let engMood = 'work';
 
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
-      <div class="dlg-head"><strong>🏗️ ${building.name} — Mesa Sísmica</strong><span class="badge" id="eng-st">0/3 Pisos</span></div>
-      <p class="muted" style="margin:4px 0 8px;">Haz clic directamente sobre los 3 pisos de la estructura para soldar diagonales en X y luego activa el sismo.</p>
-      <canvas id="eng-canvas" width="360" height="220" style="background:#0f172a;border-radius:8px;border:2px solid #475569;cursor:pointer;"></canvas>
-      <p id="eng-fb" style="color:#ffd166;font-weight:700;min-height:18px;margin:6px 0;"></p>
-      <div style="display:flex;gap:8px;">
-        <button id="eng-test" class="btn" style="flex:1;background:#0284c7;color:#fff;font-weight:800;">⚡ Activar Mesa Sísmica</button>
-        <button id="mg-exit" class="btn-small">Salir</button>
+    <div class="dlg-box" style="text-align:center;">
+      <div class="dlg-head"><strong>🏗️ ${building.name} — Laboratorio de Mesa Sísmica</strong><span class="badge" id="eng-st">0/3 Pisos</span></div>
+      <canvas id="eng-canvas" width="640" height="380" style="background:#0f172a;cursor:pointer;"></canvas>
+      <div class="mg-fs-footer">
+        <p id="eng-fb" class="mg-fs-fb">🔧 Toca los 3 pisos de la maqueta para soldar diagonales antisísmicas y luego activa la Mesa Sísmica.</p>
+        <button id="eng-test" class="btn" style="background:#0284c7;color:#fff;font-weight:800;padding:8px 14px;">⚡ Activar Mesa Sísmica</button>
+        <button id="mg-exit" class="btn-small">✕ Salir</button>
       </div>
     </div>`;
 
@@ -525,9 +562,9 @@ function runEngineeringGame(modalEl, building, onComplete) {
   const stEl = modalEl.querySelector('#eng-st');
   const fbEl = modalEl.querySelector('#eng-fb');
   const floorRects = [
-    { idx: 0, x: 100, y: 140, w: 160, h: 48 },
-    { idx: 1, x: 100, y: 92, w: 160, h: 48 },
-    { idx: 2, x: 100, y: 44, w: 160, h: 48 }
+    { idx: 0, x: 210, y: 238, w: 220, h: 66 },
+    { idx: 1, x: 210, y: 172, w: 220, h: 66 },
+    { idx: 2, x: 210, y: 106, w: 220, h: 66 }
   ];
 
   let last = performance.now();
@@ -538,44 +575,99 @@ function runEngineeringGame(modalEl, building, onComplete) {
     let sway = 0;
     if (testing) {
       testTimer += dt;
-      sway = Math.sin(testTimer * 36) * (braced.every(Boolean) ? 4 : 18);
-      if (testTimer > 1.4) {
+      sway = Math.sin(testTimer * 36) * (braced.every(Boolean) ? 5 : 22);
+      if (testTimer > 1.7) {
         cancelAnimationFrame(rafId);
-        modalEl.classList.add('hidden');
         onComplete({ won: true });
         return;
       }
     }
 
-    cx.fillStyle = '#0f172a';
-    cx.fillRect(0, 0, 360, 220);
-    // Plataforma de mesa sísmica
-    cx.fillStyle = '#475569';
-    cx.fillRect(40 + sway, 188, 280, 18);
-    cx.fillStyle = '#f59e0b';
-    cx.fillRect(55 + sway, 204, 250, 6);
+    // Fondo detallado de Laboratorio Universitario de Ingeniería Civil
+    const bg = cx.createLinearGradient(0, 0, 0, 380);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(0.7, '#1e293b');
+    bg.addColorStop(1, '#334155');
+    cx.fillStyle = bg;
+    cx.fillRect(0, 0, 640, 380);
 
+    // Ventana al campus y planos azules colgados
+    cx.fillStyle = '#1d4ed8';
+    cx.fillRect(28, 36, 134, 86);
+    cx.strokeStyle = 'rgba(255,255,255,0.45)';
+    cx.lineWidth = 1;
+    for (let g = 46; g < 118; g += 14) { cx.beginPath(); cx.moveTo(32, g); cx.lineTo(158, g); cx.stroke(); }
+    cx.fillStyle = '#e0f2fe'; cx.font = 'bold 9px monospace'; cx.textAlign = 'center';
+    cx.fillText('PLANO SISMORRESISTENTE', 95, 52);
+
+    // Sismógrafo vivo en tiempo real (arriba derecha)
+    cx.fillStyle = '#020617';
+    cx.fillRect(472, 36, 140, 86);
+    cx.strokeStyle = testing ? '#ef4444' : '#38bdf8';
+    cx.lineWidth = 2;
+    cx.strokeRect(472, 36, 140, 86);
+    cx.strokeStyle = testing ? '#facc15' : '#22c55e';
+    cx.beginPath();
+    for (let x = 0; x < 132; x += 4) {
+      const amp = testing ? 24 : 3;
+      const py = 80 + Math.sin(now * 0.02 + x * 0.35) * amp;
+      if (x === 0) cx.moveTo(476 + x, py);
+      else cx.lineTo(476 + x, py);
+    }
+    cx.stroke();
+    cx.fillStyle = '#94a3b8'; cx.font = 'bold 9px monospace';
+    cx.fillText(testing ? '⚡ SISMO ACTIVO' : 'SISMÓGRAFO LISTO', 542, 50);
+
+    // Piso y mesa sísmica con pistones hidráulicos
+    cx.fillStyle = '#475569';
+    cx.fillRect(0, 326, 640, 54);
+    cx.fillStyle = '#64748b';
+    cx.fillRect(140 + sway, 304, 360, 24);
+    cx.fillStyle = '#f59e0b';
+    cx.fillRect(156 + sway, 324, 328, 7);
+
+    // Maqueta estructural de 3 pisos + techo
     for (const fl of floorRects) {
       const off = sway * (1 + fl.idx * 0.45);
-      cx.fillStyle = braced[fl.idx] ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.18)';
+      cx.fillStyle = braced[fl.idx] ? 'rgba(16,185,129,0.24)' : 'rgba(245,158,11,0.18)';
       cx.fillRect(fl.x + off, fl.y, fl.w, fl.h);
       cx.strokeStyle = braced[fl.idx] ? '#34d399' : '#f59e0b';
-      cx.lineWidth = 3;
+      cx.lineWidth = 3.5;
       cx.strokeRect(fl.x + off, fl.y, fl.w, fl.h);
       if (braced[fl.idx]) {
         cx.strokeStyle = '#10b981';
-        cx.lineWidth = 4;
+        cx.lineWidth = 5;
         cx.beginPath();
-        cx.moveTo(fl.x + off + 4, fl.y + 4); cx.lineTo(fl.x + off + fl.w - 4, fl.y + fl.h - 4);
-        cx.moveTo(fl.x + off + fl.w - 4, fl.y + 4); cx.lineTo(fl.x + off + 4, fl.y + fl.h - 4);
+        cx.moveTo(fl.x + off + 6, fl.y + 6); cx.lineTo(fl.x + off + fl.w - 6, fl.y + fl.h - 6);
+        cx.moveTo(fl.x + off + fl.w - 6, fl.y + 6); cx.lineTo(fl.x + off + 6, fl.y + fl.h - 6);
         cx.stroke();
+        cx.fillStyle = '#86efac'; cx.font = 'bold 11px monospace'; cx.textAlign = 'center';
+        cx.fillText(`✅ Piso ${fl.idx + 1} Reforzado`, fl.x + off + fl.w / 2, fl.y + 38);
       } else {
         cx.fillStyle = '#ffd166';
-        cx.font = 'bold 11px monospace';
+        cx.font = 'bold 12px monospace';
         cx.textAlign = 'center';
-        cx.fillText(`Piso ${fl.idx + 1}: Toca para reforzar`, fl.x + off + fl.w / 2, fl.y + 28);
+        cx.fillText(`🔧 Piso ${fl.idx + 1}: Toca para soldar X`, fl.x + off + fl.w / 2, fl.y + 38);
       }
     }
+
+    // Luci y el Profesor de Ingeniería observando y reaccionando a cada lado
+    drawLuciCharacter(cx, 88, 320, { facing: 'right', walkPhase: now * 0.008, moving: testing, scale: 1.25 });
+    drawNpcCharacter(cx, { id: 'prof_ing', shirt: '#0284c7', hair: '#475569', roaming: false }, 548, 320, now * 0.006);
+    cx.font = '18px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(testing ? '🤩🏆' : engMood === 'weld' ? '⚡👷' : '📐', 548, 276);
+    cx.fillStyle = '#ffd166'; cx.font = 'bold 10px monospace';
+    cx.fillText('Ing. Civil', 548, 348);
+
+    // Chispas de soldadura
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vy += 260 * dt; sp.life -= dt;
+      if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+      cx.fillStyle = sp.col;
+      cx.fillRect(sp.x, sp.y, 4, 4);
+    }
+
     rafId = requestAnimationFrame(tick);
   };
   rafId = requestAnimationFrame(tick);
@@ -583,13 +675,17 @@ function runEngineeringGame(modalEl, building, onComplete) {
   c.onclick = (e) => {
     if (testing) return;
     const rect = c.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 360;
-    const my = ((e.clientY - rect.top) / rect.height) * 220;
+    const mx = ((e.clientX - rect.left) / rect.width) * 640;
+    const my = ((e.clientY - rect.top) / rect.height) * 380;
     for (const fl of floorRects) {
       if (mx >= fl.x && mx <= fl.x + fl.w && my >= fl.y && my <= fl.y + fl.h) {
         braced[fl.idx] = true;
+        engMood = 'weld';
+        for (let k = 0; k < 20; k++) {
+          sparks.push({ x: fl.x + fl.w / 2, y: fl.y + fl.h / 2, vx: (Math.random() - 0.5) * 180, vy: -40 - Math.random() * 120, life: 0.55, col: k % 2 ? '#fde047' : '#38bdf8' });
+        }
         stEl.textContent = `${braced.filter(Boolean).length}/3 Pisos`;
-        fbEl.textContent = `✅ Refuerzo diagonal soldado en Piso ${fl.idx + 1}`;
+        fbEl.textContent = `✅ Refuerzo diagonal soldado en Piso ${fl.idx + 1}. ¡Chispas y estructura firme!`;
       }
     }
   };
@@ -599,33 +695,37 @@ function runEngineeringGame(modalEl, building, onComplete) {
       return;
     }
     testing = true;
-    fbEl.textContent = '🌋 ¡Estructura estable ante prueba sísmica!';
+    fbEl.textContent = '🌋 ¡Estructura sismorresistente superando la prueba con éxito!';
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { cancelAnimationFrame(rafId); modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+  modalEl.querySelector('#mg-exit').onclick = () => { cancelAnimationFrame(rafId); onComplete({ won: false, exited: true }); };
 }
 
 // ============================================================================
-// 3. JARDÍN INFANTIL — Armado Gráfico de Mochila Segura (Canvas interactivo)
+// 3. JARDÍN INFANTIL — Aula Viva + Armado de Mochila Segura (640x380 animado)
 // ============================================================================
 function runKindergartenPackGame(modalEl, building, onComplete) {
   const items = [
-    { id: 'water', emoji: '💧', label: 'Agua', safe: true, x: 55, y: 55, packed: false },
-    { id: 'torch', emoji: '🔦', label: 'Linterna', safe: true, x: 55, y: 145, packed: false },
-    { id: 'whistle', emoji: '📣', label: 'Silbato', safe: true, x: 325, y: 55, packed: false },
-    { id: 'teddy', emoji: '🧸', label: 'Calma', safe: true, x: 325, y: 145, packed: false },
-    { id: 'fire', emoji: '🔥', label: 'Fósforos', safe: false, x: 140, y: 42, packed: false },
-    { id: 'glass', emoji: '🧪', label: 'Vidrio', safe: false, x: 240, y: 42, packed: false }
+    { id: 'water', emoji: '💧', label: 'Agua', safe: true, x: 112, y: 120, packed: false },
+    { id: 'torch', emoji: '🔦', label: 'Linterna', safe: true, x: 112, y: 245, packed: false },
+    { id: 'whistle', emoji: '📣', label: 'Silbato', safe: true, x: 528, y: 120, packed: false },
+    { id: 'teddy', emoji: '🧸', label: 'Peluche', safe: true, x: 528, y: 245, packed: false },
+    { id: 'fire', emoji: '🔥', label: 'Fósforos', safe: false, x: 244, y: 84, packed: false },
+    { id: 'glass', emoji: '🧪', label: 'Vidrio', safe: false, x: 396, y: 84, packed: false }
   ];
   let packedCount = 0;
-  let fb = 'Toca los 4 objetos SEGUROS para guardarlos dentro de la mochila infantil';
+  let mood = 'happy';
+  let moodTimer = 0;
+  let rafId = null;
 
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
-      <div class="dlg-head"><strong>🎒 ${building.name} — Mochila Segura</strong><span class="badge" id="kg-st">0/4 Listos</span></div>
-      <canvas id="kg-canvas" width="380" height="205" style="background:#fef3c7;border-radius:8px;border:2px solid #f59e0b;margin:8px 0;cursor:pointer;"></canvas>
-      <p id="kg-fb" style="color:#ffd166;font-weight:700;min-height:18px;margin:4px 0 8px;">${fb}</p>
-      <button id="mg-exit" class="btn-small">Salir</button>
+    <div class="dlg-box" style="text-align:center;">
+      <div class="dlg-head"><strong>🎒 ${building.name} — Mochila Segura Infantil</strong><span class="badge" id="kg-st">0/4 Listos</span></div>
+      <canvas id="kg-canvas" width="640" height="380" style="background:#fef3c7;cursor:pointer;"></canvas>
+      <div class="mg-fs-footer">
+        <p id="kg-fb" class="mg-fs-fb">🎒 Toca los 4 objetos SEGUROS para empacarlos en la mochila de emergencia junto a los niños.</p>
+        <button id="mg-exit" class="btn-small">✕ Salir</button>
+      </div>
     </div>`;
 
   const c = modalEl.querySelector('#kg-canvas');
@@ -633,80 +733,116 @@ function runKindergartenPackGame(modalEl, building, onComplete) {
   const stEl = modalEl.querySelector('#kg-st');
   const fbEl = modalEl.querySelector('#kg-fb');
 
-  const draw = () => {
-    cx.fillStyle = '#fef3c7';
-    cx.fillRect(0, 0, 380, 205);
-    // Mochila en el centro
-    cx.fillStyle = '#e63946';
-    cx.beginPath(); cx.roundRect(148, 86, 84, 92, 16); cx.fill();
-    cx.fillStyle = '#b91c1c';
-    cx.beginPath(); cx.roundRect(160, 128, 60, 38, 8); cx.fill();
-    cx.strokeStyle = '#7f1d1d'; cx.lineWidth = 4;
-    cx.beginPath(); cx.arc(190, 86, 16, Math.PI, 0); cx.stroke();
-    cx.fillStyle = '#ffffff'; cx.font = 'bold 11px monospace'; cx.textAlign = 'center';
-    cx.fillText(`MOCHILA ${packedCount}/4`, 190, 114);
+  const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
+    if (moodTimer > 0) moodTimer -= 0.016; else mood = 'happy';
 
-    for (const it of items) {
-      if (it.packed) continue;
-      cx.fillStyle = '#ffffff';
-      cx.beginPath(); cx.arc(it.x, it.y, 26, 0, Math.PI * 2); cx.fill();
-      cx.strokeStyle = '#d97706'; cx.lineWidth = 2; cx.stroke();
-      cx.font = '22px sans-serif'; cx.textAlign = 'center';
-      cx.fillText(it.emoji, it.x, it.y + 6);
-      cx.fillStyle = '#1e293b'; cx.font = 'bold 9px monospace';
-      cx.fillText(it.label, it.x, it.y + 22);
+    // Aula colorida del Jardín Infantil con ventanal y nubes
+    cx.fillStyle = '#fef3c7'; cx.fillRect(0, 0, 640, 290);
+    cx.fillStyle = '#fde68a'; cx.fillRect(0, 290, 640, 90);
+    // Ventanal con cielo y nubes en movimiento
+    cx.fillStyle = '#7dd3fc'; cx.fillRect(195, 16, 250, 52);
+    cx.fillStyle = '#ffffff';
+    const clX = 205 + ((now * 0.02) % 210);
+    cx.beginPath(); cx.ellipse(clX, 38, 22, 8, 0, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#d97706'; cx.lineWidth = 3; cx.strokeRect(195, 16, 250, 52);
+
+    // Banderines de colores arriba
+    const flags = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7'];
+    for (let i = 0; i < 16; i++) {
+      cx.fillStyle = flags[i % flags.length];
+      cx.beginPath(); cx.moveTo(i * 40, 0); cx.lineTo(i * 40 + 20, 18); cx.lineTo(i * 40 + 40, 0); cx.closePath(); cx.fill();
     }
+
+    // Mochila animada en el centro
+    const bounce = Math.sin(now * 0.006) * 4;
+    cx.fillStyle = '#e63946';
+    cx.beginPath(); cx.roundRect(252, 140 + bounce, 136, 146, 22); cx.fill();
+    cx.fillStyle = '#b91c1c';
+    cx.beginPath(); cx.roundRect(272, 204 + bounce, 96, 62, 12); cx.fill();
+    cx.strokeStyle = '#7f1d1d'; cx.lineWidth = 6;
+    cx.beginPath(); cx.arc(320, 140 + bounce, 26, Math.PI, 0); cx.stroke();
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 14px monospace'; cx.textAlign = 'center';
+    cx.fillText(`MOCHILA ${packedCount}/4`, 320, 182 + bounce);
+
+    // Niños y maestra reaccionando abajo
+    drawNpcCharacter(cx, { id: 'profe_kg', shirt: '#ec4899', hair: '#3b2416', roaming: false }, 186, 338, now * 0.007);
+    drawNpcCharacter(cx, { id: 'kid_1', shirt: '#38bdf8', hair: '#1c1917', roaming: false }, 445, 342, now * 0.009);
+    drawNpcCharacter(cx, { id: 'kid_2', shirt: '#22c55e', hair: '#451a03', roaming: false }, 495, 342, now * 0.009 + 1);
+    cx.font = '18px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(mood === 'warn' ? '🙅‍♀️⚠️' : mood === 'cheer' ? '🎉😄' : '😊', 186, 294);
+    cx.fillText(mood === 'warn' ? '😮' : '👏', 470, 298);
+
+    // Objetos flotando suavemente
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.packed) continue;
+      const fy = it.y + Math.sin(now * 0.004 + i) * 5;
+      cx.fillStyle = '#ffffff';
+      cx.beginPath(); cx.arc(it.x, fy, 40, 0, Math.PI * 2); cx.fill();
+      cx.strokeStyle = '#d97706'; cx.lineWidth = 3; cx.stroke();
+      cx.font = '32px sans-serif'; cx.textAlign = 'center';
+      cx.fillText(it.emoji, it.x, fy + 8);
+      cx.fillStyle = '#0f172a'; cx.font = 'bold 11px monospace';
+      cx.fillText(it.label, it.x, fy + 30);
+    }
+
+    rafId = requestAnimationFrame(tick);
   };
-  draw();
+  rafId = requestAnimationFrame(tick);
 
   c.onclick = (e) => {
     const rect = c.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 380;
-    const my = ((e.clientY - rect.top) / rect.height) * 205;
+    const mx = ((e.clientX - rect.left) / rect.width) * 640;
+    const my = ((e.clientY - rect.top) / rect.height) * 380;
     for (const it of items) {
-      if (!it.packed && Math.hypot(mx - it.x, my - it.y) < 28) {
+      if (!it.packed && Math.hypot(mx - it.x, my - it.y) < 44) {
         if (it.safe) {
           it.packed = true;
           packedCount++;
+          mood = 'cheer'; moodTimer = 1.1;
           stEl.textContent = `${packedCount}/4 Listos`;
-          fbEl.textContent = `✅ ¡${it.label} guardado en la mochila!`;
-          draw();
+          fbEl.textContent = `✅ ¡${it.label} guardado en la mochila! Los niños aplauden.`;
           if (packedCount >= 4) {
-            setTimeout(() => { modalEl.classList.add('hidden'); onComplete({ won: true }); }, 450);
+            setTimeout(() => { cancelAnimationFrame(rafId); onComplete({ won: true }); }, 500);
           }
         } else {
+          mood = 'warn'; moodTimer = 1.2;
           fbEl.textContent = `⚠️ ¡Cuidado! ${it.label} es peligroso para la mochila infantil.`;
         }
         break;
       }
     }
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+  modalEl.querySelector('#mg-exit').onclick = () => { cancelAnimationFrame(rafId); onComplete({ won: false, exited: true }); };
 }
 
 // ============================================================================
-// 4. ANCIANATO — Sala Gráfica de Cuidado (Atención visual directa)
+// 4. ANCIANATO — Sala Viva de Cuidado con Jardín y Abuelos Reaccionando (640x380)
 // ============================================================================
 function runNursingHomeGame(modalEl, building, onComplete) {
   const residents = [
-    { name: 'Don Arturo', x: 75, y: 88, need: 'meds', icon: '💊', done: false },
-    { name: 'Doña Carmen', x: 190, y: 88, need: 'water', icon: '🥛', done: false },
-    { name: 'Don Luis', x: 305, y: 88, need: 'blanket', icon: '🧣', done: false }
+    { name: 'Don Arturo', x: 145, y: 175, need: 'meds', icon: '💊', shirt: '#1d4ed8', done: false },
+    { name: 'Doña Carmen', x: 320, y: 175, need: 'water', icon: '🥛', shirt: '#db2777', done: false },
+    { name: 'Don Luis', x: 495, y: 175, need: 'blanket', icon: '🧣', shirt: '#047857', done: false }
   ];
   const tray = [
-    { id: 'meds', icon: '💊', label: 'Medicina', x: 85, y: 174 },
-    { id: 'water', icon: '🥛', label: 'Agua', x: 190, y: 174 },
-    { id: 'blanket', icon: '🧣', label: 'Abrigo', x: 295, y: 174 }
+    { id: 'meds', icon: '💊', label: 'Medicina', x: 165, y: 318 },
+    { id: 'water', icon: '🥛', label: 'Agua Fresca', x: 320, y: 318 },
+    { id: 'blanket', icon: '🧣', label: 'Abrigo', x: 475, y: 318 }
   ];
   let selectedTool = null;
+  let rafId = null;
 
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
+    <div class="dlg-box" style="text-align:center;">
       <div class="dlg-head"><strong>❤️ ${building.name} — Ronda de Cuidado</strong><span class="badge" id="nh-st">0/3 Atendidos</span></div>
-      <canvas id="nh-canvas" width="380" height="215" style="background:#f8fafc;border-radius:8px;border:2px solid #94a3b8;margin:8px 0;cursor:pointer;"></canvas>
-      <p id="nh-fb" style="color:#ffd166;font-weight:700;min-height:18px;margin:4px 0 8px;">1) Toca un elemento en la bandeja inferior • 2) Toca al residente que lo pide</p>
-      <button id="mg-exit" class="btn-small">Salir</button>
+      <canvas id="nh-canvas" width="640" height="380" style="background:#fefce8;cursor:pointer;"></canvas>
+      <div class="mg-fs-footer">
+        <p id="nh-fb" class="mg-fs-fb">❤️ 1) Toca un elemento en la bandeja inferior • 2) Entrégalo al residente que lo necesita.</p>
+        <button id="mg-exit" class="btn-small">✕ Salir</button>
+      </div>
     </div>`;
 
   const c = modalEl.querySelector('#nh-canvas');
@@ -714,65 +850,81 @@ function runNursingHomeGame(modalEl, building, onComplete) {
   const stEl = modalEl.querySelector('#nh-st');
   const fbEl = modalEl.querySelector('#nh-fb');
 
-  const draw = () => {
-    cx.fillStyle = '#fefce8';
-    cx.fillRect(0, 0, 380, 140);
-    cx.fillStyle = '#cbd5e1';
-    cx.fillRect(0, 140, 380, 75);
+  const tick = (now) => {
+    if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
+    // Salón soleado con ventanal al jardín verde de Roldanillo
+    cx.fillStyle = '#fefce8'; cx.fillRect(0, 0, 640, 254);
+    cx.fillStyle = '#bae6fd'; cx.fillRect(36, 16, 568, 66);
+    cx.fillStyle = '#4ade80'; cx.fillRect(36, 62, 568, 20);
+    // Nubes y pájaros pasando por la ventana
+    cx.fillStyle = '#ffffff';
+    cx.beginPath(); cx.ellipse(80 + ((now * 0.018) % 500), 38, 28, 9, 0, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#92400e'; cx.lineWidth = 3; cx.strokeRect(36, 16, 568, 66);
 
-    for (const r of residents) {
-      // Sillón y adulto mayor
-      cx.fillStyle = '#8d5b4c'; cx.fillRect(r.x - 24, r.y + 8, 48, 22);
-      cx.fillStyle = r.done ? '#10b981' : '#457b9d'; cx.fillRect(r.x - 14, r.y - 6, 28, 22);
-      cx.fillStyle = '#d4955a'; cx.beginPath(); cx.arc(r.x, r.y - 16, 11, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#e5e7eb'; cx.beginPath(); cx.arc(r.x, r.y - 21, 10, Math.PI, 0); cx.fill();
-      // Globo de necesidad
+    // Mesa de enfermería inferior
+    cx.fillStyle = '#cbd5e1'; cx.fillRect(0, 254, 640, 126);
+    cx.fillStyle = '#94a3b8'; cx.fillRect(0, 254, 640, 6);
+
+    for (let i = 0; i < residents.length; i++) {
+      const r = residents[i];
+      const rock = Math.sin(now * 0.003 + i) * 3;
+      // Sillón acogedor
+      cx.fillStyle = '#8d5b4c';
+      cx.beginPath(); cx.roundRect(r.x - 42, r.y + 8, 84, 42, 10); cx.fill();
+      drawNpcCharacter(cx, { id: `res_${i}`, shirt: r.done ? '#10b981' : r.shirt, hair: '#e5e7eb', roaming: false }, r.x + rock, r.y + 20, r.done ? now * 0.01 : 0);
+
+      // Globo de necesidad animado
+      const gy = r.y - 54 + Math.sin(now * 0.005 + i) * 3;
       cx.fillStyle = r.done ? '#dcfce7' : '#ffffff';
-      cx.beginPath(); cx.arc(r.x + 22, r.y - 38, 17, 0, Math.PI * 2); cx.fill();
-      cx.strokeStyle = r.done ? '#10b981' : '#f59e0b'; cx.lineWidth = 2; cx.stroke();
-      cx.font = '18px sans-serif'; cx.textAlign = 'center';
-      cx.fillText(r.done ? '✅' : r.icon, r.x + 22, r.y - 32);
-      cx.fillStyle = '#1e293b'; cx.font = 'bold 9.5px monospace';
-      cx.fillText(r.name, r.x, r.y + 42);
+      cx.beginPath(); cx.arc(r.x + 32, gy, 24, 0, Math.PI * 2); cx.fill();
+      cx.strokeStyle = r.done ? '#10b981' : '#f59e0b'; cx.lineWidth = 2.6; cx.stroke();
+      cx.font = '24px sans-serif'; cx.textAlign = 'center';
+      cx.fillText(r.done ? '💚' : r.icon, r.x + 32, gy + 8);
+
+      cx.fillStyle = '#1e293b'; cx.font = 'bold 12px monospace';
+      cx.fillText(r.name, r.x, r.y + 66);
     }
+
+    // Enfermera Luci acompañando
+    drawLuciCharacter(cx, 54, 232, { facing: 'right', walkPhase: now * 0.006, moving: Boolean(selectedTool), carrying: Boolean(selectedTool), scale: 1.15 });
 
     for (const t of tray) {
       const sel = selectedTool === t.id;
       cx.fillStyle = sel ? '#fef08a' : '#ffffff';
-      cx.beginPath(); cx.roundRect(t.x - 36, t.y - 24, 72, 48, 8); cx.fill();
-      cx.strokeStyle = sel ? '#10b981' : '#475569'; cx.lineWidth = sel ? 3 : 1.5; cx.stroke();
-      cx.font = '20px sans-serif'; cx.textAlign = 'center';
-      cx.fillText(t.icon, t.x, t.y - 1);
-      cx.fillStyle = '#0f172a'; cx.font = 'bold 9px monospace';
-      cx.fillText(t.label, t.x, t.y + 16);
+      cx.beginPath(); cx.roundRect(t.x - 62, t.y - 36, 124, 72, 12); cx.fill();
+      cx.strokeStyle = sel ? '#10b981' : '#475569'; cx.lineWidth = sel ? 4 : 2; cx.stroke();
+      cx.font = '28px sans-serif'; cx.textAlign = 'center';
+      cx.fillText(t.icon, t.x, t.y - 2);
+      cx.fillStyle = '#0f172a'; cx.font = 'bold 11.5px monospace';
+      cx.fillText(t.label, t.x, t.y + 22);
     }
+
+    rafId = requestAnimationFrame(tick);
   };
-  draw();
+  rafId = requestAnimationFrame(tick);
 
   c.onclick = (e) => {
     const rect = c.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 380;
-    const my = ((e.clientY - rect.top) / rect.height) * 215;
+    const mx = ((e.clientX - rect.left) / rect.width) * 640;
+    const my = ((e.clientY - rect.top) / rect.height) * 380;
 
     for (const t of tray) {
-      if (Math.abs(mx - t.x) < 38 && Math.abs(my - t.y) < 26) {
+      if (Math.abs(mx - t.x) < 64 && Math.abs(my - t.y) < 38) {
         selectedTool = t.id;
-        fbEl.textContent = `Seleccionado: ${t.icon} ${t.label} — ahora toca al residente indicado`;
-        draw();
+        fbEl.textContent = `📋 Seleccionado: ${t.icon} ${t.label} — ahora toca al residente indicado.`;
         return;
       }
     }
     if (!selectedTool) return;
     for (const r of residents) {
-      if (!r.done && Math.hypot(mx - r.x, my - r.y) < 42) {
+      if (!r.done && Math.hypot(mx - r.x, my - r.y) < 64) {
         if (r.need === selectedTool) {
           r.done = true;
           selectedTool = null;
           const cnt = residents.filter((x) => x.done).length;
           stEl.textContent = `${cnt}/3 Atendidos`;
-          fbEl.textContent = `✅ ¡${r.name} atendido con cariño!`;
-          draw();
-          if (cnt >= 3) setTimeout(() => { modalEl.classList.add('hidden'); onComplete({ won: true }); }, 450);
+          fbEl.textContent = `✅ ¡${r.name} sonríe agradecido por tu cuidado!`;
+          if (cnt >= 3) setTimeout(() => { cancelAnimationFrame(rafId); onComplete({ won: true }); }, 550);
         } else {
           fbEl.textContent = `⚠️ ${r.name} necesita ${r.icon}, elige el ítem correcto en la bandeja.`;
         }
@@ -780,38 +932,41 @@ function runNursingHomeGame(modalEl, building, onComplete) {
       }
     }
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+  modalEl.querySelector('#mg-exit').onclick = () => { cancelAnimationFrame(rafId); onComplete({ won: false, exited: true }); };
 }
 
 // ============================================================================
-// 5. MERCADO / GALERÍA — Banda Clasificadora Gráfica de Frutas Frescas
+// 5. MERCADO / GALERÍA — Galería Campesina Animada (640x380 con vendedores)
 // ============================================================================
 function runMarketSorterGame(modalEl, building, onComplete) {
   let collected = 0;
   let rafId = null;
-  const freshIcons = ['🍌', '🍊', '🍉', '🥑', '🍍'];
+  let vendorMood = 'idle';
+  let moodTimer = 0;
+  const freshIcons = ['🍌', '🍊', '🍉', '🥑', '🍍', '🥭'];
   const badIcons = ['🧱', '🪲', '🗑️'];
   const items = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
     const isFresh = i % 3 !== 1;
     items.push({
-      x: -i * 68,
-      y: 52 + (i % 3) * 38,
+      x: -i * 92,
+      y: 158 + (i % 3) * 64,
       isFresh,
       icon: isFresh ? freshIcons[i % freshIcons.length] : badIcons[i % badIcons.length],
-      speed: 74 + (i % 3) * 14,
+      speed: 96 + (i % 3) * 18,
       taken: false
     });
   }
 
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
+    <div class="dlg-box" style="text-align:center;">
       <div class="dlg-head"><strong>🧺 ${building.name} — Abasto Campesino</strong><span class="badge" id="mk-st">0/6 Frutas</span></div>
-      <p class="muted" style="margin:4px 0;">Toca las frutas frescas del Valle (🍌🍊🍉🥑🍍) para llenar la canasta. ¡Evita cascajo y plagas!</p>
-      <canvas id="mk-canvas" width="380" height="175" style="background:#78350f;border-radius:8px;border:2px solid #d97706;margin:8px 0;cursor:pointer;"></canvas>
-      <p id="mk-fb" style="color:#ffd166;font-weight:700;min-height:18px;margin:0 0 8px;"></p>
-      <button id="mg-exit" class="btn-small">Salir</button>
+      <canvas id="mk-canvas" width="640" height="380" style="background:#78350f;cursor:pointer;"></canvas>
+      <div class="mg-fs-footer">
+        <p id="mk-fb" class="mg-fs-fb">🍌 Toca las frutas frescas del Valle (🍌🍊🍉🥑🍍🥭) en las bandas transportadoras. ¡Evita cascajo y plagas!</p>
+        <button id="mg-exit" class="btn-small">✕ Salir</button>
+      </div>
     </div>`;
 
   const c = modalEl.querySelector('#mk-canvas');
@@ -824,15 +979,37 @@ function runMarketSorterGame(modalEl, building, onComplete) {
     if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    cx.fillStyle = '#78350f'; cx.fillRect(0, 0, 380, 175);
-    cx.fillStyle = '#92400e';
-    for (let y = 30; y < 165; y += 38) cx.fillRect(0, y, 380, 30);
-    cx.font = '24px sans-serif'; cx.textAlign = 'center';
+    if (moodTimer > 0) moodTimer -= dt; else vendorMood = 'idle';
+
+    // Techo de galería campesina + toldo rayado + comerciantes reaccionando
+    cx.fillStyle = '#fef3c7'; cx.fillRect(0, 0, 640, 118);
+    for (let i = 0; i < 16; i++) {
+      cx.fillStyle = i % 2 === 0 ? '#dc2626' : '#ffffff';
+      cx.fillRect(i * 40, 0, 40, 26);
+    }
+    drawNpcCharacter(cx, { id: 'vend_1', shirt: '#16a34a', hair: '#292524', roaming: false }, 150, 96, now * 0.007);
+    drawNpcCharacter(cx, { id: 'vend_2', shirt: '#ea580c', hair: '#451a03', roaming: false }, 490, 96, now * 0.007 + 2);
+    drawLuciCharacter(cx, 320, 96, { facing: 'down', walkPhase: now * 0.006, carrying: collected > 0, scale: 1.15 });
+    cx.font = '18px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(vendorMood === 'good' ? '🤩👏' : vendorMood === 'bad' ? '😖' : '🧺', 150, 52);
+    cx.fillText(vendorMood === 'good' ? '✨' : '🍎', 490, 52);
+
+    // 3 bandas transportadoras de madera y rodillos animados
+    cx.fillStyle = '#78350f'; cx.fillRect(0, 118, 640, 262);
+    const beltOff = (now * 0.08) % 32;
+    for (let row = 0; row < 3; row++) {
+      const by = 132 + row * 64;
+      cx.fillStyle = '#92400e'; cx.fillRect(0, by, 640, 48);
+      cx.fillStyle = 'rgba(254, 240, 138, 0.16)';
+      for (let rx = -32 + beltOff; rx < 640; rx += 32) cx.fillRect(rx, by, 6, 48);
+    }
+
+    cx.font = '34px sans-serif'; cx.textAlign = 'center';
     for (const it of items) {
       if (it.taken) continue;
       it.x += it.speed * dt;
-      if (it.x > 405) it.x = -35;
-      cx.fillText(it.icon, it.x, it.y + 8);
+      if (it.x > 675) it.x = -45;
+      cx.fillText(it.icon, it.x, it.y + 10);
     }
     rafId = requestAnimationFrame(tick);
   };
@@ -841,24 +1018,26 @@ function runMarketSorterGame(modalEl, building, onComplete) {
 
   c.onclick = (e) => {
     const rect = c.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 380;
-    const my = ((e.clientY - rect.top) / rect.height) * 175;
+    const mx = ((e.clientX - rect.left) / rect.width) * 640;
+    const my = ((e.clientY - rect.top) / rect.height) * 380;
     for (const it of items) {
-      if (!it.taken && Math.hypot(mx - it.x, my - it.y) < 25) {
+      if (!it.taken && Math.hypot(mx - it.x, my - it.y) < 34) {
         if (it.isFresh) {
           it.taken = true;
           collected++;
+          vendorMood = 'good'; moodTimer = 0.9;
           stEl.textContent = `${collected}/6 Frutas`;
-          fbEl.textContent = `✅ ¡${it.icon} en la canasta solidaria!`;
-          if (collected >= 6) { stop(); modalEl.classList.add('hidden'); onComplete({ won: true }); }
+          fbEl.textContent = `✅ ¡${it.icon} seleccionada para la canasta solidaria de Roldanillo!`;
+          if (collected >= 6) { stop(); onComplete({ won: true }); }
         } else {
+          vendorMood = 'bad'; moodTimer = 1.0;
           fbEl.textContent = '⚠️ ¡Eso no es alimento fresco! Déjalo pasar.';
         }
         break;
       }
     }
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { stop(); modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+  modalEl.querySelector('#mg-exit').onclick = () => { stop(); onComplete({ won: false, exited: true }); };
 }
 
 // ============================================================================
@@ -1495,57 +1674,57 @@ function runAgroCounterGame(modalEl, building, onComplete) {
     {
       name: 'Don Hernán',
       avatar: '🤠',
-      origin: 'Vereda La Pradera (Ganadería)',
-      story: 'El verano secó los potreros y una novilla amaneció decaída con fiebre.',
+      origin: 'Vereda La Tulia (Ganadería)',
+      story: 'El verano secó los potreros en La Tulia y una novilla amaneció decaída con fiebre.',
       items: ['heno', 'concentrado', 'med_vet']
     },
     {
       name: 'Doña Lucía',
       avatar: '👩‍🌾',
-      origin: 'Vereda El Higuerón (Huerta Orgánica)',
-      story: 'Mi tomate es 100% ecológico (cero químicos) y se reventó una línea de goteo.',
+      origin: 'Vereda La Montañuela (Huerta Orgánica)',
+      story: 'Mi tomate en La Montañuela es 100% ecológico (cero químicos) y se reventó una línea de goteo.',
       items: ['abono_org_sol', 'fert_org_liq', 'manguera']
     },
     {
       name: 'Jairo',
       avatar: '🧑‍🌾',
-      origin: 'Lote La Tulia (Maíz)',
-      story: 'Necesito arranque rápido mineral para el maíz y llevar agua al lote alto.',
+      origin: 'Vereda El Hobo (Maíz)',
+      story: 'En El Hobo necesito arranque rápido mineral para el maíz y llevar agua al lote alto.',
       items: ['abono_15', 'manguera']
     },
     {
       name: 'Doña Marleny',
       avatar: '👩',
-      origin: 'Establo El Samán (Lechería)',
-      story: 'Busco reforzar la producción diaria de leche y asegurar fibra seca en el establo.',
+      origin: 'Vereda La Tulia (Lechería)',
+      story: 'Busco reforzar la producción diaria de leche en La Tulia y asegurar fibra seca en el establo.',
       items: ['concentrado', 'heno']
     },
     {
       name: 'Carlos',
       avatar: '👨',
-      origin: 'Finca Papayuela Sostenible',
-      story: 'Quiero recuperar la microbiota del suelo y aplicar refuerzo foliar natural sin químicos.',
+      origin: 'Vereda La Montañuela (Finca Sostenible)',
+      story: 'Quiero recuperar la microbiota del suelo en La Montañuela y aplicar refuerzo foliar natural.',
       items: ['abono_org_sol', 'fert_org_liq']
     },
     {
       name: 'Sofía',
       avatar: '👧',
-      origin: 'Granja Mixta Roldanillo',
-      story: 'Traigo encargo completo: vacuna para terneros, abono orgánico al suelo y riego nuevo.',
+      origin: 'Vereda El Hobo (Granja Mixta)',
+      story: 'Traigo encargo completo de El Hobo: vacuna para terneros, abono orgánico y riego nuevo.',
       items: ['med_vet', 'abono_org_sol', 'manguera']
     },
     {
       name: 'Don Guillermo',
       avatar: '👴',
-      origin: 'Hacienda Valle Verde',
-      story: 'Voy a fertilizar fuerte el pasto de corte con triple 15 y suplementar el hato.',
+      origin: 'Vereda La Tulia (Hacienda Ganadera)',
+      story: 'Voy a fertilizar el pasto en La Tulia con triple 15 y suplementar el hato.',
       items: ['abono_15', 'heno', 'concentrado']
     },
     {
       name: 'Elena',
       avatar: '👩‍🦰',
-      origin: 'Vivero Frutal del Norte',
-      story: 'Mis plántulas orgánicas necesitan nutrición líquida y manguera para aspersión.',
+      origin: 'Vereda El Hobo (Vivero Frutal)',
+      story: 'Mis plántulas orgánicas en El Hobo necesitan nutrición líquida y manguera para aspersión.',
       items: ['fert_org_liq', 'manguera']
     }
   ];
@@ -3154,44 +3333,82 @@ function runCemeteryFlowersGame(modalEl, building, onComplete) {
 function runRiverEcoGame(modalEl, building, onComplete) {
   let cleaned = 0;
   let rafId = null;
+  let ecoMood = 'idle';
+  let moodTimer = 0;
+  const trashIcons = ['🧴', '🛍️', '🥤', '🛢️'];
   const items = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     items.push({
-      x: -i * 65,
-      y: 34 + (i * 37) % 120,
+      x: -i * 86,
+      y: 146 + ((i * 53) % 168),
       isTrash: i % 3 !== 2,
-      speed: 55 + (i % 3) * 18,
+      icon: i % 3 !== 2 ? trashIcons[i % trashIcons.length] : '🐟',
+      speed: 75 + (i % 3) * 20,
       removed: false
     });
   }
   modalEl.classList.remove('hidden');
   modalEl.innerHTML = `
-    <div class="dlg-box" style="max-width:480px;text-align:center;">
-      <div class="dlg-head"><strong>🌊 ${building.name} — Agua Limpia</strong><span class="badge" id="riv-st">0/6 Residuos</span></div>
-      <p class="muted">Haz clic o toca los residuos (🧴) en el río para limpiarlos. ¡No toques los peces (🐟)!</p>
-      <canvas id="riv-canvas" width="380" height="175" style="background:#0284c7;border-radius:8px;border:2px solid #7dd3fc;margin:10px 0;cursor:pointer;"></canvas>
-      <button id="mg-exit" class="btn-small">Salir</button>
+    <div class="dlg-box" style="text-align:center;">
+      <div class="dlg-head"><strong>🌊 ${building.name} — Guardiana del Río Rolda</strong><span class="badge" id="riv-st">0/6 Residuos</span></div>
+      <canvas id="riv-canvas" width="640" height="380" style="background:#0284c7;cursor:pointer;"></canvas>
+      <div class="mg-fs-footer">
+        <p id="riv-fb" class="mg-fs-fb">🌊 Toca los residuos plásticos (🧴🛍️🥤) en la corriente del río para limpiar el agua. ¡Protege a los peces (🐟)!</p>
+        <button id="mg-exit" class="btn-small">✕ Salir</button>
+      </div>
     </div>`;
   const c = modalEl.querySelector('#riv-canvas');
   const cx = c.getContext('2d');
   const stEl = modalEl.querySelector('#riv-st');
+  const fbEl = modalEl.querySelector('#riv-fb');
   let lastT = performance.now();
 
   const tick = (now) => {
     if (!document.body.contains(c) || modalEl.classList.contains('hidden')) return;
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
-    cx.fillStyle = '#0284c7'; cx.fillRect(0, 0, 380, 175);
-    cx.fillStyle = 'rgba(255,255,255,0.16)';
-    for (let y = 24; y < 170; y += 34) cx.fillRect(((now * 0.06 + y * 3) % 420) - 40, y, 52, 4);
+    if (moodTimer > 0) moodTimer -= dt; else ecoMood = 'idle';
 
-    cx.font = '22px sans-serif';
+    // Orilla norte verde con bosque y guardabosques + Luci reaccionando
+    cx.fillStyle = '#15803d'; cx.fillRect(0, 0, 640, 118);
+    cx.fillStyle = '#22c55e'; cx.fillRect(0, 88, 640, 30);
+    // Árboles meciendo sus copas
+    for (let tx = 40; tx < 620; tx += 95) {
+      const sw = Math.sin(now * 0.002 + tx) * 4;
+      cx.fillStyle = '#78350f'; cx.fillRect(tx - 5, 48, 10, 46);
+      cx.fillStyle = '#166534'; cx.beginPath(); cx.arc(tx + sw, 40, 26, 0, Math.PI * 2); cx.fill();
+    }
+    drawLuciCharacter(cx, 250, 96, { facing: 'down', walkPhase: now * 0.007, scale: 1.15 });
+    drawNpcCharacter(cx, { id: 'ranger_rio', shirt: '#047857', hair: '#292524', roaming: false }, 380, 96, now * 0.006);
+    cx.font = '18px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(ecoMood === 'good' ? '🌿👏' : ecoMood === 'fish' ? '🐟⚠️' : '💧', 380, 52);
+
+    // Corriente viva del Río Rolda con ondas brillantes
+    const waterGrad = cx.createLinearGradient(0, 118, 0, 336);
+    waterGrad.addColorStop(0, '#0369a1');
+    waterGrad.addColorStop(0.5, '#0284c7');
+    waterGrad.addColorStop(1, '#0ea5e9');
+    cx.fillStyle = waterGrad; cx.fillRect(0, 118, 640, 218);
+    cx.fillStyle = 'rgba(255,255,255,0.2)';
+    for (let y = 136; y < 326; y += 38) {
+      cx.fillRect(((now * 0.09 + y * 5) % 700) - 60, y, 74, 5);
+    }
+    // Orilla sur con piedras y vegetación
+    cx.fillStyle = '#166534'; cx.fillRect(0, 336, 640, 44);
+    cx.fillStyle = '#64748b';
+    for (let rx = 24; rx < 620; rx += 54) {
+      cx.beginPath(); cx.ellipse(rx, 342, 18, 8, 0, 0, Math.PI * 2); cx.fill();
+    }
+
+    cx.font = '32px sans-serif';
     cx.textAlign = 'center';
-    for (const it of items) {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
       if (it.removed) continue;
       it.x += it.speed * dt;
-      if (it.x > 400) it.x = -30;
-      cx.fillText(it.isTrash ? '🧴' : '🐟', it.x, it.y + 8);
+      if (it.x > 670) it.x = -40;
+      const bob = Math.sin(now * 0.006 + i) * 5;
+      cx.fillText(it.icon, it.x, it.y + bob + 10);
     }
     rafId = requestAnimationFrame(tick);
   };
@@ -3200,25 +3417,54 @@ function runRiverEcoGame(modalEl, building, onComplete) {
 
   c.onclick = (e) => {
     const rect = c.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 380;
-    const my = ((e.clientY - rect.top) / rect.height) * 175;
+    const mx = ((e.clientX - rect.left) / rect.width) * 640;
+    const my = ((e.clientY - rect.top) / rect.height) * 380;
     for (const it of items) {
-      if (!it.removed && it.isTrash && Math.hypot(mx - it.x, my - it.y) < 24) {
-        it.removed = true;
-        cleaned++;
-        stEl.textContent = `${cleaned}/6 Residuos`;
-        if (cleaned >= 6) { stop(); modalEl.classList.add('hidden'); onComplete({ won: true }); }
+      if (!it.removed && Math.hypot(mx - it.x, my - it.y) < 34) {
+        if (it.isTrash) {
+          it.removed = true;
+          cleaned++;
+          ecoMood = 'good'; moodTimer = 0.9;
+          stEl.textContent = `${cleaned}/6 Residuos`;
+          fbEl.textContent = `✅ ¡Residuo retirado! El Río Rolda vuelve a brillar (${cleaned}/6).`;
+          if (cleaned >= 6) { stop(); onComplete({ won: true }); }
+        } else {
+          ecoMood = 'fish'; moodTimer = 1.0;
+          fbEl.textContent = '🐟 ¡Cuidado! Deja nadar libremente a los peces nativos.';
+        }
         break;
       }
     }
   };
-  modalEl.querySelector('#mg-exit').onclick = () => { stop(); modalEl.classList.add('hidden'); onComplete({ won: false, exited: true }); };
+  modalEl.querySelector('#mg-exit').onclick = () => { stop(); onComplete({ won: false, exited: true }); };
 }
 
 /**
- * Lanzador central de minijuegos personalizados gráficos (todos con pantalla previa de instrucciones).
+ * Lanzador central de minijuegos personalizados gráficos en PANTALLA COMPLETA.
  */
 export function launchCustomMinigame(type, modalEl, building, onComplete) {
+  let fsObserver = null;
+  const finishWrapped = (res) => {
+    if (fsObserver) {
+      fsObserver.disconnect();
+      fsObserver = null;
+    }
+    cleanupFullscreenModal(modalEl);
+    onComplete(res);
+  };
+
+  const runInFullscreen = (fn) => {
+    fn();
+    promoteModalToFullscreen(modalEl);
+    if (fsObserver) fsObserver.disconnect();
+    fsObserver = new MutationObserver(() => {
+      if (!modalEl.classList.contains('hidden')) {
+        promoteModalToFullscreen(modalEl);
+      }
+    });
+    fsObserver.observe(modalEl, { childList: true, subtree: false });
+  };
+
   const configs = {
     museum: {
       title: 'Museo Rayo — Curaduría de 10 Obras',
@@ -3226,98 +3472,98 @@ export function launchCustomMinigame(type, modalEl, building, onComplete) {
       goal: 'Observa las 10 obras figurativas y geométricas e identifica su estilo artístico: Intaglio, Puntillismo, Maderismo o Impresionismo (mínimo 7/10 aciertos).',
       controls: 'Haz clic o toca el estilo correcto para cada obra en exhibición.',
       tip: 'Intaglio = pliegues geométricos (Omar Rayo); Puntillismo = paisajes/animales en puntos; Maderismo = retratos con vetas de madera; Impresionismo = escenas con pinceladas de luz.',
-      run: () => runMuseumGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runMuseumGame(modalEl, building, finishWrapped))
     },
     engineering: {
       title: `${building.name} — Mesa Sísmica`,
       icon: '🏗️',
       goal: 'Suelda los refuerzos diagonales en X sobre los 3 pisos de la maqueta y supera la vibración sísmica.',
       controls: 'Toca directamente cada piso en el plano y luego presiona Activar Mesa Sísmica.',
-      run: () => runEngineeringGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runEngineeringGame(modalEl, building, finishWrapped))
     },
     kindergarten: {
       title: 'Jardín Infantil — Mochila Segura',
       icon: '🎒',
       goal: 'Empaca los 4 elementos seguros dentro de la mochila infantil evitando objetos peligrosos.',
       controls: 'Haz clic o toca los objetos seguros alrededor de la mochila.',
-      run: () => runKindergartenPackGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runKindergartenPackGame(modalEl, building, finishWrapped))
     },
     nursing_home: {
       title: 'Ancianato Hogar San José — Ronda de Cuidado',
       icon: '❤️',
       goal: 'Entrega a cada residente el cuidado que pide en su burbuja visual.',
       controls: 'Toca el elemento en la bandeja inferior y luego toca al adulto mayor indicado.',
-      run: () => runNursingHomeGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runNursingHomeGame(modalEl, building, finishWrapped))
     },
     market: {
       title: 'Supermercados y Galería — Abasto Campesino',
       icon: '🧺',
       goal: 'Recoge 6 frutas frescas del Valle en la banda transportadora evitando cascajo y plagas.',
       controls: 'Toca directamente las frutas frescas mientras avanzan por la mesa.',
-      run: () => runMarketSorterGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runMarketSorterGame(modalEl, building, finishWrapped))
     },
     civic_coe: {
       title: 'Alcaldía — Entrega de Mercados y Ayuda Humanitaria',
       icon: '🏛️',
       goal: 'Coordina a tus 3 funcionarios para entregar 10 mercados a la fila ciudadana, mientras bloqueas a los funcionarios poco escrupulosos que entran con sus amigos intentando llevarse donaciones de la estantería.',
       controls: 'Haz clic o toca a los 3 funcionarios azules para enviarlos por mercados, y toca a los funcionarios corruptos (🕶️) para bloquearlos antes de que lleguen a la estantería.',
-      run: () => runCivicCoeMapGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runCivicCoeMapGame(modalEl, building, finishWrapped))
     },
     celltech: {
       title: 'CellTech — Taller de Reparación de Celulares',
       icon: '📱',
       goal: 'Repara 3 fallas (cambiar batería, cambiar pantalla y cambiar puerto de carga). Retira la pieza dañada, selecciona el repuesto correcto y ALINEA el conector (🔄) antes de instalarlo — ¡si lo instalas mal el celular se daña!',
       controls: 'Toca la pieza dañada para retirarla • Selecciona repuesto a la derecha • Pulsa 🔄 Alinear • Toca el celular para instalar.',
-      run: () => runCellTechRepairGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runCellTechRepairGame(modalEl, building, finishWrapped))
     },
     agro_counter: {
       title: `${building.name} — Mostrador de Insumos Agrícolas y Pecuarios`,
       icon: '🌾',
-      goal: 'Atiende uno por uno a 5 productores del campo despachando sus 2 o 3 artículos de Pecuario (Heno, Concentrado, Medicina Veterinaria) y Agrícola (Abono 15-15-15, Orgánico Sólido, Fertilizante Orgánico Líquido, Manguera de Riego), reabastece estantes cuando se agoten y entrega la devuelta exacta en caja.',
+      goal: 'Atiende uno por uno a 5 productores de las veredas La Tulia, La Montañuela y El Hobo despachando sus insumos Pecuarios y Agrícolas y entregando la devuelta exacta en caja.',
       controls: 'Toca los insumos en cada estantería para ponerlos en el mostrador, toca un estante vacío para reponer stock y elige la devuelta correcta para cerrar cada compra.',
-      run: () => runAgroCounterGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runAgroCounterGame(modalEl, building, finishWrapped))
     },
     solar_grid: {
       title: `${building.name} — Red Solar RoldaNet`,
       icon: '☀️',
       goal: 'Alinea 3 circuitos de energía solar para restaurar conectividad limpia.',
       controls: 'Haz clic o toca cada nodo para rotarlo hasta formar una línea continua.',
-      run: () => runSolarGridGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runSolarGridGame(modalEl, building, finishWrapped))
     },
     hospitality: {
       title: `${building.name} — Menús y Turismo por Nacionalidad`,
       icon: '🍽️',
-      goal: 'Entrega a cada piloto internacional el menú o información turística acorde a su nacionalidad (Halal AR, Menú EN, Mediterráneo IT/GR, Guía Nórdica/PL o Ruta del Valle BR/ES).',
+      goal: 'Entrega a cada piloto internacional el menú o información turística acorde a su nacionalidad.',
       controls: 'Toca el menú o guía turística en la barra inferior y luego toca la mesa del piloto correspondiente.',
-      run: () => runHospitalityGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runHospitalityGame(modalEl, building, finishWrapped))
     },
     stadium: {
       title: 'Estadio Municipal — Penales Solidarios',
       icon: '⚽',
       goal: 'Anota 3 goles de penal en 5 cobros ante el público de Roldanillo: fija la puntería esquivando al arquero y controla la barra de potencia en la zona verde.',
       controls: '1° toque: Fijar puntería • 2° toque: Disparar con la potencia adecuada (¡cuidado de no volarla!).',
-      run: () => runStadiumPenalties(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runStadiumPenalties(modalEl, building, finishWrapped))
     },
     fuel_barrels: {
       title: `${building.name} — Barriles de Petróleo`,
       icon: '🛢️',
       goal: 'Organiza los 6 barriles de combustible en sus bahías (Diésel, Gasolina y Crudo) antes de que el precio llegue al tope de $21.000.',
       controls: 'Toca un barril en el patio y luego toca la bahía correspondiente arriba.',
-      run: () => runFuelBarrelsGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runFuelBarrelsGame(modalEl, building, finishWrapped))
     },
     cemetery: {
       title: 'Cementerio Municipal — Flores y Misterio del Muro',
       icon: '🌺',
       goal: 'Cambia las flores marchitas (🥀) de las 6 tumbas por flores frescas. BONUS: Si lo logras en tiempo récord (< 10s), una pared caerá revelando una Caja Misteriosa para llevar a la Policía.',
       controls: 'Toca rápidamente cada tumba marchita y luego recoge la Caja Misteriosa si cae el muro.',
-      run: () => runCemeteryFlowersGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runCemeteryFlowersGame(modalEl, building, finishWrapped))
     },
     river_eco: {
       title: `${building.name} — Guardiana del Agua`,
       icon: '🌊',
       goal: 'Retira 6 residuos flotantes del Río Rolda sin lastimar los peces.',
       controls: 'Toca directamente sobre las botellas/residuos (🧴) en el agua.',
-      run: () => runRiverEcoGame(modalEl, building, onComplete)
+      run: () => runInFullscreen(() => runRiverEcoGame(modalEl, building, finishWrapped))
     }
   };
 
@@ -3331,6 +3577,6 @@ export function launchCustomMinigame(type, modalEl, building, onComplete) {
     modalEl,
     { title: cfg.title, icon: cfg.icon, goal: cfg.goal, controls: cfg.controls, tip: cfg.tip },
     () => cfg.run(),
-    () => onComplete({ won: false, exited: true })
+    () => finishWrapped({ won: false, exited: true })
   );
 }
